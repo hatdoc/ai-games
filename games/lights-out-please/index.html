@@ -14,12 +14,13 @@
     user-select: none; -webkit-user-select: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
   canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; }
   #hud { position: fixed; top: 0; left: 0; right: 0; height: 52px; z-index: 5; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
-    padding: 0 60px 0 12px; pointer-events: none; background: #000; border-bottom: 3px solid var(--red); }
+    padding: 0 104px 0 12px; pointer-events: none; background: #000; border-bottom: 3px solid var(--red); }
   #hud[hidden] { display: none; }
   #lives { font-size: 18px; letter-spacing: 2px; }
   #score { font-size: 28px; font-weight: 900; font-style: italic; font-variant-numeric: tabular-nums; text-align: center; }
   #mult { justify-self: end; font-weight: 900; font-size: 14px; padding: 3px 10px; background: #ffffff1c; white-space: nowrap; transform: skewX(-12deg); }
   #mult.hot { background: var(--red); }
+  #lang { position: fixed; top: 7px; right: 54px; z-index: 20; height: 38px; padding: 0 10px; border: 0; border-radius: 8px; background: #ffffff1c; color: #fff; font: 800 13px var(--font); cursor: pointer; }
   #mute { position: fixed; top: 7px; right: 10px; z-index: 20; width: 38px; height: 38px; border: 0; border-radius: 8px; background: #ffffff1c; font-size: 18px; cursor: pointer; }
   .screen { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px;
     padding: 16px 16px 22px; text-align: center; overflow-y: auto; touch-action: pan-y; }
@@ -64,29 +65,31 @@
 <canvas id="c"></canvas>
 <div id="hud" hidden><div id="lives"></div><div id="score">0</div><div id="mult">×1</div></div>
 <button id="mute" aria-label="Sound">🔊</button>
+<button id="lang" aria-label="Language"></button>
 
 <div id="menu" class="screen">
   <a id="home" href="https://rank-game.com/">← Home</a>
   <script>if (top !== self) home.remove();</script>
-  <div class="badge">LCK MEME GAME</div>
-  <h1>“불 좀 <i>꺼줄래?</i>”</h1>
+  <div class="badge" data-ko="LCK 밈 게임" data-en="LCK MEME GAME"></div>
+  <h1 data-ko="“불 좀 <i>꺼줄래?</i>”" data-en="“Lights out, <i>please?</i>”"></h1>
+  <div class="fine" style="font-size:12px;color:#fffa" data-ko="페이커 밈 게임" data-en="The Faker meme · 불 좀 꺼줄래?"></div>
   <div class="modes">
-    <button class="mode" data-mode="lights"><span>💡</span><div>불 좀 꺼줄래?<small>LIGHTS OUT</small><em id="bestL"></em></div></button>
-    <button class="mode alt" data-mode="shh"><span>🤫</span><div>쉿<small>SILENCE THE CROWD</small><em id="bestS"></em></div></button>
+    <button class="mode" data-mode="lights"><span>💡</span><div><b data-ko="불 좀 꺼줄래?<small>반응속도 · 낚이지 마</small>" data-en="Lights Out<small>REACTION · DON'T GET BAITED</small>"></b><em id="bestL"></em></div></button>
+    <button class="mode alt" data-mode="shh"><span>🤫</span><div><b data-ko="쉿<small>타이밍 · 관중 잠재우기</small>" data-en="Shh!<small>TIMING · SILENCE THE CROWD</small>"></b><em id="bestS"></em></div></button>
   </div>
-  <div class="fine">Fan-made parody. Not affiliated with T1, Riot Games or Faker.</div>
+  <div class="fine" data-ko="팬이 만든 패러디 게임입니다. T1, Riot Games, 페이커와 무관합니다." data-en="Fan-made parody. Not affiliated with T1, Riot Games or Faker."></div>
 </div>
 
 <div id="over" class="screen" hidden>
   <div class="card">
     <div id="oTag"></div>
     <div id="oRank"><span id="oEmoji"></span><span id="oTitle"></span></div>
-    <div id="oScore">0</div><div class="sub">points</div>
-    <div id="oNew" hidden>★ NEW BEST ★</div>
-    <div class="stats"><div><b id="oHits">0</b><span id="oHitsL">lights off</span></div><div><b id="oPerf">0%</b>perfect</div><div><b id="oStreak">0</b>best streak</div></div>
+    <div id="oScore">0</div><div class="sub" data-ko="점" data-en="points"></div>
+    <div id="oNew" hidden data-ko="★ 최고 기록 ★" data-en="★ NEW BEST ★"></div>
+    <div class="stats"><div><b id="oHits">0</b><span id="oHitsL">lights off</span></div><div><b id="oPerf">0%</b><span data-ko="퍼펙트" data-en="perfect"></span></div><div><b id="oStreak">0</b><span data-ko="최고 연속" data-en="best streak"></span></div></div>
     <div id="oStrip"></div>
     <blockquote id="oQuote"></blockquote>
-    <div class="btns"><button id="retry" class="btn">Play again</button><button id="swap" class="btn alt"></button><button id="share" class="btn alt">Share</button></div>
+    <div class="btns"><button id="retry" class="btn" data-ko="다시 하기" data-en="Play again"></button><button id="swap" class="btn alt"></button><button id="share" class="btn alt">Share</button></div>
   </div>
   <div id="lb"></div>
   <div id="ad"></div>
@@ -105,33 +108,53 @@ function resize() { DPR = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H 
 addEventListener('resize', resize); resize();
 const rand = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.floor(Math.random() * a.length)];
 
+// ---- language: Korean for Korean browsers / Korea time zone, English otherwise; the 한/EN button overrides ----
+let LANG = (() => {
+  try { const q = new URLSearchParams(location.search).get('lang'); if (q) return q === 'ko' ? 'ko' : 'en'; const v = localStorage.getItem('lightsout-lang'); if (v === 'ko' || v === 'en') return v; } catch {}
+  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch {}
+  return (navigator.languages || [navigator.language || '']).some((l) => /^ko\b/i.test(l)) || tz === 'Asia/Seoul' ? 'ko' : 'en';
+})();
+const T = (ko, en) => (LANG === 'ko' ? ko : en), L = (p) => (LANG === 'ko' ? p[0] : p[1]), L2 = (p) => (LANG === 'ko' ? p[1] : p[0]);
+function applyLang() {
+  document.documentElement.lang = LANG; document.title = T('불 좀 꺼줄래? 페이커 밈 게임', 'Lights Out, Please (불 좀 꺼줄래?) – Faker meme game');
+  document.querySelectorAll('[data-ko]').forEach((e) => (e.innerHTML = e.dataset[LANG]));
+  $('lang').textContent = T('EN', '한국어');
+  if (typeof S !== 'undefined' && S) { showBests(); if (S.over && !S.bot) showOver(true); }
+}
+
 // ---- rules ----
 // 💡 lights: a reaction game. He keeps saying things that start with 불. Only the real request (and his hand going up to shade his eyes)
 //    means flip the switch, fast. Bait lines, teamfights and jumping the gun all cost a heart.
 // 🤫 쉿: a timing game. The away crowd's noise meter wobbles upward; shush when it sits in the band, never while T1 fans chant.
-const REAL = [['불 좀 꺼줄래?', 'Can you turn off the light?', 4], ['불 좀 꺼줘', 'Lights off, please.', 4], ['불 꺼줄래?', 'Turn off the light?', 2]];
-const FAKE = [['불고기 먹고 싶다', 'I want bulgogi.'], ['불닭 먹을래?', 'Want some fire noodles?'], ['불 좀… 아니다', 'The light… never mind.'],
-  ['불사대마왕 등장', 'The Demon King has arrived.'], ['불 좀 켜둬', 'Keep the light ON.'], ['불꽃 이펙트 예쁘다', 'Nice fire effect.'], ['불 좀 꺼… 지 마', 'Turn it… don\'t.']];
+const REAL = [['불 좀 꺼줄래?', 'Can you turn off the light?', 5, 17], ['불 좀 꺼줘', 'Lights off, please.', 5, 12], ['불 꺼줄래?', 'Turn off the light?', 2, 6]];
+const cueOf = (line) => line[LANG === 'ko' ? 2 : 3];
+const FAKE = [['불고기 먹고 싶다', 'Can you get me bulgogi?'], ['불닭 먹을래?', 'Can you handle fire noodles?'], ['불 좀… 아니다', 'Can you turn off… never mind.'],
+  ['불사대마왕 등장', 'Lights, camera, Demon King!'], ['불 좀 켜둬', 'Can you turn ON the light?'], ['불꽃 이펙트 예쁘다', 'Lights look nice today.'], ['불 좀 꺼… 지 마', 'Lights off… don\'t.']];
 const MODES = {
-  lights: { board: 'lights-out-please', key: 'lightsout-best', tag: 'FAKER IS DISAPPOINTED', hits: 'lights off', name: '불 좀 꺼줄래?',
+  lights: { board: 'lights-out-please', key: 'lightsout-best', tag: ['페이커 실망', 'FAKER IS DISAPPOINTED'], hits: ['불 끔', 'lights off'],
     blame: {
       early: [['아직 아무 말도 안 했는데', 'I didn\'t say anything yet.'], ['내 말 끝나고 꺼', 'Let me finish first.']],
       slow: [['불 좀 꺼달라고 했잖아…', 'I asked you to turn off the light…'], ['…내가 끌게.', 'I\'ll do it myself.'], ['솔랭이었으면 리폿이야', 'In solo queue that\'s a report.']],
       fake: [['불고기라고 했잖아', 'I said bulgogi…'], ['내 말 끝까지 들어', 'Listen to the whole sentence.'], ['이거 맞아?', 'Is this right?']],
       fight: [['한타 중에 불을 끄면 어떡해!', 'NOT during the teamfight!'], ['팀원 탓 아님. 너 탓임.', 'Not the team\'s fault. Yours.']],
     } },
-  shh: { board: 'lights-out-please_shh', key: 'lightsout-best-shh', tag: 'THE CROWD WON', hits: 'crowds silenced', name: '쉿 Silence the Crowd',
+  shh: { board: 'lights-out-please_shh', key: 'lightsout-best-shh', tag: ['관중 승리', 'THE CROWD WON'], hits: ['잠재운 관중', 'crowds silenced'],
     blame: {
       early: [['아직 안 시끄러워', 'They\'re not loud yet.'], ['너무 일찍 했잖아', 'Way too early.']],
       late: [['이미 늦었어…', 'Too late. They got their moment.'], ['관중이 이겼네', 'The crowd won that one.']],
       fight: [['우리 팬이잖아!', 'Those are OUR fans!'], ['T1 팬한테 쉿하면 어떡해', 'You don\'t shush T1 fans.']],
     } },
 };
-const RANKS = [[0, '🥉', 'Iron Support'], [600, '🌿', 'Hide on bush'], [2000, '🎧', 'Trainee'], [5000, '🏆', 'Worlds Finalist'], [10000, '👹', '불사대마왕 Demon King'], [20000, '🐐', '대상혁 GOAT']];
+const RANKS = [[0, '🥉', ['아이언 서폿', 'Iron Support']], [600, '🌿', ['Hide on bush', 'Hide on bush']], [2000, '🎧', ['연습생', 'Trainee']], [5000, '🏆', ['월즈 결승 진출', 'Worlds Finalist']], [10000, '👹', ['불사대마왕', 'Demon King']], [20000, '🐐', ['대상혁', 'GOAT']]];
 const rankOf = (s) => RANKS.reduce((r, x, i) => (s >= x[0] ? i : r), 0);
 const CHAT_NAMES = ['bush_hider', 'mid_diff', 't1_win', 'zed99', 'kkkk', 'demon_fan', 'faker_jjang', 'gg_wp', 'lck4life'];
-const CHAT_FILL = ['대상혁', '불 좀 꺼줄래 ㅋㅋㅋ', 'T1 fighting!', 'LET\'S GO T1', '불사대마왕', 'Hide on bush', '폼 미쳤다', 'GOAT', '👹👹👹', '눈부셔 ㅋㅋ', '쉿 ㄷㄷ', '불고기 ㅋㅋ'];
-const CHAT_GOOD = ['ㄷㄷㄷ', '반응속도 미쳤다', 'clean', '완벽', '대상혁 만족'], CHAT_BAD = ['ㅋㅋㅋㅋㅋ 혼났다', '눈빛 봐 ㄷㄷ', 'RIP', 'ㅋㅋㅋㅋ 쳐다봄', 'he looked at you 💀'];
+const CHATS = {
+  ko: { fill: ['대상혁', '불 좀 꺼줄래 ㅋㅋㅋ', 'T1 화이팅!', '불사대마왕', 'Hide on bush', '폼 미쳤다', 'GOAT', '👹👹👹', '눈부셔 ㅋㅋ', '쉿 ㄷㄷ', '불고기 ㅋㅋ'], good: ['ㄷㄷㄷ', '반응속도 미쳤다', '깔끔', '완벽', '대상혁 만족'],
+    bad: ['ㅋㅋㅋㅋㅋ 혼났다', '눈빛 봐 ㄷㄷ', 'RIP', 'ㅋㅋㅋㅋ 쳐다봄'], gold: ['⭐⭐⭐⭐⭐', '월즈 우승 ㄷㄷ'], ok: ['ㅇㅋ', 'ㅇㅇ', '나이스'], read: ['불고기 ㅋㅋㅋ', '안 속았다', '갓벽'] },
+  en: { fill: ['GOAT', 'turn off the light lol', 'LET\'S GO T1', 'Demon King 👹', 'Hide on bush', 'mid diff', 'he is so back', '👹👹👹', 'my eyes lol', 'shh 🤫', 'bulgogi lol'], good: ['insane reaction', 'clean', 'perfect', 'GOAT approved', 'cracked'],
+    bad: ['LMAO he got blamed', 'that stare 💀', 'RIP', 'he looked at you 💀'], gold: ['⭐⭐⭐⭐⭐', 'WORLDS CHAMPION'], ok: ['ok', 'nice', 'gg'], read: ['bulgogi lol', 'not fooled', 'big brain'] },
+};
+const CH = () => CHATS[LANG];
 const FAKE_HOLD = 0.75; // how long after a bait line you must keep your hands off
 
 function lightsRound(r) {
@@ -139,7 +162,7 @@ function lightsRound(r) {
   let wait = rand(0.5, 2.3), fight = null;
   if (r >= 3 && Math.random() < 0.4) { const a = rand(0.25, 1.1), d = rand(0.45, 0.8); fight = { a, b: a + d }; wait = Math.max(wait, a + d + rand(0.2, 0.7)); }
   const fake = !gold && r >= 2 && Math.random() < Math.min(0.42, 0.2 + r * 0.012);
-  return { gold, wait, fight, fake, line: fake ? pick(FAKE) : pick(REAL), charT: Math.max(0.04, 0.085 - r * 0.0013), win: Math.max(0.28, 0.75 - r * 0.016) * (gold ? 0.75 : 1) };
+  return { gold, wait, fight, fake, line: fake ? pick(FAKE) : pick(REAL), charT: Math.max(0.04, 0.085 - r * 0.0013) * (LANG === 'ko' ? 1 : 0.6), win: Math.max(0.28, 0.75 - r * 0.016) * (gold ? 0.75 : 1) };
 }
 function shhRound(r) {
   const gold = r % 8 === 0, w = Math.max(0.06, 0.2 - r * 0.006) * (gold ? 0.7 : 1), c = rand(0.58 + w / 2, 0.9 - w / 2);
@@ -158,14 +181,14 @@ function start(bot = false, m = mode) {
   mode = m;
   S = { bot, mode: m, M: MODES[m], round: 0, score: 0, lives: 3, streak: 0, bestStreak: 0, stars: 0, perfects: 0, hits: 0, reads: 0, hist: [], t: 0,
     phase: 'wait', pt: 0, n: 0, z: null, light: 1, lightT: 1, noise: 0.2, blame: null, say: null, cue: false, rt: null, popups: [], chat: [], chatT: 0, flip: 0, over: false, overT: 0 };
-  for (let i = 0; i < 5; i++) chat(pick(CHAT_FILL));
+  for (let i = 0; i < 5; i++) chat(pick(CH().fill));
   $('over').hidden = true; $('menu').hidden = !bot; $('hud').hidden = bot;
   next();
 }
 function next() {
   S.round++; S.blame = null; S.lightT = 1; S.pt = 0; S.cue = false;
   if (S.round > 1 && S.mode === 'lights') S.flip = 0.25;
-  if (S.mode === 'lights') { S.z = lightsRound(S.round); S.phase = 'wait'; S.say = ['…', '']; }
+  if (S.mode === 'lights') { S.z = lightsRound(S.round); S.phase = 'wait'; S.say = ['…', '…']; }
   else { S.z = shhRound(S.round); S.phase = 'ask'; S.n = S.z.n0; S.say = S.z.gold ? ['월즈 결승. 경기장을 조용히', 'Worlds final. Silence the arena.'] : ['원정 경기. 관중이 시끄럽다', 'The away crowd is getting loud.']; }
 }
 const inFight = () => S.mode === 'lights' ? S.phase === 'wait' && S.z.fight && S.pt >= S.z.fight.a && S.pt <= S.z.fight.b
@@ -182,23 +205,23 @@ function win(perfect, label) {
   S.phase = 'result'; S.pt = 0;
   S.say = S.mode === 'lights' ? (z.gold ? ['우승이다!', 'Champions!'] : perfect ? pick([['이제 좀 보이네', 'Now I can see.'], ['빠르네', 'Fast.']]) : ['ㄳ', 'Thanks.'])
     : (z.gold ? ['쉿. 우승.', 'Shh. Champions.'] : ['쉿.', 'Shh.']);
-  popup(`${z.gold ? '⭐ WORLDS! ' : perfect ? 'PERFECT ' : 'GOOD '}${label || ''}+${pts}`, z.gold ? GOLD : perfect ? GREEN : '#fff');
-  if (S.streak % 5 === 0) { popup('"Faker, what was that?!"', GOLD, 22); chat('FAKER WHAT WAS THAT'); }
-  if (S.streak % 10 === 0 && S.lives < 3) { S.lives++; popup('T1 FIGHTING! +❤️', RED, 22); }
-  chat(pick(z.gold ? ['⭐⭐⭐⭐⭐', 'WORLDS CHAMPION', '월즈 우승 ㄷㄷ'] : perfect ? CHAT_GOOD : ['ok', 'ㅇㅇ', 'nice']));
+  popup(`${z.gold ? T('⭐ 월즈! ', '⭐ WORLDS! ') : perfect ? T('퍼펙트 ', 'PERFECT ') : T('굿 ', 'GOOD ')}${label || ''}+${pts}`, z.gold ? GOLD : perfect ? GREEN : '#fff');
+  if (S.streak % 5 === 0) { popup(T('"페이커, 이게 뭐죠?!"', '"Faker, what was that?!"'), GOLD, 22); chat('FAKER WHAT WAS THAT'); }
+  if (S.streak % 10 === 0 && S.lives < 3) { S.lives++; popup(T('T1 화이팅! +❤️', 'T1 FIGHTING! +❤️'), RED, 22); }
+  chat(pick(z.gold ? CH().gold : perfect ? CH().good : CH().ok));
   tone(perfect ? 1400 : 1000, 0.05, 'square', 0.08, 0, 0.04);
   if (z.gold) [880, 1100, 1320, 1760].forEach((f, i) => tone(f, 0.18, 'triangle', 0.1, 0, i * 0.08));
 }
 function readIt() { // sat on your hands through a bait line
   S.reads++; S.score += 30; S.hist.push('R'); S.phase = 'result'; S.pt = 0;
-  S.say = ['…역시 내 팬', 'Good. You actually listened.']; popup('READ IT +30', '#9fd4ff', 26); chat(pick(['불고기 ㅋㅋㅋ', '안 속았다', 'big brain']));
+  S.say = ['…역시 내 팬', 'Good. You actually listened.']; popup(T('안 속음 +30', 'NOT FOOLED +30'), '#9fd4ff', 26); chat(pick(CH().read));
 }
 function fail(kind) {
   S.lives--; S.streak = 0; S.blame = pick(S.M.blame[kind]); S.say = S.blame;
   S.hist.push({ early: 'E', late: 'L', slow: 'S', fight: 'F', fake: 'X' }[kind]);
   S.phase = 'result'; S.pt = 0;
-  popup({ early: 'TOO EARLY', late: 'TOO LATE', slow: 'TOO SLOW', fake: 'FAKE OUT!', fight: S.mode === 'lights' ? 'TEAMFIGHT LOST' : 'OWN FANS!' }[kind], RED);
-  chat(pick(CHAT_BAD));
+  popup(L({ early: ['너무 빨라', 'TOO EARLY'], late: ['늦었다', 'TOO LATE'], slow: ['너무 느려', 'TOO SLOW'], fake: ['낚였다!', 'FAKE OUT!'], fight: S.mode === 'lights' ? ['한타 망함', 'TEAMFIGHT LOST'] : ['우리 팬이잖아!', 'OWN FANS!'] }[kind]), RED);
+  chat(pick(CH().bad));
   tone(160, 0.35, 'sawtooth', 0.14, -60, 0.05);
 }
 
@@ -209,7 +232,7 @@ function tap() {
     S.lightT = 0; S.flip = 0.25; click(); // every press flips the switch, right or wrong
     if (S.phase === 'wait') return fail(inFight() ? 'fight' : 'early');
     if (z.fake) return fail('fake');
-    const cueAt = z.line[2] * z.charT;
+    const cueAt = cueOf(z.line) * z.charT;
     if (S.pt < cueAt) return fail('early');
     S.rt = S.pt - cueAt;
     return win(S.rt <= Math.min(0.24, z.win * 0.55), `${S.rt.toFixed(2)}s `);
@@ -228,22 +251,22 @@ function update(dt) {
   S.noise += (nT - S.noise) * Math.min(1, dt * 10);
   if (crowd) crowd.gain.setTargetAtTime(muted || S.bot || S.mode !== 'shh' || S.over ? 0 : S.noise * 0.09, ac.currentTime, 0.08);
   for (const q of S.popups) q.t -= dt * 0.8; S.popups = S.popups.filter((q) => q.t > 0);
-  if ((S.chatT -= dt) < 0) { S.chatT = rand(0.8, 2.2); chat(pick(CHAT_FILL)); }
+  if ((S.chatT -= dt) < 0) { S.chatT = rand(0.8, 2.2); chat(pick(CH().fill)); }
   if (S.over) { S.overT += dt; return; }
   const z = S.z;
   if (S.phase === 'result') { if (S.pt >= (S.blame ? 1.6 : 0.7)) { if (S.lives <= 0) { S.over = true; showOver(); } else next(); } return; }
   if (S.mode === 'lights') {
-    if (S.phase === 'wait') { S.say = inFight() ? ['한타! 한타!', 'Teamfight!'] : ['…', '']; if (S.pt >= z.wait) { S.phase = 'say'; S.pt = 0; } return; }
-    const [ko, en, idx] = z.line, shown = Math.min(ko.length, Math.floor(S.pt / z.charT) + 1);
-    S.say = [ko.slice(0, shown), shown >= ko.length ? en : ''];
-    if (z.fake) { if (S.pt >= ko.length * z.charT + FAKE_HOLD) readIt(); return; }
-    const cueAt = idx * z.charT; S.cue = S.pt >= cueAt;
+    if (S.phase === 'wait') { S.say = inFight() ? ['한타! 한타!', 'Teamfight!'] : ['…', '…']; if (S.pt >= z.wait) { S.phase = 'say'; S.pt = 0; } return; }
+    const txt = L(z.line), shown = Math.min(txt.length, Math.floor(S.pt / z.charT) + 1), typed = txt.slice(0, shown), done = shown >= txt.length ? L2(z.line) : '';
+    S.say = LANG === 'ko' ? [typed, done] : [done, typed];
+    if (z.fake) { if (S.pt >= txt.length * z.charT + FAKE_HOLD) readIt(); return; }
+    const cueAt = cueOf(z.line) * z.charT; S.cue = S.pt >= cueAt;
     if (S.bot && S.pt >= cueAt + 0.2) tap();
     else if (S.pt >= cueAt + z.win) fail('slow');
   } else {
     if (S.phase === 'ask') { if (S.pt >= z.ask) { S.phase = 'gauge'; S.pt = 0; } return; }
     S.n = noiseAt(z, S.pt);
-    S.say = inFight() ? ['T1! T1! T1!', 'Those are OUR fans chanting!'] : S.n > z.c - z.w / 2 - 0.12 ? ['…', 'wait for the peak'] : S.say;
+    S.say = inFight() ? ['T1! T1! T1!', 'Those are OUR fans chanting!'] : S.n > z.c - z.w / 2 - 0.12 ? ['…기다려', '…wait for the peak'] : S.say;
     if (S.bot && !inFight() && Math.abs(S.n - z.c) <= z.w * 0.45) tap();
     else if (S.n >= 1) fail('late');
   }
@@ -254,102 +277,136 @@ function mix(a, b, k) { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
 function ell(x, y, rx, ry) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); }
 
-// The cartoon: long oval face, heavy straight fringe down to thin round silver glasses, narrow monolid eyes, small lips.
-// Poses: focus, shade (hand over brow, the 불 좀 꺼줄래 meme), talk, relax, stare, smirk, shh (finger on lips, the 쉿 meme).
+// The cartoon, drawn from his look: adult proportions, black hair with a heavy fringe split in the middle, thin rounded-rectangle
+// wire glasses, straight brows, narrow monolid eyes with a little under-eye line, long nose, calm closed-mouth smile.
+// Poses: focus, shade (hand flat over the brow, the 불 좀 꺼줄래 meme), talk, relax, stare, smirk, shh (finger on lips, the 쉿 meme).
 function drawFaker(x, y, s, pose, o) {
   const k = o.dark || 0, C = (c) => (k ? mix(c, '#05060d', k * 0.78) : c);
-  const skin = C('#f7dfcf'), skinD = C('#dfb8a1'), hair = C(o.jersey ? '#1b1310' : '#2c1d16'), hairL = C(o.jersey ? '#2e221d' : '#46301f'), jacket = C('#17181e'), white = C('#f4f4f6'), red = C('#e2012d'), wire = C('#8a8a94');
+  const skin = C('#f0d2bc'), skinS = C('#d8ad93'), skinD = C('#b5826b'), hair = C('#0f0e12'), hairL = C('#3a3742'), ink = C('#1a1210');
+  const jacket = C('#131317'), white = C('#f2f2f4'), red = C('#e2012d'), metal = C('#a2a3ad');
+  const X = (a) => x + a * s, Y = (b) => y + b * s;
+  const M = (a, b) => ctx.moveTo(X(a), Y(b)), L = (a, b) => ctx.lineTo(X(a), Y(b)), Q = (a, b, c, d) => ctx.quadraticCurveTo(X(a), Y(b), X(c), Y(d));
+  const B = (a, b, c, d, e, f) => ctx.bezierCurveTo(X(a), Y(b), X(c), Y(d), X(e), Y(f));
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  // body
-  ctx.fillStyle = jacket; ctx.beginPath(); ctx.moveTo(x - s * 2.1, H + 5); ctx.lineTo(x - s * 1.95, y + s * 1.95);
-  ctx.quadraticCurveTo(x - s * 1.5, y + s * 1.15, x - s * 0.45, y + s * 1.1); ctx.lineTo(x + s * 0.45, y + s * 1.1);
-  ctx.quadraticCurveTo(x + s * 1.5, y + s * 1.15, x + s * 1.95, y + s * 1.95); ctx.lineTo(x + s * 2.1, H + 5); ctx.fill();
-  ctx.fillStyle = skin; ctx.fillRect(x - s * 0.3, y + s * 0.7, s * 0.6, s * 0.55);
-  ctx.fillStyle = skinD; ell(x, y + s * 0.92, s * 0.3, s * 0.1); ctx.fill();
-  if (o.jersey) {
-    ctx.lineWidth = s * 0.15; ctx.strokeStyle = red; ctx.beginPath(); ctx.moveTo(x - s * 0.58, y + s * 1.08); ctx.quadraticCurveTo(x, y + s * 1.62, x + s * 0.58, y + s * 1.08); ctx.stroke();
-    ctx.lineWidth = s * 0.07; ctx.strokeStyle = white; ctx.beginPath(); ctx.moveTo(x - s * 0.46, y + s * 1.08); ctx.quadraticCurveTo(x, y + s * 1.47, x + s * 0.46, y + s * 1.08); ctx.stroke();
-  } else {
-    ctx.fillStyle = C('#0f1014'); rr(x - s * 0.5, y + s * 1.02, s * 1.0, s * 0.38, s * 0.12); ctx.fill();
-    ctx.strokeStyle = C('#9a9aa6'); ctx.lineWidth = s * 0.04; ctx.beginPath(); ctx.moveTo(x, y + s * 1.08); ctx.lineTo(x, H); ctx.stroke();
-    ctx.fillStyle = red; const mx = x + s * 0.8, my = y + s * 2.05, u = s * 0.1;
-    ctx.beginPath(); ctx.moveTo(mx - 3 * u, my - u); ctx.lineTo(mx + 3 * u, my - u); ctx.lineTo(mx + 2.2 * u, my + 0.3 * u); ctx.lineTo(mx - 2.2 * u, my + 0.3 * u); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(mx - 1.2 * u, my + 0.6 * u); ctx.lineTo(mx + 1.6 * u, my + 0.6 * u); ctx.lineTo(mx - 0.4 * u, my + 3 * u); ctx.lineTo(mx - 1.6 * u, my + 3 * u); ctx.fill();
+  // shoulders + jacket / jersey
+  ctx.fillStyle = jacket; ctx.beginPath(); M(-2.35, (H - y) / s + 1); L(-2.2, 1.95); B(-2.0, 1.45, -1.2, 1.3, -0.5, 1.22); L(0.5, 1.22); B(1.2, 1.3, 2.0, 1.45, 2.2, 1.95); L(2.35, (H - y) / s + 1); ctx.fill();
+  ctx.fillStyle = red; for (const d of [-1, 1]) { ctx.beginPath(); M(d * 1.35, 1.32); B(d * 1.75, 1.42, d * 2.05, 1.6, d * 2.2, 1.95); L(d * 2.25, 2.25); B(d * 2.0, 1.85, d * 1.7, 1.62, d * 1.3, 1.5); ctx.fill(); }
+  // neck
+  ctx.fillStyle = skin; ctx.fillRect(X(-0.3), Y(0.6), 0.6 * s, 0.75 * s);
+  ctx.fillStyle = skinS; ctx.beginPath(); M(-0.3, 0.75); Q(0, 1.12, 0.3, 0.75); L(0.3, 0.95); Q(0, 1.2, -0.3, 0.95); ctx.fill();
+  if (o.jersey) { // black jersey, red/white V collar
+    ctx.fillStyle = jacket; ctx.beginPath(); M(-0.62, 1.2); L(0, 1.75); L(0.62, 1.2); L(0.62, 1.6); L(-0.62, 1.6); ctx.fill();
+    ctx.lineWidth = 0.11 * s; ctx.strokeStyle = red; ctx.beginPath(); M(-0.58, 1.18); L(0, 1.7); L(0.58, 1.18); ctx.stroke();
+    ctx.lineWidth = 0.05 * s; ctx.strokeStyle = white; ctx.beginPath(); M(-0.46, 1.16); L(0, 1.56); L(0.46, 1.16); ctx.stroke();
+  } else { // team jacket: white stand collar, zip
+    ctx.fillStyle = white; ctx.beginPath(); M(-0.5, 1.0); Q(0, 1.12, 0.5, 1.0); L(0.56, 1.32); Q(0, 1.46, -0.56, 1.32); ctx.fill();
+    ctx.fillStyle = jacket; ctx.beginPath(); M(-0.56, 1.3); Q(0, 1.44, 0.56, 1.3); L(0.6, 1.5); L(-0.6, 1.5); ctx.fill();
+    ctx.strokeStyle = C('#8a8b94'); ctx.lineWidth = 0.035 * s; ctx.beginPath(); M(0, 1.1); L(0, (H - y) / s); ctx.stroke();
   }
-  // ears + long oval face with a narrow chin
-  ctx.fillStyle = skin; for (const d of [-1, 1]) { ell(x + d * s * 0.8, y + s * 0.12, s * 0.13, s * 0.22); ctx.fill(); }
-  ctx.beginPath(); ctx.moveTo(x - s * 0.8, y - s * 0.3);
-  ctx.bezierCurveTo(x - s * 0.82, y + s * 0.38, x - s * 0.6, y + s * 0.82, x - s * 0.28, y + s * 1.0);
-  ctx.quadraticCurveTo(x, y + s * 1.1, x + s * 0.28, y + s * 1.0);
-  ctx.bezierCurveTo(x + s * 0.6, y + s * 0.82, x + s * 0.82, y + s * 0.38, x + s * 0.8, y - s * 0.3);
-  ctx.bezierCurveTo(x + s * 0.8, y - s * 1.1, x - s * 0.8, y - s * 1.1, x - s * 0.8, y - s * 0.3); ctx.fill();
-  ctx.fillStyle = C('#f2a59c'); ctx.globalAlpha = pose === 'stare' ? 0.35 : 0.18; for (const d of [-1, 1]) { ell(x + d * s * 0.48, y + s * 0.5, s * 0.14, s * 0.07); ctx.fill(); } ctx.globalAlpha = 1;
-  // eyes: narrow monolids
-  const ey = y + s * 0.06;
+  // back of the hair, behind the head
+  ctx.fillStyle = hair; ctx.beginPath(); M(-0.78, 0.42); B(-1.0, -0.5, -0.88, -1.42, 0, -1.42); B(0.88, -1.42, 1.0, -0.5, 0.78, 0.42); L(0.55, 0.42); L(-0.55, 0.42); ctx.fill();
+  // ears
+  for (const d of [-1, 1]) { ctx.fillStyle = skin; ctx.beginPath(); ctx.ellipse(X(d * 0.69), Y(0.08), 0.12 * s, 0.21 * s, d * 0.15, 0, 7); ctx.fill();
+    ctx.strokeStyle = skinD; ctx.lineWidth = 0.025 * s; ctx.beginPath(); ctx.arc(X(d * 0.7), Y(0.08), 0.07 * s, d > 0 ? -1.4 : 1.7, d > 0 ? 1.4 : 4.5); ctx.stroke(); }
+  // face: broad cheekbones, soft jaw, rounded chin
+  const face = () => { ctx.beginPath(); M(-0.66, -0.6); B(-0.7, -0.1, -0.71, 0.1, -0.68, 0.3); B(-0.64, 0.55, -0.56, 0.72, -0.4, 0.86); B(-0.24, 1.0, -0.1, 1.04, 0, 1.04);
+    B(0.1, 1.04, 0.24, 1.0, 0.4, 0.86); B(0.56, 0.72, 0.64, 0.55, 0.68, 0.3); B(0.71, 0.1, 0.7, -0.1, 0.66, -0.6); B(0.62, -1.2, -0.62, -1.2, -0.66, -0.6); };
+  face(); ctx.fillStyle = skin; ctx.fill();
+  ctx.save(); face(); ctx.clip();
+  const g = ctx.createLinearGradient(X(-0.7), 0, X(0.7), 0); g.addColorStop(0, skinS); g.addColorStop(0.22, skin); g.addColorStop(0.78, skin); g.addColorStop(1, skinS);
+  ctx.fillStyle = g; ctx.fillRect(X(-0.8), Y(-1.2), 1.6 * s, 2.4 * s);
+  ctx.globalAlpha = 0.4; ctx.fillStyle = skinD; ctx.fillRect(X(-0.8), Y(-0.36), 1.6 * s, 0.1 * s); ctx.globalAlpha = 1; // fringe shadow
+  ctx.restore();
+  // brows: straight and thick, half under the fringe
+  const ey = 0.05;
+  ctx.strokeStyle = ink; ctx.lineWidth = 0.07 * s;
   for (const d of [-1, 1]) {
-    const ex = x + d * s * 0.36, lid = pose === 'stare' ? 0.02 : pose === 'smirk' || pose === 'shh' ? 0.035 : 0.06;
-    ctx.strokeStyle = C('#1d1412'); ctx.lineWidth = s * 0.045;
-    if (pose === 'shade' || pose === 'relax') {
-      ctx.beginPath(); ctx.moveTo(ex - s * 0.14, ey + s * 0.01); ctx.quadraticCurveTo(ex, ey + (pose === 'relax' ? s * 0.05 : -s * 0.05), ex + s * 0.14, ey + s * 0.01); ctx.stroke();
-      continue;
+    const inY = pose === 'stare' ? -0.13 : pose === 'shade' ? -0.2 : -0.17, outY = pose === 'smirk' && d > 0 ? -0.22 : -0.18;
+    ctx.beginPath(); M(d * 0.1, inY); Q(d * 0.3, outY - 0.03, d * 0.48, outY + 0.02); ctx.stroke();
+  }
+  // eyes: narrow monolids, dark irises, faint under-eye line
+  for (const d of [-1, 1]) {
+    const ex = d * 0.3;
+    ctx.strokeStyle = ink; ctx.lineWidth = 0.04 * s;
+    if (pose === 'shade' || pose === 'relax') { // squint / content
+      ctx.beginPath(); M(ex - 0.13, ey + 0.01); Q(ex, ey + (pose === 'relax' ? -0.05 : 0.03), ex + 0.13, ey + 0.01); ctx.stroke();
+    } else {
+      const top = pose === 'stare' ? 0.035 : pose === 'smirk' || pose === 'shh' ? 0.045 : 0.065;
+      ctx.save(); ctx.beginPath(); M(ex - 0.14, ey + 0.015); Q(ex - 0.02, ey - top * 1.6, ex + 0.14, ey - 0.005); Q(ex, ey + 0.07, ex - 0.14, ey + 0.015);
+      ctx.fillStyle = C('#f8f4f0'); ctx.fill(); ctx.clip();
+      ctx.fillStyle = C('#241712'); ctx.beginPath(); ctx.arc(X(ex + d * 0.005), Y(ey + 0.02), 0.06 * s, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ffffffaa'; ctx.beginPath(); ctx.arc(X(ex + 0.02), Y(ey), 0.014 * s, 0, 7); ctx.fill(); ctx.restore();
+      ctx.beginPath(); M(ex - 0.15, ey + 0.02); Q(ex - 0.02, ey - top * 1.6, ex + 0.15, ey - 0.005); ctx.stroke();
     }
-    ctx.save(); ctx.beginPath(); ctx.moveTo(ex - s * 0.15, ey + s * 0.01); ctx.quadraticCurveTo(ex, ey - s * lid * 1.6, ex + s * 0.15, ey - s * 0.015);
-    ctx.quadraticCurveTo(ex, ey + s * 0.065, ex - s * 0.15, ey + s * 0.01); ctx.fillStyle = C('#fbf7f4'); ctx.fill(); ctx.clip();
-    ctx.fillStyle = C('#2a1a14'); ell(ex + d * s * 0.01, ey + s * 0.015, s * 0.058, s * 0.058); ctx.fill(); ctx.restore();
-    ctx.beginPath(); ctx.moveTo(ex - s * 0.16, ey + s * 0.015); ctx.quadraticCurveTo(ex, ey - s * lid * 1.6, ex + s * 0.16, ey - s * 0.02); ctx.stroke();
+    ctx.strokeStyle = skinD; ctx.lineWidth = 0.02 * s; ctx.beginPath(); M(ex - 0.1, ey + 0.1); Q(ex, ey + 0.13, ex + 0.1, ey + 0.09); ctx.stroke();
   }
-  // nose, lips
-  ctx.strokeStyle = skinD; ctx.lineWidth = s * 0.035; ctx.beginPath(); ctx.moveTo(x + s * 0.03, ey + s * 0.18); ctx.quadraticCurveTo(x - s * 0.08, ey + s * 0.4, x - s * 0.02, ey + s * 0.44); ctx.moveTo(x + s * 0.04, ey + s * 0.45); ctx.lineTo(x + s * 0.07, ey + s * 0.44); ctx.stroke();
-  const m = y + s * 0.72; ctx.fillStyle = C('#d98a83');
-  if (pose === 'talk' || pose === 'shade') { ctx.fillStyle = C('#9e4a46'); ell(x, m + s * 0.01, s * 0.1, s * 0.045 + Math.abs(Math.sin(S.t * 14)) * s * 0.035); ctx.fill(); }
-  else if (pose !== 'shh') {
-    const tilt = pose === 'smirk' ? -0.03 : 0, wdt = pose === 'stare' ? 0.12 : 0.14;
-    ctx.beginPath(); ctx.moveTo(x - s * wdt, m); ctx.quadraticCurveTo(x - s * 0.05, m - s * 0.045, x, m - s * 0.015); ctx.quadraticCurveTo(x + s * 0.05, m - s * 0.045, x + s * wdt, m + s * tilt);
-    ctx.quadraticCurveTo(x, m + s * (pose === 'stare' ? 0.035 : 0.065), x - s * wdt, m); ctx.fill();
-    ctx.strokeStyle = C('#a85c56'); ctx.lineWidth = s * 0.02; ctx.beginPath(); ctx.moveTo(x - s * wdt * 0.9, m + s * 0.005); ctx.lineTo(x + s * wdt * 0.9, m + s * (tilt + 0.005)); ctx.stroke();
+  // nose: long bridge shadow, rounded tip
+  ctx.strokeStyle = skinS; ctx.lineWidth = 0.04 * s; ctx.beginPath(); M(-0.06, 0.06); Q(-0.08, 0.26, -0.09, 0.38); ctx.stroke();
+  ctx.strokeStyle = skinD; ctx.lineWidth = 0.03 * s; ctx.beginPath(); M(-0.11, 0.4); Q(-0.13, 0.46, -0.06, 0.47); Q(0, 0.5, 0.06, 0.47); Q(0.13, 0.46, 0.11, 0.4); ctx.stroke();
+  // mouth
+  const my = 0.68;
+  if (pose === 'talk' || pose === 'shade') {
+    const open = 0.03 + Math.abs(Math.sin(S.t * 14)) * 0.05;
+    ctx.fillStyle = C('#5a2420'); ctx.beginPath(); M(-0.13, my); Q(0, my - 0.04, 0.13, my); Q(0, my + open * 2.2, -0.13, my); ctx.fill();
+    ctx.fillStyle = C('#f4efe8'); ctx.fillRect(X(-0.08), Y(my - 0.015), 0.16 * s, 0.025 * s);
+  } else if (pose !== 'shh') {
+    const up = pose === 'relax' ? 0.03 : pose === 'smirk' ? 0.045 : pose === 'stare' ? -0.01 : 0.015, w = pose === 'stare' ? 0.12 : 0.15;
+    ctx.fillStyle = C('#cf8f86'); ctx.beginPath(); M(-w, my - (pose === 'smirk' ? 0 : up)); Q(0, my + 0.02, w, my - up); Q(0, my + 0.08, -w, my - (pose === 'smirk' ? 0 : up)); ctx.fill();
+    ctx.strokeStyle = C('#8e4f48'); ctx.lineWidth = 0.025 * s; ctx.beginPath(); M(-w, my - (pose === 'smirk' ? 0 : up)); Q(0, my + 0.025, w, my - up); ctx.stroke();
   }
-  // hair: rounded mass, sides over the ears, heavy straight fringe that sits on the glasses
-  ctx.fillStyle = hair; ctx.beginPath(); ctx.moveTo(x - s * 0.9, y + s * 0.3);
-  ctx.bezierCurveTo(x - s * 1.04, y - s * 0.55, x - s * 0.95, y - s * 1.32, x, y - s * 1.32);
-  ctx.bezierCurveTo(x + s * 0.95, y - s * 1.32, x + s * 1.04, y - s * 0.55, x + s * 0.9, y + s * 0.3);
-  ctx.lineTo(x + s * 0.78, y + s * 0.18); ctx.lineTo(x + s * 0.74, y - s * 0.2);
-  const fr = o.jersey ? [[0.6, -0.17], [0.42, -0.21], [0.22, -0.15], [0.02, -0.2], [-0.2, -0.14], [-0.42, -0.21], [-0.6, -0.16]]
-    : [[0.6, -0.26], [0.4, -0.18], [0.2, -0.27], [0.0, -0.17], [-0.25, -0.25], [-0.45, -0.15], [-0.62, -0.24]];
-  for (const [fx, fy] of fr) ctx.lineTo(x + s * fx, y + s * fy);
-  ctx.lineTo(x - s * 0.74, y - s * 0.2); ctx.lineTo(x - s * 0.78, y + s * 0.18); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = hairL; ctx.lineWidth = s * 0.03;
-  for (const fx of [-0.5, -0.25, 0.05, 0.3, 0.55]) { ctx.beginPath(); ctx.moveTo(x + s * fx * 0.6, y - s * 1.15); ctx.quadraticCurveTo(x + s * fx * 1.05, y - s * 0.6, x + s * fx, y - s * 0.24); ctx.stroke(); }
-  if (!o.jersey) { ctx.fillStyle = hair; ctx.beginPath(); ctx.moveTo(x - s * 0.35, y - s * 1.15); ctx.lineTo(x - s * 0.5, y - s * 1.42); ctx.lineTo(x - s * 0.1, y - s * 1.24); ctx.lineTo(x + s * 0.15, y - s * 1.45); ctx.lineTo(x + s * 0.4, y - s * 1.15); ctx.fill(); }
-  // thin round silver glasses over the fringe
-  ctx.strokeStyle = wire; ctx.lineWidth = s * 0.032;
+  ctx.strokeStyle = skinS; ctx.lineWidth = 0.025 * s; ctx.beginPath(); M(-0.07, my + 0.13); Q(0, my + 0.16, 0.07, my + 0.13); ctx.stroke(); // under the lip
+  // front hair: full top, sides over the ears' tops, heavy fringe split in the middle with pointed clumps down to the brows
+  ctx.fillStyle = hair; ctx.beginPath(); M(-0.78, 0.18); B(-0.98, -0.6, -0.86, -1.45, 0, -1.45); B(0.86, -1.45, 0.98, -0.6, 0.78, 0.18);
+  L(0.66, 0.12); Q(0.66, -0.1, 0.62, -0.3);
+  const tips = [[0.62, -0.3], [0.54, -0.12], [0.44, -0.3], [0.36, -0.1], [0.24, -0.3], [0.16, -0.12], [0.06, -0.36], [0, -0.48]];
+  for (let i = 1; i < tips.length; i++) { const [a, b] = tips[i - 1], [c, d] = tips[i]; Q((a + c) / 2 + 0.03, Math.min(b, d) - 0.12, c, d); }
+  for (let i = tips.length - 2; i >= 0; i--) { const [a, b] = tips[i + 1], [c, d] = tips[i]; Q(-((a + c) / 2 + 0.03), Math.min(b, d) - 0.12, -c, d); }
+  Q(-0.66, -0.1, -0.66, 0.12); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = hairL; ctx.lineWidth = 0.03 * s;
+  ctx.globalAlpha = 0.55; for (const a of [-0.5, -0.2, 0.25, 0.5]) { ctx.beginPath(); M(a * 0.2, -1.32); Q(a * 1.1, -1.0, a * 0.9 + 0.04, -0.45); ctx.stroke(); }
+  ctx.lineWidth = 0.08 * s; ctx.globalAlpha = 0.3; ctx.beginPath(); ctx.arc(X(0.05), Y(-0.55), 0.7 * s, Math.PI * 1.22, Math.PI * 1.5); ctx.stroke(); ctx.globalAlpha = 1;
+  // thin rounded-rectangle wire glasses
+  ctx.strokeStyle = metal; ctx.lineWidth = 0.028 * s;
   for (const d of [-1, 1]) {
-    ctx.beginPath(); ctx.arc(x + d * s * 0.36, ey, s * 0.29, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x + d * s * 0.65, ey - s * 0.03); ctx.lineTo(x + d * s * 0.8, ey - s * 0.06); ctx.stroke();
+    rr(X(d * 0.3 - 0.25), Y(ey - 0.16), 0.5 * s, 0.33 * s, 0.13 * s); ctx.stroke();
+    ctx.beginPath(); M(d * 0.55, ey - 0.08); L(d * 0.7, ey - 0.06); ctx.stroke();
+    if (o.lit) { ctx.save(); ctx.strokeStyle = '#ffffff70'; ctx.lineWidth = 0.025 * s; ctx.beginPath(); M(d * 0.3 - 0.15, ey + 0.08); L(d * 0.3 - 0.04, ey - 0.08); ctx.stroke(); ctx.restore(); }
   }
-  ctx.beginPath(); ctx.moveTo(x - s * 0.08, ey - s * 0.02); ctx.quadraticCurveTo(x, ey - s * 0.08, x + s * 0.08, ey - s * 0.02); ctx.stroke();
-  ctx.strokeStyle = o.lit ? '#ffffff88' : '#ffffff22'; ctx.lineWidth = s * 0.025; for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(x + d * s * 0.36, ey, s * 0.22, Math.PI * 1.15, Math.PI * 1.45); ctx.stroke(); }
-  // white headset with mic
+  ctx.beginPath(); M(-0.05, ey - 0.06); Q(0, ey - 0.1, 0.05, ey - 0.06); ctx.stroke();
+  // headset: dark band over the head, cups on the ears, boom mic
   if (o.headset) {
-    ctx.strokeStyle = white; ctx.lineWidth = s * 0.19; ctx.beginPath(); ctx.arc(x, y - s * 0.12, s * 1.02, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
-    ctx.fillStyle = white; ctx.strokeStyle = C('#c9c9d0'); ctx.lineWidth = s * 0.04;
-    for (const d of [-1, 1]) { rr(x + d * s * 0.95 - s * 0.19, y - s * 0.22, s * 0.38, s * 0.62, s * 0.14); ctx.fill(); ctx.stroke(); }
-    ctx.strokeStyle = white; ctx.lineWidth = s * 0.06; ctx.beginPath(); ctx.moveTo(x + s * 0.92, y + s * 0.35); ctx.quadraticCurveTo(x + s * 0.72, y + s * 0.82, x + s * 0.26, y + s * 0.78); ctx.stroke();
-    ctx.fillStyle = C('#222'); ell(x + s * 0.23, y + s * 0.78, s * 0.07, s * 0.06); ctx.fill();
+    ctx.strokeStyle = C('#202127'); ctx.lineWidth = 0.13 * s; ctx.beginPath(); ctx.arc(X(0), Y(-0.15), 1.1 * s, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+    ctx.strokeStyle = red; ctx.lineWidth = 0.03 * s; ctx.beginPath(); ctx.arc(X(0), Y(-0.15), 1.1 * s, Math.PI * 1.3, Math.PI * 1.7); ctx.stroke();
+    for (const d of [-1, 1]) { ctx.fillStyle = C('#26272e'); rr(X(d * 0.82 - 0.15), Y(-0.24), 0.3 * s, 0.6 * s, 0.13 * s); ctx.fill(); ctx.strokeStyle = red; ctx.lineWidth = 0.03 * s; ctx.stroke(); }
+    ctx.strokeStyle = C('#26272e'); ctx.lineWidth = 0.05 * s; ctx.beginPath(); M(0.8, 0.3); Q(0.7, 0.8, 0.25, 0.78); ctx.stroke();
+    ctx.fillStyle = C('#111'); ctx.beginPath(); ctx.ellipse(X(0.22), Y(0.78), 0.07 * s, 0.055 * s, 0, 0, 7); ctx.fill();
   }
   // hands
-  if (pose === 'shade') { // right hand flat on the forehead, elbow out: the meme
-    ctx.strokeStyle = jacket; ctx.lineWidth = s * 0.52; ctx.beginPath(); ctx.moveTo(x - s * 1.6, y + s * 1.7); ctx.lineTo(x - s * 1.95, y - s * 0.05); ctx.lineTo(x - s * 0.95, y - s * 0.42); ctx.stroke();
-    ctx.save(); ctx.translate(x - s * 0.2, y - s * 0.38); ctx.rotate(-0.2);
-    ctx.fillStyle = skin; rr(-s * 0.75, -s * 0.21, s * 1.38, s * 0.42, s * 0.2); ctx.fill();
-    rr(-s * 0.55, s * 0.05, s * 0.5, s * 0.25, s * 0.12); ctx.fill();
-    ctx.strokeStyle = skinD; ctx.lineWidth = s * 0.028; for (const fy of [-0.09, 0.02, 0.12]) { ctx.beginPath(); ctx.moveTo(s * 0.1, fy * s); ctx.lineTo(s * 0.6, fy * s * 1.2); ctx.stroke(); }
+  if (pose === 'shade') { // his right hand flat over the brow like a visor, elbow out: the meme
+    ctx.strokeStyle = jacket; ctx.lineWidth = 0.5 * s; ctx.beginPath(); M(-1.75, 1.8); L(-1.9, 0.05); L(-0.9, -0.36); ctx.stroke();
+    ctx.save(); ctx.translate(X(-0.25), Y(-0.36)); ctx.rotate(-0.12);
+    ctx.fillStyle = skin; rr(-0.7 * s, -0.2 * s, 0.72 * s, 0.4 * s, 0.16 * s); ctx.fill(); // back of the hand
+    for (let i = 0; i < 4; i++) { rr(-0.05 * s, (-0.19 + i * 0.095) * s, (0.62 - Math.abs(i - 1.2) * 0.07) * s, 0.09 * s, 0.045 * s); ctx.fill(); } // fingers
+    ctx.strokeStyle = skinD; ctx.lineWidth = 0.018 * s; for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(0, (-0.19 + i * 0.095) * s); ctx.lineTo(0.5 * s, (-0.19 + i * 0.095) * s); ctx.stroke(); }
     ctx.restore();
-  } else if (pose === 'shh') {
-    ctx.strokeStyle = jacket; ctx.lineWidth = s * 0.52; ctx.beginPath(); ctx.moveTo(x + s * 0.55, H + 10); ctx.lineTo(x + s * 0.25, y + s * 1.6); ctx.stroke();
-    ctx.fillStyle = skin; rr(x - s * 0.2, y + s * 1.02, s * 0.58, s * 0.46, s * 0.18); ctx.fill();
-    ctx.strokeStyle = skinD; ctx.lineWidth = s * 0.03; ctx.stroke();
-    rr(x - s * 0.075, y + s * 0.42, s * 0.15, s * 0.8, s * 0.075); ctx.fillStyle = skin; ctx.fill(); ctx.stroke();
+  } else if (pose === 'shh') { // index finger up over the lips
+    ctx.strokeStyle = jacket; ctx.lineWidth = 0.5 * s; ctx.beginPath(); M(0.55, (H - y) / s + 1); L(0.2, 1.55); ctx.stroke();
+    ctx.fillStyle = skin; rr(X(-0.2), Y(0.95), 0.52 * s, 0.48 * s, 0.17 * s); ctx.fill(); ctx.strokeStyle = skinD; ctx.lineWidth = 0.022 * s; ctx.stroke();
+    for (const fy of [1.1, 1.22, 1.34]) { ctx.beginPath(); M(-0.1, fy); L(0.22, fy); ctx.stroke(); }
+    ctx.fillStyle = skin; rr(X(-0.07), Y(0.4), 0.14 * s, 0.75 * s, 0.07 * s); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C('#f6dfd2'); rr(X(-0.045), Y(0.43), 0.09 * s, 0.11 * s, 0.04 * s); ctx.fill();
   }
+}
+// Broadcast lower third so nobody wonders who he is.
+function nameplate(x, y, s, dark) {
+  const h = Math.max(20, s * 0.42), fs = h * 0.62;
+  ctx.font = `italic 900 ${fs}px ${FONT}`; const w1 = ctx.measureText('FAKER').width + h * 0.8;
+  ctx.font = `900 ${fs * 0.7}px ${FONT}`; const w2 = ctx.measureText('MID').width + h * 0.6;
+  const x0 = x - (w1 + w2) / 2;
+  ctx.globalAlpha = 1 - dark * 0.5;
+  ctx.fillStyle = '#000'; ctx.fillRect(x0, y, w1, h); ctx.fillStyle = RED; ctx.fillRect(x0 + w1, y, w2, h);
+  ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = `italic 900 ${fs}px ${FONT}`; ctx.fillText('FAKER', x0 + w1 / 2, y + h * 0.74);
+  ctx.font = `900 ${fs * 0.7}px ${FONT}`; ctx.fillText('MID', x0 + w1 + w2 / 2, y + h * 0.7); ctx.globalAlpha = 1;
 }
 
 function caption(ko, en) { // the meme's black subtitle bar
@@ -363,7 +420,7 @@ function caption(ko, en) { // the meme's black subtitle bar
 function draw() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   const s = Math.max(26, Math.min(W * 0.14, H * 0.13)), cx = W / 2, z = S.z, fight = inFight(), lastF = S.blame && S.hist.at(-1) === 'F';
-  const capB = caption(...(S.say || ['', '']));
+  const capB = caption(L(S.say || ['', '']), L2(S.say || ['', '']));
   const hy = Math.max(H * 0.43, capB + s * 1.6);
   const playing = $('menu').hidden;
   let pose;
@@ -382,12 +439,13 @@ function draw() {
     ctx.fillStyle = mix('#1a1a20', '#05060d', k); rr(cx - s * 1.5, hy - s * 1.65, s * 0.34, H, [s * 0.7, 0, 0, 0]); ctx.fill(); rr(cx + s * 1.16, hy - s * 1.65, s * 0.34, H, [0, s * 0.7, 0, 0]); ctx.fill();
     pose = S.blame ? 'stare' : S.phase === 'result' ? 'relax' : S.phase === 'say' ? (S.cue ? 'shade' : 'talk') : 'focus';
     drawFaker(cx, hy, s, pose, { dark: dark * (S.blame ? 0.45 : 0.7), headset: true, lit: S.light > 0.5 });
+    nameplate(cx - s * 1.25, hy + s * 1.62, s, dark * 0.7);
     if (dark > 0.05 || fight) { // his monitor lights his face from below
       const g = ctx.createRadialGradient(cx, hy + s * 1.5, 0, cx, hy + s * 1.5, s * 3.2), c = fight || lastF ? '255,40,60' : '90,150,255';
       g.addColorStop(0, `rgba(${c},${fight ? 0.3 + 0.2 * Math.sin(S.t * 30) : 0.28 * dark})`); g.addColorStop(1, `rgba(${c},0)`);
       ctx.fillStyle = g; ctx.fillRect(0, capB, W, H);
     }
-    if (fight) { ctx.fillStyle = RED; ctx.font = `italic 900 ${s * 0.5}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('⚔️ TEAMFIGHT', cx, hy - s * 1.85); }
+    if (fight) { ctx.fillStyle = RED; ctx.font = `italic 900 ${s * 0.5}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(T('⚔️ 한타', '⚔️ TEAMFIGHT'), cx, hy - s * 1.85); }
     // the light switch
     const swx = W - Math.max(s * 1.0, 40), swy = Math.max(capB + s * 1.2, H * 0.4), sw = s * 0.85, sh = s * 1.35;
     ctx.fillStyle = mix('#ffffff', '#1a1b22', dark * 0.7); rr(swx - sw / 2, swy - sh / 2, sw, sh, 6); ctx.fill();
@@ -395,7 +453,7 @@ function draw() {
     const on = S.lightT > 0.5, kk = S.flip / 0.25;
     ctx.fillStyle = mix('#e5e6ea', '#33343c', dark * 0.7); rr(swx - sw * 0.24, swy + (on ? -sh * 0.3 : -sh * 0.04) + kk * (on ? 1 : -1) * sh * 0.06, sw * 0.48, sh * 0.34, 4); ctx.fill();
     ctx.fillStyle = on ? RED : GREEN; ctx.beginPath(); ctx.arc(swx, swy + sh * 0.38, 3, 0, 7); ctx.fill();
-    if (S.flip > 0.12) { ctx.fillStyle = dark > 0.5 ? '#fff' : '#000'; ctx.font = `900 ${s * 0.32}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('딸깍', swx, swy - sh / 2 - 10); }
+    if (S.flip > 0.12) { ctx.fillStyle = dark > 0.5 ? '#fff' : '#000'; ctx.font = `900 ${s * 0.32}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(T('딸깍', 'CLICK'), swx, swy - sh / 2 - 10); }
   } else {
     ctx.fillStyle = '#060608'; ctx.fillRect(0, capB, W, H);
     const g = ctx.createRadialGradient(W * 0.85, H * 0.85, 0, W * 0.85, H * 0.85, Math.max(W, H) * 0.7);
@@ -404,7 +462,7 @@ function draw() {
     const ts = Math.min(W * 0.3, H * 0.3); ctx.fillStyle = RED; ctx.font = `900 ${ts}px Georgia, "Times New Roman", serif`; ctx.textAlign = 'center';
     ctx.fillText('SILENCE', cx, capB + ts * 0.62); ctx.restore();
     pose = S.blame ? 'stare' : S.phase === 'result' ? 'shh' : 'smirk';
-    drawFaker(cx, hy, s, pose, { jersey: true });
+    drawFaker(cx, hy, s, pose, { jersey: true }); nameplate(cx - s * 1.25, hy + s * 1.62, s, 0);
     const n = S.noise;
     for (let row = 0; row < 3; row++) {
       const r = s * (0.32 + row * 0.07), y0 = Math.max(H * 0.62, H - 190) + row * r * 1.5, step = r * 2.3;
@@ -424,7 +482,7 @@ function draw() {
       ctx.beginPath(); ctx.arc(cx, H * 1.02, s * (2.2 + i * 1.1 + (S.t * 2 % 1) * 1.1), Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
     }
     if (fight) { ctx.fillStyle = '#fff'; ctx.font = `900 ${s * 0.4}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('T1! T1! T1!', cx, Math.max(H * 0.62, H - 190) - s * 0.9); }
-    if (S.phase === 'result' && !S.blame) { ctx.fillStyle = '#fff'; ctx.font = `900 ${s * 0.55}px ${FONT}`; ctx.textAlign = 'center'; ctx.globalAlpha = Math.min(1, S.pt * 4); ctx.fillText('쉿…', cx + s * 1.9, hy + s * 0.4); ctx.globalAlpha = 1; }
+    if (S.phase === 'result' && !S.blame) { ctx.fillStyle = '#fff'; ctx.font = `900 ${s * 0.55}px ${FONT}`; ctx.textAlign = 'center'; ctx.globalAlpha = Math.min(1, S.pt * 4); ctx.fillText(T('쉿…', 'Shh…'), cx + s * 1.9, hy + s * 0.4); ctx.globalAlpha = 1; }
   }
   if (W >= 700) {
     const chw = 210, lines = 6, y0 = capB + 14;
@@ -441,12 +499,12 @@ function draw() {
     const pw = Math.min(W - 40, 420), px = (W - pw) / 2, ph = 50, py = H - Math.max(40, H * 0.07) - ph;
     ctx.fillStyle = '#000'; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + pw, py); ctx.lineTo(px + pw, py + ph - 14); ctx.lineTo(px + pw - 14, py + ph); ctx.lineTo(px, py + ph); ctx.fill();
     ctx.fillStyle = RED; ctx.fillRect(px, py, 4, ph);
-    let label = 'WAIT FOR IT…', col = '#ffffffaa';
-    if (fight) { label = '⚔️ TEAMFIGHT — HANDS OFF'; col = RED; }
-    else if (S.phase === 'say') { if (S.cue) { label = 'NOW!'; col = GREEN; } else { label = '읽어 · READ IT…'; col = GOLD; } }
-    else if (S.phase === 'result') { label = S.blame ? '❌' : S.rt != null && S.hist.at(-1) !== 'R' ? `⚡ ${S.rt.toFixed(3)}s` : '👀 NOT FOOLED'; col = '#fff'; }
-    ctx.textAlign = 'center'; ctx.fillStyle = col; ctx.font = `italic 900 ${label === 'NOW!' ? 26 : 17}px ${FONT}`; ctx.fillText(label, W / 2, py + ph * 0.62);
-    if (S.phase === 'say' && S.cue && !z.fake) { const left = 1 - (S.pt - z.line[2] * z.charT) / z.win; ctx.fillStyle = GREEN; ctx.fillRect(px + 8, py + ph - 7, (pw - 24) * Math.max(0, left), 4); }
+    let label = T('기다려…', 'WAIT FOR IT…'), col = '#ffffffaa', big = false;
+    if (fight) { label = T('⚔️ 한타 중 — 손 떼', '⚔️ TEAMFIGHT — HANDS OFF'); col = RED; }
+    else if (S.phase === 'say') { if (S.cue) { label = T('지금!', 'NOW!'); col = GREEN; big = true; } else { label = T('끝까지 들어…', 'LISTEN…'); col = GOLD; } }
+    else if (S.phase === 'result') { label = S.blame ? '❌' : S.rt != null && S.hist.at(-1) !== 'R' ? `⚡ ${S.rt.toFixed(3)}s` : T('👀 안 속음', '👀 NOT FOOLED'); col = '#fff'; }
+    ctx.textAlign = 'center'; ctx.fillStyle = col; ctx.font = `italic 900 ${big ? 26 : 17}px ${FONT}`; ctx.fillText(label, W / 2, py + ph * 0.62);
+    if (S.phase === 'say' && S.cue && !z.fake) { const left = 1 - (S.pt - cueOf(z.line) * z.charT) / z.win; ctx.fillStyle = GREEN; ctx.fillRect(px + 8, py + ph - 7, (pw - 24) * Math.max(0, left), 4); }
     ctx.fillStyle = '#ffffff99'; ctx.font = `800 11px ${FONT}`; ctx.textAlign = 'left'; ctx.fillText(z.gold ? '⭐ WORLDS ×5' : `R${S.round}`, px + 12, py + 15);
     var popY = py - 30;
   } else { // vertical crowd-noise meter on the right
@@ -459,7 +517,7 @@ function draw() {
     const lv = S.phase === 'gauge' ? S.n : S.noise; ctx.fillStyle = fight ? '#ff3b4ecc' : '#ffffffcc'; ctx.fillRect(mx + 7, yOf(Math.min(1, lv)), mw - 14, Math.min(1, lv) * mh);
     ctx.fillStyle = '#fff'; ctx.shadowColor = '#fff'; ctx.shadowBlur = 8; ctx.fillRect(mx - 5, yOf(Math.min(1, lv)) - 2, mw + 10, 4); ctx.shadowBlur = 0;
     ctx.font = `800 11px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('🔊', mx + mw / 2, mt - 5);
-    ctx.fillStyle = '#ffffffaa'; ctx.save(); ctx.translate(mx - 14, mb - 4); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'left'; ctx.fillText(z.gold ? '⭐ WORLDS ×5' : `CROWD · R${S.round}`, 0, 0); ctx.restore();
+    ctx.fillStyle = '#ffffffaa'; ctx.save(); ctx.translate(mx - 14, mb - 4); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'left'; ctx.fillText(z.gold ? '⭐ WORLDS ×5' : `${T('관중', 'CROWD')} · R${S.round}`, 0, 0); ctx.restore();
     var popY = H * 0.55;
   }
   ctx.textAlign = 'center'; ctx.lineJoin = 'round';
@@ -479,35 +537,38 @@ function hud() {
   const m = Math.min(4, 1 + Math.floor(S.streak / 5) * 0.5);
   set('mult', 'textContent', `${S.stars ? '⭐' + S.stars + ' ' : ''}×${m}`); set('mult', 'className', m > 1 ? 'hot' : '');
 }
-function showBests() { $('bestL').textContent = best.lights ? `BEST ${best.lights.toLocaleString()}` : ''; $('bestS').textContent = best.shh ? `BEST ${best.shh.toLocaleString()}` : ''; }
+function showBests() { const b = T('최고', 'BEST'); $('bestL').textContent = best.lights ? `${b} ${best.lights.toLocaleString()}` : ''; $('bestS').textContent = best.shh ? `${b} ${best.shh.toLocaleString()}` : ''; }
 
 // ---- game over ----
 const strip = () => S.hist.slice(-10).map((h) => ({ P: S.mode === 'lights' ? '🌑' : '🤫', G: S.mode === 'lights' ? '🌘' : '🤐', W: '⭐', R: '👀', E: '❌', L: '❌', S: '😴', X: '🍖', F: S.mode === 'lights' ? '⚔️' : '🔴' })[h]).join('');
-function showOver() {
+function showOver(relabel) {
   if (S.bot) return;
-  const s = S.score, isBest = s > best[S.mode], r = rankOf(s);
-  if (isBest) { best[S.mode] = s; try { localStorage.setItem(S.M.key, s); } catch {} }
-  $('oTag').textContent = S.M.tag; $('oHitsL').textContent = S.M.hits;
-  $('oEmoji').textContent = RANKS[r][1]; $('oTitle').textContent = RANKS[r][2];
+  const s = S.score, r = rankOf(s);
+  if (!relabel) { S.isBest = s > best[S.mode]; if (S.isBest) { best[S.mode] = s; try { localStorage.setItem(S.M.key, s); } catch {} } }
+  const isBest = S.isBest;
+  $('oTag').textContent = L(S.M.tag); $('oHitsL').textContent = L(S.M.hits);
+  $('oEmoji').textContent = RANKS[r][1]; $('oTitle').textContent = L(RANKS[r][2]);
   $('oScore').textContent = s.toLocaleString(); $('oNew').hidden = !isBest;
   $('oHits').textContent = S.hits; $('oStreak').textContent = S.bestStreak;
   $('oPerf').textContent = `${S.hits ? Math.round(S.perfects / S.hits * 100) : 0}%`;
   $('oStrip').textContent = strip();
-  $('oQuote').innerHTML = ''; $('oQuote').append(`“${S.blame[0]}”`, Object.assign(document.createElement('small'), { textContent: S.blame[1] }));
-  $('swap').textContent = S.mode === 'lights' ? '🤫 쉿 mode' : '💡 Lights mode';
-  $('share').textContent = 'Share';
+  $('oQuote').innerHTML = ''; $('oQuote').append(`“${L(S.blame)}”`, Object.assign(document.createElement('small'), { textContent: L2(S.blame) }));
+  $('swap').textContent = S.mode === 'lights' ? T('🤫 쉿 모드', '🤫 Shh mode') : T('💡 불 끄기 모드', '💡 Lights mode');
+  $('share').textContent = T('공유', 'Share');
   $('over').hidden = false; $('hud').hidden = true;
+  if (relabel) return;
   lb = leaderboard($('lb'), S.M.board); lb.show(s);
   showBests();
 }
 $('share').onclick = async (e) => {
   const r = RANKS[rankOf(S.score)];
-  const line = S.mode === 'lights' ? `💡 불 좀 꺼줄래? I turned off ${S.hits} lights before Faker turned on me` : `🤫 쉿! I silenced ${S.hits} away crowds before they won`;
-  const text = `${line}\n${r[1]} ${r[2]} · ${S.score.toLocaleString()} pts · streak ${S.bestStreak}${S.stars ? ` · ⭐${S.stars}` : ''}\n${strip()}\nCan you do better?`;
+  const line = S.mode === 'lights' ? T(`💡 불 좀 꺼줄래? 페이커한테 혼나기 전까지 불 ${S.hits}번 껐다`, `💡 불 좀 꺼줄래? I turned off ${S.hits} lights before Faker turned on me`)
+    : T(`🤫 쉿! 원정 관중 ${S.hits}번 잠재웠다`, `🤫 쉿! I silenced ${S.hits} away crowds before they won`);
+  const text = `${line}\n${r[1]} ${L(r[2])} · ${S.score.toLocaleString()} ${T('점', 'pts')} · streak ${S.bestStreak}${S.stars ? ` · ⭐${S.stars}` : ''}\n${strip()}\n${T('이길 수 있어?', 'Can you do better?')}`;
   const url = 'https://rank-game.com/games/lights-out-please';
   try {
     if (navigator.share) await navigator.share({ title: '불 좀 꺼줄래? Lights Out, Please', text, url });
-    else { await navigator.clipboard.writeText(`${text} ${url}`); e.target.textContent = 'Copied!'; }
+    else { await navigator.clipboard.writeText(`${text} ${url}`); e.target.textContent = T('복사됨!', 'Copied!'); }
   } catch {}
 };
 
@@ -537,6 +598,7 @@ function shhSound() {
   src.buffer = noiseBuf; hp.type = 'highpass'; hp.frequency.value = 2500; g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.25, t + 0.08); g.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
   src.connect(hp).connect(g).connect(ac.destination); src.start(t); src.stop(t + 0.65);
 }
+$('lang').onclick = () => { LANG = LANG === 'ko' ? 'en' : 'ko'; try { localStorage.setItem('lightsout-lang', LANG); } catch {} applyLang(); };
 $('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? '🔇' : '🔊'; };
 
 // ---- input ----
@@ -552,10 +614,11 @@ addEventListener('keydown', (e) => {
 
 let last = performance.now();
 function loop(now) { update(Math.min((now - last) / 1000, 0.05)); last = now; draw(); if (!S.bot) hud(); requestAnimationFrame(loop); }
+applyLang();
 start(true, 'lights'); // the menu sits over a bot demo
 showBests();
 requestAnimationFrame(loop);
-window.lo = { get S() { return S; }, start, update, tap, draw, hud, noiseAt, FAKE, REAL }; // for scripts/check-lights-out-please.mjs and the preview recorder
+window.lo = { get S() { return S; }, start, update, tap, draw, hud, noiseAt, FAKE, REAL, cueOf, get LANG() { return LANG; }, setLang(l) { LANG = l; applyLang(); } }; // for scripts/check-lights-out-please.mjs and the preview recorder
 </script>
 </body>
 </html>
