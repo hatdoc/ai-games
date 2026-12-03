@@ -33,6 +33,16 @@ const GENERIC = { skip: 6, len: 7, poster: 3, async play(page, until) {
 } };
 
 const BOTS = {
+  'animal-vision': { skip: 4, len: 9, poster: 5, async play(page) { // Wolf Run in horse eyes: trot to the nearest apple while wolves close in
+    for (let i = 0; i < 60 && !(await page.evaluate(() => typeof AV !== 'undefined' && !!AV.game)); i++) await page.waitForTimeout(250);
+    await page.evaluate(async () => {
+      const G = AV.game; await G.startTrial('survive', 0); G.closeModal(); G.setEye('horse'); G.pitch = -0.05;
+      setInterval(() => { const S = G.T && G.T.ctx && G.T.ctx.S; if (!S || !S.food) return; const p = G.cam.position;
+        const f = S.food.reduce((a, o) => (!a || o.position.distanceTo(p) < a.position.distanceTo(p) ? o : a), null);
+        if (f) { const d = f.position.clone().sub(p); G.yaw += (Math.atan2(-d.x, -d.z) - G.yaw + 3 * Math.PI) % (2 * Math.PI) - Math.PI > 0 ? 0.04 : -0.04; } }, 33);
+    });
+    await page.keyboard.down('KeyW'); await page.keyboard.down('ShiftLeft');
+  } },
   'goose-guard': { skip: 5, len: 9, poster: 6, async play(page) { // the bot pushes stage 28 with six troop types and some upgrades
     await page.evaluate(() => {
       for (let n = 1; n < 28; n++) gg.save.stars[n] = 3;
@@ -289,7 +299,8 @@ const server = http.createServer((req, res) => {
 }).listen(0);
 const BASE = `http://localhost:${server.address().port}`;
 
-const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); // lets audio-clocked games (Beat Bloom) run without a click
+// autoplay lets audio-clocked games (Beat Bloom) run without a click; the GPU flags keep 3D games (Animal Vision) at full frame rate
+const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--headless=new', '--use-angle=metal', '--enable-gpu'] });
 for (const slug of slugs) {
   const bot = BOTS[slug] || GENERIC, out = `${ROOT}/games/${slug}`;
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'preview-'));

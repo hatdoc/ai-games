@@ -1,0 +1,4 @@
+/* Fraunces (Undercase Type) and Inter (Rasmus Andersson), SIL Open Font License 1.1: see fonts/OFL-*.txt.
+   Variable fonts, Latin subset, self-hosted so the game makes no font requests to third parties. */
+@font-face { font-family: 'Fraunces'; font-style: normal; font-weight: 500 700; font-display: swap; src: url(fonts/fraunces.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400 700; font-display: swap; src: url(fonts/inter.woff2) format('woff2'); }

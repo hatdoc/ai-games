@@ -1,2 +1,5 @@
 node_modules/
 .env.local
+asset-quarantine/
+games/animal-vision/docs/review/
+games/animal-vision/docs/audit/
