@@ -24,7 +24,7 @@
   .screen { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 14px;
     padding: 24px 16px; text-align: center; overflow-y: auto; touch-action: pan-y; background: radial-gradient(ellipse at 50% 35%, #0b0e1cb0, #05060cf2); }
   .screen[hidden] { display: none; }
-  h1 { margin: 0; font-size: clamp(46px, 13vw, 92px); line-height: .95; font-weight: 900; letter-spacing: -2px; color: #fff; transform: rotate(-3deg);
+  h1 { margin: 0; font-size: max(30px, min(13vw, 12vh, 92px)); line-height: .95; font-weight: 900; letter-spacing: -2px; color: #fff; transform: rotate(-3deg);
     text-shadow: 0 5px 0 #8a0f1d, 0 14px 34px #ff3b4e77; }
   h1 b { display: block; color: var(--gold); }
   .en { font-weight: 900; letter-spacing: 3px; color: var(--red); font-size: 14px; }
@@ -41,6 +41,8 @@
   #best { font-weight: 800; color: var(--gold); min-height: 22px; }
   .fine { font-size: 11px; color: #ffffff66; max-width: 340px; }
   #home { position: fixed; top: 14px; left: 14px; z-index: 20; color: #fffc; text-decoration: none; font-size: 14px; font-weight: 800; background: #0006; padding: 7px 11px; border-radius: 10px; }
+  @media (max-height: 560px) { #menu { gap: 8px; padding: 10px 16px; } #menu .tag, #menu .how, #menu .fine { display: none; } #play { padding: 12px 44px; font-size: 22px; } }
+  #menu { cursor: pointer; }
   .card { width: min(360px, 94vw); padding: 20px 18px; border-radius: 24px; background: linear-gradient(#2a1420, #150b14); border: 1px solid #ff3b4e44; box-shadow: 0 20px 60px #000a; }
   #oTag { font-weight: 900; letter-spacing: 2px; font-size: 13px; color: var(--red); }
   #oRank { margin-top: 8px; font-size: 22px; font-weight: 900; }
@@ -365,7 +367,8 @@ $('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? 'ğŸ”
 
 // ---- input ----
 function play() { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch {} start(); }
-$('play').onclick = play; $('retry').onclick = play;
+$('menu').onclick = (e) => { if (!e.target.closest('a')) play(); }; // the whole menu starts the game, so a cut-off button never blocks it
+$('retry').onclick = play;
 cv.addEventListener('pointerdown', () => { if (!S.bot) tap(); });
 addEventListener('keydown', (e) => {
   if (e.repeat || !(e.code === 'Space' || e.code === 'Enter')) return;
