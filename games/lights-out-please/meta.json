@@ -1,6 +1,13 @@
 {
   "title": "불 좀 꺼줄래? Lights Out, Please",
-  "description": "A one-tap timing game built on the famous esports meme. The Demon King is grinding solo queue and asks: 불 좀 꺼줄래? (Can you turn off the light?) Flip the switch when the needle hits the green. Too early, too late, or mid-teamfight and he turns around to blame you. Three strikes and you're out. Perfect streaks trigger \"what was that?!\", Worlds rounds pay x5, live stream chat reacts to every flick. Global leaderboard, shareable results. Fan-made parody. Free, no download, works on phone.",
-  "tags": ["timing", "meme", "esports", "one-tap", "reflex", "casual"],
+  "description": "A one-tap timing game built on two famous esports memes. Mode 1, 불 좀 꺼줄래? (Can you turn off the light?): he squints into the studio light with a hand over his eyes. Every tap flips the switch, so hit the green or he stares you down and blames you. Never mid-teamfight. Mode 2, 쉿: the away crowd gets louder and louder; tap at the peak and he puts a finger to his lips to silence the arena, but never shush T1 fans. Worlds rounds pay x5, two global leaderboards, shareable results. Fan-made parody. Free, works on phone.",
+  "tags": [
+    "timing",
+    "meme",
+    "esports",
+    "one-tap",
+    "reflex",
+    "casual"
+  ],
   "emoji": "💡"
 }
