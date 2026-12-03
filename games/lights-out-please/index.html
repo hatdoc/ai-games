@@ -277,129 +277,26 @@ function mix(a, b, k) { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
 function ell(x, y, rx, ry) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); }
 
-// The cartoon, drawn from his look: adult proportions, black hair with a heavy fringe split in the middle, thin rounded-rectangle
-// wire glasses, straight brows, narrow monolid eyes with a little under-eye line, long nose, calm closed-mouth smile.
-// Poses: focus, shade (hand flat over the brow, the 불 좀 꺼줄래 meme), talk, relax, stare, smirk, shh (finger on lips, the 쉿 meme).
-function drawFaker(x, y, s, pose, o) {
-  const k = o.dark || 0, C = (c) => (k ? mix(c, '#05060d', k * 0.78) : c);
-  const skin = C('#f0d2bc'), skinS = C('#d8ad93'), skinD = C('#b5826b'), hair = C('#0f0e12'), hairL = C('#3a3742'), ink = C('#1a1210');
-  const jacket = C('#131317'), white = C('#f2f2f4'), red = C('#e2012d'), metal = C('#a2a3ad');
-  const X = (a) => x + a * s, Y = (b) => y + b * s;
-  const M = (a, b) => ctx.moveTo(X(a), Y(b)), L = (a, b) => ctx.lineTo(X(a), Y(b)), Q = (a, b, c, d) => ctx.quadraticCurveTo(X(a), Y(b), X(c), Y(d));
-  const B = (a, b, c, d, e, f) => ctx.bezierCurveTo(X(a), Y(b), X(c), Y(d), X(e), Y(f));
-  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  // shoulders + jacket / jersey
-  ctx.fillStyle = jacket; ctx.beginPath(); M(-2.35, (H - y) / s + 1); L(-2.2, 1.95); B(-2.0, 1.45, -1.2, 1.3, -0.5, 1.22); L(0.5, 1.22); B(1.2, 1.3, 2.0, 1.45, 2.2, 1.95); L(2.35, (H - y) / s + 1); ctx.fill();
-  ctx.fillStyle = red; for (const d of [-1, 1]) { ctx.beginPath(); M(d * 1.35, 1.32); B(d * 1.75, 1.42, d * 2.05, 1.6, d * 2.2, 1.95); L(d * 2.25, 2.25); B(d * 2.0, 1.85, d * 1.7, 1.62, d * 1.3, 1.5); ctx.fill(); }
-  // neck
-  ctx.fillStyle = skin; ctx.fillRect(X(-0.3), Y(0.6), 0.6 * s, 0.75 * s);
-  ctx.fillStyle = skinS; ctx.beginPath(); M(-0.3, 0.75); Q(0, 1.12, 0.3, 0.75); L(0.3, 0.95); Q(0, 1.2, -0.3, 0.95); ctx.fill();
-  if (o.jersey) { // black jersey, red/white V collar
-    ctx.fillStyle = jacket; ctx.beginPath(); M(-0.62, 1.2); L(0, 1.75); L(0.62, 1.2); L(0.62, 1.6); L(-0.62, 1.6); ctx.fill();
-    ctx.lineWidth = 0.11 * s; ctx.strokeStyle = red; ctx.beginPath(); M(-0.58, 1.18); L(0, 1.7); L(0.58, 1.18); ctx.stroke();
-    ctx.lineWidth = 0.05 * s; ctx.strokeStyle = white; ctx.beginPath(); M(-0.46, 1.16); L(0, 1.56); L(0.46, 1.16); ctx.stroke();
-  } else { // team jacket: white stand collar, zip
-    ctx.fillStyle = white; ctx.beginPath(); M(-0.5, 1.0); Q(0, 1.12, 0.5, 1.0); L(0.56, 1.32); Q(0, 1.46, -0.56, 1.32); ctx.fill();
-    ctx.fillStyle = jacket; ctx.beginPath(); M(-0.56, 1.3); Q(0, 1.44, 0.56, 1.3); L(0.6, 1.5); L(-0.6, 1.5); ctx.fill();
-    ctx.strokeStyle = C('#8a8b94'); ctx.lineWidth = 0.035 * s; ctx.beginPath(); M(0, 1.1); L(0, (H - y) / s); ctx.stroke();
+// Faker art: four poses cut from one Gemini-made cartoon sheet (img/*.webp). POSES = where each cut sits in its sheet panel,
+// so his head lands in the same spot whichever pose is showing. The shirt is cut off at the bottom; the torso carries on as a black block.
+const POSES = { calm: [39, 24], shade: [0, 25], shh: [41, 28], stare: [49, 28] }, ART = {}, FRAME_W = 478, BODY_Y = 400;
+for (const p in POSES) { ART[p] = new Image(); ART[p].src = `img/${p}.webp`; }
+let tint;
+function drawFaker(fx, fy, k, pose, dark) {
+  const img = ART[pose], [ox, oy] = POSES[pose];
+  ctx.fillStyle = mix('#0e0e11', '#05060d', dark * 0.78); ctx.fillRect(fx + 44 * k, fy + BODY_Y * k, 390 * k, H);
+  if (!img.naturalWidth) return;
+  let src = img;
+  if (dark > 0.01) { // darken only his pixels when the light goes off
+    tint ||= document.createElement('canvas'); tint.width = img.naturalWidth; tint.height = img.naturalHeight;
+    const t = tint.getContext('2d'); t.drawImage(img, 0, 0); t.globalCompositeOperation = 'source-atop'; t.fillStyle = `rgba(5,6,13,${dark * 0.78})`; t.fillRect(0, 0, tint.width, tint.height);
+    src = tint;
   }
-  // back of the hair, behind the head
-  ctx.fillStyle = hair; ctx.beginPath(); M(-0.78, 0.42); B(-1.0, -0.5, -0.88, -1.42, 0, -1.42); B(0.88, -1.42, 1.0, -0.5, 0.78, 0.42); L(0.55, 0.42); L(-0.55, 0.42); ctx.fill();
-  // ears
-  for (const d of [-1, 1]) { ctx.fillStyle = skin; ctx.beginPath(); ctx.ellipse(X(d * 0.69), Y(0.08), 0.12 * s, 0.21 * s, d * 0.15, 0, 7); ctx.fill();
-    ctx.strokeStyle = skinD; ctx.lineWidth = 0.025 * s; ctx.beginPath(); ctx.arc(X(d * 0.7), Y(0.08), 0.07 * s, d > 0 ? -1.4 : 1.7, d > 0 ? 1.4 : 4.5); ctx.stroke(); }
-  // face: broad cheekbones, soft jaw, rounded chin
-  const face = () => { ctx.beginPath(); M(-0.66, -0.6); B(-0.7, -0.1, -0.71, 0.1, -0.68, 0.3); B(-0.64, 0.55, -0.56, 0.72, -0.4, 0.86); B(-0.24, 1.0, -0.1, 1.04, 0, 1.04);
-    B(0.1, 1.04, 0.24, 1.0, 0.4, 0.86); B(0.56, 0.72, 0.64, 0.55, 0.68, 0.3); B(0.71, 0.1, 0.7, -0.1, 0.66, -0.6); B(0.62, -1.2, -0.62, -1.2, -0.66, -0.6); };
-  face(); ctx.fillStyle = skin; ctx.fill();
-  ctx.save(); face(); ctx.clip();
-  const g = ctx.createLinearGradient(X(-0.7), 0, X(0.7), 0); g.addColorStop(0, skinS); g.addColorStop(0.22, skin); g.addColorStop(0.78, skin); g.addColorStop(1, skinS);
-  ctx.fillStyle = g; ctx.fillRect(X(-0.8), Y(-1.2), 1.6 * s, 2.4 * s);
-  ctx.globalAlpha = 0.4; ctx.fillStyle = skinD; ctx.fillRect(X(-0.8), Y(-0.36), 1.6 * s, 0.1 * s); ctx.globalAlpha = 1; // fringe shadow
-  ctx.restore();
-  // brows: straight and thick, half under the fringe
-  const ey = 0.05;
-  ctx.strokeStyle = ink; ctx.lineWidth = 0.07 * s;
-  for (const d of [-1, 1]) {
-    const inY = pose === 'stare' ? -0.13 : pose === 'shade' ? -0.2 : -0.17, outY = pose === 'smirk' && d > 0 ? -0.22 : -0.18;
-    ctx.beginPath(); M(d * 0.1, inY); Q(d * 0.3, outY - 0.03, d * 0.48, outY + 0.02); ctx.stroke();
-  }
-  // eyes: narrow monolids, dark irises, faint under-eye line
-  for (const d of [-1, 1]) {
-    const ex = d * 0.3;
-    ctx.strokeStyle = ink; ctx.lineWidth = 0.04 * s;
-    if (pose === 'shade' || pose === 'relax') { // squint / content
-      ctx.beginPath(); M(ex - 0.13, ey + 0.01); Q(ex, ey + (pose === 'relax' ? -0.05 : 0.03), ex + 0.13, ey + 0.01); ctx.stroke();
-    } else {
-      const top = pose === 'stare' ? 0.035 : pose === 'smirk' || pose === 'shh' ? 0.045 : 0.065;
-      ctx.save(); ctx.beginPath(); M(ex - 0.14, ey + 0.015); Q(ex - 0.02, ey - top * 1.6, ex + 0.14, ey - 0.005); Q(ex, ey + 0.07, ex - 0.14, ey + 0.015);
-      ctx.fillStyle = C('#f8f4f0'); ctx.fill(); ctx.clip();
-      ctx.fillStyle = C('#241712'); ctx.beginPath(); ctx.arc(X(ex + d * 0.005), Y(ey + 0.02), 0.06 * s, 0, 7); ctx.fill();
-      ctx.fillStyle = '#ffffffaa'; ctx.beginPath(); ctx.arc(X(ex + 0.02), Y(ey), 0.014 * s, 0, 7); ctx.fill(); ctx.restore();
-      ctx.beginPath(); M(ex - 0.15, ey + 0.02); Q(ex - 0.02, ey - top * 1.6, ex + 0.15, ey - 0.005); ctx.stroke();
-    }
-    ctx.strokeStyle = skinD; ctx.lineWidth = 0.02 * s; ctx.beginPath(); M(ex - 0.1, ey + 0.1); Q(ex, ey + 0.13, ex + 0.1, ey + 0.09); ctx.stroke();
-  }
-  // nose: long bridge shadow, rounded tip
-  ctx.strokeStyle = skinS; ctx.lineWidth = 0.04 * s; ctx.beginPath(); M(-0.06, 0.06); Q(-0.08, 0.26, -0.09, 0.38); ctx.stroke();
-  ctx.strokeStyle = skinD; ctx.lineWidth = 0.03 * s; ctx.beginPath(); M(-0.11, 0.4); Q(-0.13, 0.46, -0.06, 0.47); Q(0, 0.5, 0.06, 0.47); Q(0.13, 0.46, 0.11, 0.4); ctx.stroke();
-  // mouth
-  const my = 0.68;
-  if (pose === 'talk' || pose === 'shade') {
-    const open = 0.03 + Math.abs(Math.sin(S.t * 14)) * 0.05;
-    ctx.fillStyle = C('#5a2420'); ctx.beginPath(); M(-0.13, my); Q(0, my - 0.04, 0.13, my); Q(0, my + open * 2.2, -0.13, my); ctx.fill();
-    ctx.fillStyle = C('#f4efe8'); ctx.fillRect(X(-0.08), Y(my - 0.015), 0.16 * s, 0.025 * s);
-  } else if (pose !== 'shh') {
-    const up = pose === 'relax' ? 0.03 : pose === 'smirk' ? 0.045 : pose === 'stare' ? -0.01 : 0.015, w = pose === 'stare' ? 0.12 : 0.15;
-    ctx.fillStyle = C('#cf8f86'); ctx.beginPath(); M(-w, my - (pose === 'smirk' ? 0 : up)); Q(0, my + 0.02, w, my - up); Q(0, my + 0.08, -w, my - (pose === 'smirk' ? 0 : up)); ctx.fill();
-    ctx.strokeStyle = C('#8e4f48'); ctx.lineWidth = 0.025 * s; ctx.beginPath(); M(-w, my - (pose === 'smirk' ? 0 : up)); Q(0, my + 0.025, w, my - up); ctx.stroke();
-  }
-  ctx.strokeStyle = skinS; ctx.lineWidth = 0.025 * s; ctx.beginPath(); M(-0.07, my + 0.13); Q(0, my + 0.16, 0.07, my + 0.13); ctx.stroke(); // under the lip
-  // front hair: full top, sides over the ears' tops, heavy fringe split in the middle with pointed clumps down to the brows
-  ctx.fillStyle = hair; ctx.beginPath(); M(-0.78, 0.18); B(-0.98, -0.6, -0.86, -1.45, 0, -1.45); B(0.86, -1.45, 0.98, -0.6, 0.78, 0.18);
-  L(0.66, 0.12); Q(0.66, -0.1, 0.62, -0.3);
-  const tips = [[0.62, -0.3], [0.54, -0.12], [0.44, -0.3], [0.36, -0.1], [0.24, -0.3], [0.16, -0.12], [0.06, -0.36], [0, -0.48]];
-  for (let i = 1; i < tips.length; i++) { const [a, b] = tips[i - 1], [c, d] = tips[i]; Q((a + c) / 2 + 0.03, Math.min(b, d) - 0.12, c, d); }
-  for (let i = tips.length - 2; i >= 0; i--) { const [a, b] = tips[i + 1], [c, d] = tips[i]; Q(-((a + c) / 2 + 0.03), Math.min(b, d) - 0.12, -c, d); }
-  Q(-0.66, -0.1, -0.66, 0.12); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = hairL; ctx.lineWidth = 0.03 * s;
-  ctx.globalAlpha = 0.55; for (const a of [-0.5, -0.2, 0.25, 0.5]) { ctx.beginPath(); M(a * 0.2, -1.32); Q(a * 1.1, -1.0, a * 0.9 + 0.04, -0.45); ctx.stroke(); }
-  ctx.lineWidth = 0.08 * s; ctx.globalAlpha = 0.3; ctx.beginPath(); ctx.arc(X(0.05), Y(-0.55), 0.7 * s, Math.PI * 1.22, Math.PI * 1.5); ctx.stroke(); ctx.globalAlpha = 1;
-  // thin rounded-rectangle wire glasses
-  ctx.strokeStyle = metal; ctx.lineWidth = 0.028 * s;
-  for (const d of [-1, 1]) {
-    rr(X(d * 0.3 - 0.25), Y(ey - 0.16), 0.5 * s, 0.33 * s, 0.13 * s); ctx.stroke();
-    ctx.beginPath(); M(d * 0.55, ey - 0.08); L(d * 0.7, ey - 0.06); ctx.stroke();
-    if (o.lit) { ctx.save(); ctx.strokeStyle = '#ffffff70'; ctx.lineWidth = 0.025 * s; ctx.beginPath(); M(d * 0.3 - 0.15, ey + 0.08); L(d * 0.3 - 0.04, ey - 0.08); ctx.stroke(); ctx.restore(); }
-  }
-  ctx.beginPath(); M(-0.05, ey - 0.06); Q(0, ey - 0.1, 0.05, ey - 0.06); ctx.stroke();
-  // headset: dark band over the head, cups on the ears, boom mic
-  if (o.headset) {
-    ctx.strokeStyle = C('#202127'); ctx.lineWidth = 0.13 * s; ctx.beginPath(); ctx.arc(X(0), Y(-0.15), 1.1 * s, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
-    ctx.strokeStyle = red; ctx.lineWidth = 0.03 * s; ctx.beginPath(); ctx.arc(X(0), Y(-0.15), 1.1 * s, Math.PI * 1.3, Math.PI * 1.7); ctx.stroke();
-    for (const d of [-1, 1]) { ctx.fillStyle = C('#26272e'); rr(X(d * 0.82 - 0.15), Y(-0.24), 0.3 * s, 0.6 * s, 0.13 * s); ctx.fill(); ctx.strokeStyle = red; ctx.lineWidth = 0.03 * s; ctx.stroke(); }
-    ctx.strokeStyle = C('#26272e'); ctx.lineWidth = 0.05 * s; ctx.beginPath(); M(0.8, 0.3); Q(0.7, 0.8, 0.25, 0.78); ctx.stroke();
-    ctx.fillStyle = C('#111'); ctx.beginPath(); ctx.ellipse(X(0.22), Y(0.78), 0.07 * s, 0.055 * s, 0, 0, 7); ctx.fill();
-  }
-  // hands
-  if (pose === 'shade') { // his right hand flat over the brow like a visor, elbow out: the meme
-    ctx.strokeStyle = jacket; ctx.lineWidth = 0.5 * s; ctx.beginPath(); M(-1.75, 1.8); L(-1.9, 0.05); L(-0.9, -0.36); ctx.stroke();
-    ctx.save(); ctx.translate(X(-0.25), Y(-0.36)); ctx.rotate(-0.12);
-    ctx.fillStyle = skin; rr(-0.7 * s, -0.2 * s, 0.72 * s, 0.4 * s, 0.16 * s); ctx.fill(); // back of the hand
-    for (let i = 0; i < 4; i++) { rr(-0.05 * s, (-0.19 + i * 0.095) * s, (0.62 - Math.abs(i - 1.2) * 0.07) * s, 0.09 * s, 0.045 * s); ctx.fill(); } // fingers
-    ctx.strokeStyle = skinD; ctx.lineWidth = 0.018 * s; for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(0, (-0.19 + i * 0.095) * s); ctx.lineTo(0.5 * s, (-0.19 + i * 0.095) * s); ctx.stroke(); }
-    ctx.restore();
-  } else if (pose === 'shh') { // index finger up over the lips
-    ctx.strokeStyle = jacket; ctx.lineWidth = 0.5 * s; ctx.beginPath(); M(0.55, (H - y) / s + 1); L(0.2, 1.55); ctx.stroke();
-    ctx.fillStyle = skin; rr(X(-0.2), Y(0.95), 0.52 * s, 0.48 * s, 0.17 * s); ctx.fill(); ctx.strokeStyle = skinD; ctx.lineWidth = 0.022 * s; ctx.stroke();
-    for (const fy of [1.1, 1.22, 1.34]) { ctx.beginPath(); M(-0.1, fy); L(0.22, fy); ctx.stroke(); }
-    ctx.fillStyle = skin; rr(X(-0.07), Y(0.4), 0.14 * s, 0.75 * s, 0.07 * s); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = C('#f6dfd2'); rr(X(-0.045), Y(0.43), 0.09 * s, 0.11 * s, 0.04 * s); ctx.fill();
-  }
+  ctx.drawImage(src, fx + ox * k, fy + oy * k, img.naturalWidth * k, img.naturalHeight * k);
 }
 // Broadcast lower third so nobody wonders who he is.
 function nameplate(x, y, s, dark) {
-  const h = Math.max(20, s * 0.42), fs = h * 0.62;
+  const h = Math.max(20, s * 0.36), fs = h * 0.62;
   ctx.font = `italic 900 ${fs}px ${FONT}`; const w1 = ctx.measureText('FAKER').width + h * 0.8;
   ctx.font = `900 ${fs * 0.7}px ${FONT}`; const w2 = ctx.measureText('MID').width + h * 0.6;
   const x0 = x - (w1 + w2) / 2;
@@ -419,9 +316,11 @@ function caption(ko, en) { // the meme's black subtitle bar
 
 function draw() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  const s = Math.max(26, Math.min(W * 0.14, H * 0.13)), cx = W / 2, z = S.z, fight = inFight(), lastF = S.blame && S.hist.at(-1) === 'F';
+  const cx = W / 2, z = S.z, fight = inFight(), lastF = S.blame && S.hist.at(-1) === 'F';
   const capB = caption(L(S.say || ['', '']), L2(S.say || ['', '']));
-  const hy = Math.max(H * 0.43, capB + s * 1.6);
+  const avail = H - capB, k = Math.min(W * 0.86 / FRAME_W, avail * 0.7 / 440), fx = cx - FRAME_W / 2 * k, fy = capB + Math.max(4, avail * 0.05);
+  const s = 150 * k, hy = fy + 165 * k, bob = S.phase === 'say' && !S.cue ? Math.sin(S.t * 18) * 1.5 : 0;
+  const cs = Math.max(26, Math.min(W * 0.14, H * 0.13)); // size for props: switch, crowd, labels
   const playing = $('menu').hidden;
   let pose;
   if (S.mode === 'lights') {
@@ -434,26 +333,26 @@ function draw() {
       ctx.fillStyle = g; ctx.fillRect(0, capB, W, H);
       ctx.fillStyle = `rgba(255,255,255,${0.9 * S.light})`; rr(W * 0.2 - s * 1.2, capB + 4, s * 2.4, s * 0.25, 4); ctx.fill();
     }
-    const k = dark * 0.8;
-    ctx.fillStyle = mix('#f7f7f9', '#05060d', k); rr(cx - s * 1.5, hy - s * 1.65, s * 3.0, H, s * 0.7); ctx.fill();
-    ctx.fillStyle = mix('#1a1a20', '#05060d', k); rr(cx - s * 1.5, hy - s * 1.65, s * 0.34, H, [s * 0.7, 0, 0, 0]); ctx.fill(); rr(cx + s * 1.16, hy - s * 1.65, s * 0.34, H, [0, s * 0.7, 0, 0]); ctx.fill();
-    pose = S.blame ? 'stare' : S.phase === 'result' ? 'relax' : S.phase === 'say' ? (S.cue ? 'shade' : 'talk') : 'focus';
-    drawFaker(cx, hy, s, pose, { dark: dark * (S.blame ? 0.45 : 0.7), headset: true, lit: S.light > 0.5 });
-    nameplate(cx - s * 1.25, hy + s * 1.62, s, dark * 0.7);
+    const dk = dark * 0.8, ct = Math.max(capB + 6, hy - s * 1.65); // gaming chair behind him
+    ctx.fillStyle = mix('#f7f7f9', '#05060d', dk); rr(cx - s * 1.5, ct, s * 3.0, H, s * 0.7); ctx.fill();
+    ctx.fillStyle = mix('#1a1a20', '#05060d', dk); rr(cx - s * 1.5, ct, s * 0.34, H, [s * 0.7, 0, 0, 0]); ctx.fill(); rr(cx + s * 1.16, ct, s * 0.34, H, [0, s * 0.7, 0, 0]); ctx.fill();
+    pose = S.blame ? 'stare' : S.phase === 'say' && S.cue ? 'shade' : 'calm';
+    drawFaker(fx, fy + bob, k, pose, dark * (S.blame ? 0.45 : 0.7));
+    nameplate(cx - s * 0.85, fy + 335 * k, cs, dark * 0.7);
     if (dark > 0.05 || fight) { // his monitor lights his face from below
       const g = ctx.createRadialGradient(cx, hy + s * 1.5, 0, cx, hy + s * 1.5, s * 3.2), c = fight || lastF ? '255,40,60' : '90,150,255';
       g.addColorStop(0, `rgba(${c},${fight ? 0.3 + 0.2 * Math.sin(S.t * 30) : 0.28 * dark})`); g.addColorStop(1, `rgba(${c},0)`);
       ctx.fillStyle = g; ctx.fillRect(0, capB, W, H);
     }
-    if (fight) { ctx.fillStyle = RED; ctx.font = `italic 900 ${s * 0.5}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(T('⚔️ 한타', '⚔️ TEAMFIGHT'), cx, hy - s * 1.85); }
+    if (fight) { ctx.fillStyle = RED; ctx.font = `italic 900 ${cs * 0.5}px ${FONT}`; ctx.textAlign = 'center'; ctx.lineWidth = cs * 0.1; ctx.strokeStyle = '#000'; ctx.strokeText(T('⚔️ 한타', '⚔️ TEAMFIGHT'), cx, capB + cs * 0.7); ctx.fillText(T('⚔️ 한타', '⚔️ TEAMFIGHT'), cx, capB + cs * 0.7); }
     // the light switch
-    const swx = W - Math.max(s * 1.0, 40), swy = Math.max(capB + s * 1.2, H * 0.4), sw = s * 0.85, sh = s * 1.35;
+    const swx = W - Math.max(cs * 1.0, 40), swy = Math.max(capB + cs * 1.2, H * 0.4), sw = cs * 0.85, sh = cs * 1.35;
     ctx.fillStyle = mix('#ffffff', '#1a1b22', dark * 0.7); rr(swx - sw / 2, swy - sh / 2, sw, sh, 6); ctx.fill();
     ctx.strokeStyle = mix('#c4c6cc', '#2a2b33', dark); ctx.lineWidth = 2; ctx.stroke();
     const on = S.lightT > 0.5, kk = S.flip / 0.25;
     ctx.fillStyle = mix('#e5e6ea', '#33343c', dark * 0.7); rr(swx - sw * 0.24, swy + (on ? -sh * 0.3 : -sh * 0.04) + kk * (on ? 1 : -1) * sh * 0.06, sw * 0.48, sh * 0.34, 4); ctx.fill();
     ctx.fillStyle = on ? RED : GREEN; ctx.beginPath(); ctx.arc(swx, swy + sh * 0.38, 3, 0, 7); ctx.fill();
-    if (S.flip > 0.12) { ctx.fillStyle = dark > 0.5 ? '#fff' : '#000'; ctx.font = `900 ${s * 0.32}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(T('딸깍', 'CLICK'), swx, swy - sh / 2 - 10); }
+    if (S.flip > 0.12) { ctx.fillStyle = dark > 0.5 ? '#fff' : '#000'; ctx.font = `900 ${cs * 0.32}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(T('딸깍', 'CLICK'), swx, swy - sh / 2 - 10); }
   } else {
     ctx.fillStyle = '#060608'; ctx.fillRect(0, capB, W, H);
     const g = ctx.createRadialGradient(W * 0.85, H * 0.85, 0, W * 0.85, H * 0.85, Math.max(W, H) * 0.7);
@@ -461,11 +360,11 @@ function draw() {
     ctx.save(); ctx.beginPath(); ctx.rect(0, capB, W, H); ctx.clip();
     const ts = Math.min(W * 0.3, H * 0.3); ctx.fillStyle = RED; ctx.font = `900 ${ts}px Georgia, "Times New Roman", serif`; ctx.textAlign = 'center';
     ctx.fillText('SILENCE', cx, capB + ts * 0.62); ctx.restore();
-    pose = S.blame ? 'stare' : S.phase === 'result' ? 'shh' : 'smirk';
-    drawFaker(cx, hy, s, pose, { jersey: true }); nameplate(cx - s * 1.25, hy + s * 1.62, s, 0);
-    const n = S.noise;
+    pose = S.blame ? 'stare' : S.phase === 'result' ? 'shh' : 'calm';
+    drawFaker(fx, fy, k, pose, 0); nameplate(cx - s * 0.85, fy + 335 * k, cs, 0);
+    const n = S.noise, cy = Math.min(H - 50, Math.max(H * 0.62, fy + 395 * k)); // crowd below his chest
     for (let row = 0; row < 3; row++) {
-      const r = s * (0.32 + row * 0.07), y0 = Math.max(H * 0.62, H - 190) + row * r * 1.5, step = r * 2.3;
+      const r = cs * (0.32 + row * 0.07), y0 = cy + row * r * 1.5, step = r * 2.3;
       for (let i = -1, x = (row % 2) * step / 2 - step; x < W + step; x += step, i++) {
         const b = Math.sin(S.t * 14 + i * 1.7 + row) * n * r * 0.5;
         ctx.fillStyle = `rgb(${12 + row * 6},${10 + row * 5},${14 + row * 6})`; ell(x, y0 + b, r, r); ctx.fill();
@@ -479,10 +378,10 @@ function draw() {
     }
     for (let i = 1; i <= 3; i++) {
       ctx.strokeStyle = `rgba(${fight ? '255,60,80' : '255,255,255'},${Math.max(0, n - 0.2) * 0.35 / i})`; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(cx, H * 1.02, s * (2.2 + i * 1.1 + (S.t * 2 % 1) * 1.1), Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, H * 1.02, cs * (2.2 + i * 1.1 + (S.t * 2 % 1) * 1.1), Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
     }
-    if (fight) { ctx.fillStyle = '#fff'; ctx.font = `900 ${s * 0.4}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('T1! T1! T1!', cx, Math.max(H * 0.62, H - 190) - s * 0.9); }
-    if (S.phase === 'result' && !S.blame) { ctx.fillStyle = '#fff'; ctx.font = `900 ${s * 0.55}px ${FONT}`; ctx.textAlign = 'center'; ctx.globalAlpha = Math.min(1, S.pt * 4); ctx.fillText(T('쉿…', 'Shh…'), cx + s * 1.9, hy + s * 0.4); ctx.globalAlpha = 1; }
+    if (fight) { ctx.fillStyle = '#fff'; ctx.font = `900 ${cs * 0.4}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('T1! T1! T1!', cx, cy - cs * 0.9); }
+    if (S.phase === 'result' && !S.blame) { ctx.fillStyle = '#fff'; ctx.font = `900 ${cs * 0.55}px ${FONT}`; ctx.textAlign = 'center'; ctx.globalAlpha = Math.min(1, S.pt * 4); ctx.fillText(T('쉿…', 'Shh…'), Math.min(W - 40 - cs * 0.9, cx + s * 1.25), fy + 70 * k); ctx.globalAlpha = 1; }
   }
   if (W >= 700) {
     const chw = 210, lines = 6, y0 = capB + 14;
