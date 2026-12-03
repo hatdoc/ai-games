@@ -108,10 +108,10 @@ const BOTS = {
       }, 1100);
     });
   } },
-  'lights-out-please': { skip: 2, len: 10, poster: 1, async play(page) { // lights mode (hand over his eyes, light flicks off), one miss for the stare, then the 쉿 mode
-    await page.evaluate(() => { lo.start(false, 'lights'); lo.S.bot = true; lo.S.round = 5; document.getElementById('hud').hidden = false; setInterval(lo.hud, 50);
-      setTimeout(() => { lo.S.bot = false; }, 5200); setTimeout(() => { lo.S.bot = true; }, 6500);
-      setTimeout(() => { lo.start(false, 'shh'); lo.S.bot = true; lo.S.round = 6; }, 8000); });
+  'lights-out-please': { skip: 2, len: 10, poster: 1, async play(page) { // lights: bait lines and the hand-over-eyes cue, one fake-out for the stare; then the 쉿 crowd meter
+    await page.evaluate(() => { lo.start(false, 'lights'); lo.S.round = 4; Object.assign(lo.S.z, { fake: false, fight: null, wait: 1.0, win: 5, line: lo.REAL[0] }); setTimeout(() => { lo.S.bot = true; }, 3600); document.getElementById('hud').hidden = false; setInterval(lo.hud, 50);
+      setTimeout(() => { lo.S.bot = false; lo.next?.(); }, 5000); setTimeout(() => { if (lo.S.phase === 'say' || lo.S.phase === 'wait') lo.tap(); }, 5300); setTimeout(() => { lo.S.bot = true; }, 6600);
+      setTimeout(() => { lo.start(false, 'shh'); lo.S.bot = true; lo.S.round = 6; }, 8200); });
     await page.waitForTimeout(14000);
   } },
   'pan-panic': { skip: 3, len: 9, poster: 5, async play(page) { // the built-in bot cooks a busy six-pan service, with a rat on the way
