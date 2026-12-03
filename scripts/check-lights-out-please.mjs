@@ -73,6 +73,23 @@ ok(r.shhIdle.over && r.shhIdle.hist === 'LLL', `shh: letting the crowd peak thre
 ok(r.wobbly, 'shh: the noise meter wobbles instead of rising in a straight line');
 for (const m of ['lights', 'shh']) { const b = r['bot_' + m]; ok(!b.over && b.lives === 3 && b.bad === 0 && b.round > 30 && b.stars >= 3, `${m}: a perfect bot survives 2.5 minutes (${JSON.stringify(b)})`); }
 ok(r.bot_lights.reads > 0, 'lights: the bot meets bait lines and ignores them');
+// the cue letter of every real request is already past where any bait line could still match it, in both languages
+const cues = await page.evaluate(() => [0, 1].flatMap((li) => lo.REAL.map((r) => { const cue = r[2 + li]; return { line: r[li], ok: cue < r[li].length && lo.FAKE.every((f) => f[li].slice(0, cue + 1) !== r[li].slice(0, cue + 1)) }; })));
+ok(cues.every((c) => c.ok), `every real request can be told from every bait line by its cue letter (${cues.filter((c) => !c.ok).map((c) => c.line).join(', ') || 'all fine'})`);
+const en = await page.evaluate(() => ({ lang: lo.LANG, h1: document.querySelector('h1').textContent, html: document.documentElement.lang }));
+ok(en.lang === 'en' && /Lights out/.test(en.h1) && en.html === 'en', `an English browser gets English (${JSON.stringify(en)})`);
+const ko = await browser.newPage({ locale: 'ko-KR' }); ko.on('pageerror', (e) => errors.push(e.message));
+await ko.route('**/*firestore.googleapis.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[{}]' }));
+await ko.goto(`http://localhost:${server.address().port}/lights-out-please/`);
+const k = await ko.evaluate(() => {
+  const o = { lang: lo.LANG, h1: document.querySelector('h1').textContent };
+  lo.start(false, 'lights'); lo.S.z.fake = false; lo.S.z.fight = null; lo.S.z.line = lo.REAL[0];
+  for (let i = 0; i < 600 && !lo.S.cue; i++) lo.update(1 / 60); o.typed = lo.S.say[0]; lo.update(0.1); lo.tap(); o.hist = lo.S.hist.join('');
+  document.getElementById('lang').click(); o.after = lo.LANG; o.saved = localStorage.getItem('lightsout-lang');
+  return o;
+});
+ok(k.lang === 'ko' && /꺼줄래/.test(k.h1) && k.typed === '불 좀 꺼줄' && /[PG]/.test(k.hist), `a Korean browser gets Korean and the Korean cue (${JSON.stringify(k)})`);
+ok(k.after === 'en' && k.saved === 'en', 'the 한/EN button switches language and remembers it');
 ok(!errors.length, `no page errors ${errors.join(' | ')}`);
 
 await browser.close(); server.close();
