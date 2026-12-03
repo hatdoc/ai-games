@@ -9,7 +9,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const server = http.createServer((req, res) => {
   const f = path.join(ROOT, 'games', decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
   if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
-  res.writeHead(200, { 'Content-Type': f.endsWith('.js') ? 'text/javascript' : 'text/html' }); fs.createReadStream(f).pipe(res);
+  res.writeHead(200, { 'Content-Type': f.endsWith('.js') ? 'text/javascript' : f.endsWith('.webp') ? 'image/webp' : 'text/html' }); fs.createReadStream(f).pipe(res);
 }).listen(0);
 const browser = await chromium.launch(), page = await browser.newPage(), errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
@@ -73,6 +73,8 @@ ok(r.shhIdle.over && r.shhIdle.hist === 'LLL', `shh: letting the crowd peak thre
 ok(r.wobbly, 'shh: the noise meter wobbles instead of rising in a straight line');
 for (const m of ['lights', 'shh']) { const b = r['bot_' + m]; ok(!b.over && b.lives === 3 && b.bad === 0 && b.round > 30 && b.stars >= 3, `${m}: a perfect bot survives 2.5 minutes (${JSON.stringify(b)})`); }
 ok(r.bot_lights.reads > 0, 'lights: the bot meets bait lines and ignores them');
+const art = await page.evaluate(async () => { await new Promise((r) => setTimeout(r, 300)); return Object.fromEntries(['calm', 'shade', 'shh', 'stare'].map((p) => { const i = new Image(); i.src = `img/${p}.webp`; return [p, i]; }).map(([p, i]) => [p, i.complete && i.naturalWidth])); });
+ok(Object.values(art).every((w) => w > 300), `all four Faker poses load (${JSON.stringify(art)})`);
 // the cue letter of every real request is already past where any bait line could still match it, in both languages
 const cues = await page.evaluate(() => [0, 1].flatMap((li) => lo.REAL.map((r) => { const cue = r[2 + li]; return { line: r[li], ok: cue < r[li].length && lo.FAKE.every((f) => f[li].slice(0, cue + 1) !== r[li].slice(0, cue + 1)) }; })));
 ok(cues.every((c) => c.ok), `every real request can be told from every bait line by its cue letter (${cues.filter((c) => !c.ok).map((c) => c.line).join(', ') || 'all fine'})`);
