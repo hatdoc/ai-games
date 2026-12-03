@@ -4,61 +4,60 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>불 좀 꺼줄래? Lights Out, Please</title>
-<script src="../cloudsave.js" data-game="lights-out-please" data-keys="lightsout-best"></script>
+<script src="../cloudsave.js" data-game="lights-out-please" data-keys="lightsout-best lightsout-best-shh"></script>
 <script src="../share.js"></script>
 <style>
-  :root { --ink: #fff; --dim: #b9bed6; --gold: #ffcf3d; --green: #3ee07a; --red: #ff3b4e;
-    --font: ui-rounded, "SF Pro Rounded", "Apple SD Gothic Neo", "Malgun Gothic", Nunito, system-ui, sans-serif; }
+  :root { --ink: #fff; --dim: #b8b8c2; --gold: #ffcf3d; --green: #3ee07a; --red: #e2012d;
+    --font: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, -apple-system, sans-serif; }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0e1c; color: var(--ink); font: 16px/1.35 var(--font);
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #08080b; color: var(--ink); font: 16px/1.35 var(--font);
     user-select: none; -webkit-user-select: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
   canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; }
-  #hud { position: fixed; top: 0; left: 0; right: 0; height: 58px; z-index: 5; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
-    padding: 0 60px 0 14px; pointer-events: none; text-shadow: 0 2px 8px #000c; }
+  #hud { position: fixed; top: 0; left: 0; right: 0; height: 52px; z-index: 5; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+    padding: 0 60px 0 12px; pointer-events: none; background: #000; border-bottom: 3px solid var(--red); }
   #hud[hidden] { display: none; }
-  #lives { font-size: 20px; letter-spacing: 2px; }
-  #score { font-size: 30px; font-weight: 900; font-variant-numeric: tabular-nums; text-align: center; }
-  #mult { justify-self: end; font-weight: 900; font-size: 15px; padding: 4px 10px; border-radius: 99px; background: #ffffff1c; white-space: nowrap; }
+  #lives { font-size: 18px; letter-spacing: 2px; }
+  #score { font-size: 28px; font-weight: 900; font-style: italic; font-variant-numeric: tabular-nums; text-align: center; }
+  #mult { justify-self: end; font-weight: 900; font-size: 14px; padding: 3px 10px; background: #ffffff1c; white-space: nowrap; transform: skewX(-12deg); }
   #mult.hot { background: var(--red); }
-  #mute { position: fixed; top: 10px; right: 12px; z-index: 20; width: 38px; height: 38px; border: 0; border-radius: 12px; background: #ffffff1c; font-size: 18px; cursor: pointer; }
-  .screen { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 14px;
-    padding: 24px 16px; text-align: center; overflow-y: auto; touch-action: pan-y; background: radial-gradient(ellipse at 50% 35%, #0b0e1cb0, #05060cf2); }
+  #mute { position: fixed; top: 7px; right: 10px; z-index: 20; width: 38px; height: 38px; border: 0; border-radius: 8px; background: #ffffff1c; font-size: 18px; cursor: pointer; }
+  .screen { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px;
+    padding: 16px 16px 22px; text-align: center; overflow-y: auto; touch-action: pan-y; }
   .screen[hidden] { display: none; }
-  h1 { margin: 0; font-size: max(30px, min(13vw, 12vh, 92px)); line-height: .95; font-weight: 900; letter-spacing: -2px; color: #fff; transform: rotate(-3deg);
-    text-shadow: 0 5px 0 #8a0f1d, 0 14px 34px #ff3b4e77; }
-  h1 b { display: block; color: var(--gold); }
-  .en { font-weight: 900; letter-spacing: 3px; color: var(--red); font-size: 14px; }
-  .tag { font-size: 16px; color: var(--dim); max-width: 360px; }
-  .how { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 480px; }
-  .how div { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 14px; background: #ffffff12; border: 1px solid #ffffff1c; font-size: 14px; font-weight: 700; }
-  .how span { font-size: 20px; }
-  .btn { font: 900 20px var(--font); padding: 14px 34px; border: 0; border-radius: 18px; cursor: pointer; color: #fff;
-    background: linear-gradient(#ff5a68, #d3142b); box-shadow: 0 6px 0 #7a0a17, 0 12px 26px #ff3b4e55; transition: transform .08s, box-shadow .08s; }
-  .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #7a0a17; }
-  .btn.alt { background: #ffffff1f; box-shadow: 0 6px 0 #00000055; }
-  #play { font-size: 26px; padding: 16px 56px; animation: bob 1.4s ease-in-out infinite; }
-  @keyframes bob { 50% { transform: scale(1.06); } }
-  #best { font-weight: 800; color: var(--gold); min-height: 22px; }
-  .fine { font-size: 11px; color: #ffffff66; max-width: 340px; }
-  #home { position: fixed; top: 14px; left: 14px; z-index: 20; color: #fffc; text-decoration: none; font-size: 14px; font-weight: 800; background: #0006; padding: 7px 11px; border-radius: 10px; }
-  @media (max-height: 560px) { #menu { gap: 8px; padding: 10px 16px; } #menu .tag, #menu .how, #menu .fine { display: none; } #play { padding: 12px 44px; font-size: 22px; } }
-  #menu { cursor: pointer; }
-  .card { width: min(360px, 94vw); padding: 20px 18px; border-radius: 24px; background: linear-gradient(#2a1420, #150b14); border: 1px solid #ff3b4e44; box-shadow: 0 20px 60px #000a; }
-  #oTag { font-weight: 900; letter-spacing: 2px; font-size: 13px; color: var(--red); }
-  #oRank { margin-top: 8px; font-size: 22px; font-weight: 900; }
-  #oEmoji { font-size: 44px; display: block; line-height: 1.15; }
-  #oScore { font-size: 60px; font-weight: 900; line-height: 1; margin-top: 8px; color: var(--gold); font-variant-numeric: tabular-nums; }
+  #menu { background: linear-gradient(180deg, transparent 0%, transparent 38%, #000000d8 62%, #000 100%); }
+  .badge { font-weight: 900; font-size: 11px; letter-spacing: 3px; color: #fff; background: var(--red); padding: 3px 10px; transform: skewX(-12deg); }
+  h1 { margin: 0; font-size: max(26px, min(9vw, 8vh, 58px)); line-height: 1; font-weight: 900; color: #fff; letter-spacing: -1px; }
+  h1 i { color: var(--red); font-style: normal; }
+  .modes { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; width: min(560px, 100%); }
+  .mode { flex: 1 1 220px; display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px 16px; border: 2px solid var(--red); cursor: pointer;
+    font: 900 19px var(--font); color: #fff; background: var(--red); clip-path: polygon(0 0, 100% 0, 100% 70%, calc(100% - 14px) 100%, 0 100%); transition: transform .08s; }
+  .mode.alt { background: #000; }
+  .mode:active { transform: scale(.97); }
+  .mode span { font-size: 28px; }
+  .mode small { display: block; font-size: 11px; font-weight: 800; letter-spacing: 2px; opacity: .85; }
+  .mode em { display: block; font-style: normal; font-size: 11px; font-weight: 700; color: var(--gold); }
+  .fine { font-size: 10px; color: #ffffff66; }
+  @media (max-height: 420px) { .fine, .badge, h1 { display: none; } .mode { padding: 8px 12px; font-size: 16px; } .mode span { font-size: 22px; } .screen { gap: 6px; padding-bottom: 10px; } }
+  #home { position: fixed; top: 8px; left: 10px; z-index: 20; color: #fffc; text-decoration: none; font-size: 13px; font-weight: 800; background: #0008; padding: 7px 11px; border-radius: 8px; }
+  #over { justify-content: safe center; background: radial-gradient(ellipse at 50% 30%, #2a0008d0, #000f); }
+  .card { width: min(360px, 94vw); padding: 18px 18px; background: #0c0c10; border: 2px solid var(--red); box-shadow: 0 20px 60px #000a;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%); }
+  #oTag { font-weight: 900; letter-spacing: 2px; font-size: 13px; color: #fff; background: var(--red); display: inline-block; padding: 2px 10px; transform: skewX(-12deg); }
+  #oRank { margin-top: 8px; font-size: 21px; font-weight: 900; }
+  #oEmoji { font-size: 40px; display: block; line-height: 1.15; }
+  #oScore { font-size: 58px; font-weight: 900; font-style: italic; line-height: 1; margin-top: 6px; color: #fff; font-variant-numeric: tabular-nums; }
   .sub { color: var(--dim); font-size: 13px; font-weight: 700; }
-  #oNew { color: var(--green); font-weight: 900; margin-top: 4px; }
+  #oNew { color: var(--gold); font-weight: 900; margin-top: 4px; }
   #oNew[hidden] { display: none; }
-  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 10px; }
-  .stats div { padding: 8px 4px; border-radius: 12px; background: #ffffff10; font-size: 12px; color: var(--dim); font-weight: 700; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 12px 0 8px; }
+  .stats div { padding: 8px 4px; background: #ffffff10; font-size: 12px; color: var(--dim); font-weight: 700; }
   .stats b { display: block; font-size: 20px; color: #fff; }
   #oStrip { font-size: 18px; letter-spacing: 1px; min-height: 26px; }
-  blockquote { margin: 10px 0 16px; color: #fff; font-size: 16px; font-weight: 800; }
-  blockquote small { display: block; font-weight: 600; color: var(--dim); font-size: 13px; font-style: italic; }
-  .btns { display: flex; gap: 10px; justify-content: center; }
-  .btns .btn { padding: 12px 20px; font-size: 17px; }
+  blockquote { margin: 10px 0 14px; padding: 8px; background: #000; color: #fff; font-size: 17px; font-weight: 800; }
+  blockquote small { display: block; font-weight: 600; color: var(--dim); font-size: 12px; }
+  .btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .btn { font: 900 16px var(--font); padding: 11px 18px; border: 0; cursor: pointer; color: #fff; background: var(--red); transform: skewX(-8deg); }
+  .btn.alt { background: #ffffff1f; }
 </style>
 </head>
 <body>
@@ -69,29 +68,25 @@
 <div id="menu" class="screen">
   <a id="home" href="https://rank-game.com/">← Home</a>
   <script>if (top !== self) home.remove();</script>
-  <div class="en">LIGHTS OUT, PLEASE</div>
-  <h1>불 좀<b>꺼줄래?</b></h1>
-  <div class="tag">The Demon King wants the lights off. Flip the switch at the perfect moment, or he turns around…</div>
-  <div class="how">
-    <div><span>🟢</span>Tap in the green</div>
-    <div><span>⚔️</span>Never mid-teamfight</div>
-    <div><span>👹</span>3 strikes and he blames you</div>
+  <div class="badge">LCK MEME GAME</div>
+  <h1>“불 좀 <i>꺼줄래?</i>”</h1>
+  <div class="modes">
+    <button class="mode" data-mode="lights"><span>💡</span><div>불 좀 꺼줄래?<small>LIGHTS OUT</small><em id="bestL"></em></div></button>
+    <button class="mode alt" data-mode="shh"><span>🤫</span><div>쉿<small>SILENCE THE CROWD</small><em id="bestS"></em></div></button>
   </div>
-  <button id="play" class="btn">PLAY</button>
-  <div id="best"></div>
-  <div class="fine">Fan-made meme game. Not affiliated with T1, Riot Games or Faker.</div>
+  <div class="fine">Fan-made parody. Not affiliated with T1, Riot Games or Faker.</div>
 </div>
 
 <div id="over" class="screen" hidden>
   <div class="card">
-    <div id="oTag">FAKER IS DISAPPOINTED</div>
+    <div id="oTag"></div>
     <div id="oRank"><span id="oEmoji"></span><span id="oTitle"></span></div>
     <div id="oScore">0</div><div class="sub">points</div>
     <div id="oNew" hidden>★ NEW BEST ★</div>
-    <div class="stats"><div><b id="oLights">0</b>lights off</div><div><b id="oPerf">0%</b>perfect</div><div><b id="oStreak">0</b>best streak</div></div>
+    <div class="stats"><div><b id="oHits">0</b><span id="oHitsL">lights off</span></div><div><b id="oPerf">0%</b>perfect</div><div><b id="oStreak">0</b>best streak</div></div>
     <div id="oStrip"></div>
     <blockquote id="oQuote"></blockquote>
-    <div class="btns"><button id="retry" class="btn">Play again</button><button id="share" class="btn alt">Share</button></div>
+    <div class="btns"><button id="retry" class="btn">Play again</button><button id="swap" class="btn alt"></button><button id="share" class="btn alt">Share</button></div>
   </div>
   <div id="lb"></div>
   <div id="ad"></div>
@@ -102,217 +97,316 @@
 <script>
 const $ = (id) => document.getElementById(id);
 adBanner($('ad'));
-const lb = leaderboard($('lb'), 'lights-out-please');
 const cv = $('c'), ctx = cv.getContext('2d');
 const FONT = getComputedStyle(document.documentElement).getPropertyValue('--font');
-const GREEN = '#3ee07a', GOLD = '#ffcf3d', RED = '#ff3b4e';
+const GREEN = '#3ee07a', GOLD = '#ffcf3d', RED = '#e2012d';
 let W, H, DPR;
 function resize() { DPR = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; }
 addEventListener('resize', resize); resize();
 const rand = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 // ---- rules ----
-const BLAME = {
-  early: [['아직 아니야…', 'Not yet…'], ['너무 빨라', 'Too early.'], ['내가 말 끝나고 꺼', 'Let me finish talking first.']],
-  late: [['불 좀 꺼달라고 했잖아…', 'I asked you to turn off the light…'], ['이거 맞아?', 'Is this right?'], ['반 박자 늦었어', 'Half a beat late.']],
-  slow: [['…내가 끌게.', '…I\'ll do it myself.'], ['자니?', 'Are you asleep?'], ['솔랭이었으면 리폿이야', 'In solo queue that\'s a report.']],
-  fight: [['한타 중에 불을 끄면 어떡해!', 'NOT during the teamfight!'], ['아… 한타 졌다', 'Ah… we lost the fight.'], ['팀원 탓 아님. 너 탓임.', 'Not the team\'s fault. Yours.']],
+// lights: he shades his eyes and asks for the light; tap = flip the switch. shh: the away crowd gets loud; tap = 쉿.
+const MODES = {
+  lights: { board: 'lights-out-please', key: 'lightsout-best', tag: 'FAKER IS DISAPPOINTED', hits: 'lights off', name: '불 좀 꺼줄래?',
+    ask: ['불 좀 꺼줄래?', 'Can you turn off the light?'], gold: ['월즈 결승이야. 불 좀 꺼줄래?', 'Worlds final. Lights, please.'],
+    red: ['잠깐! 한타 중!', 'Wait! Teamfight!'], redLbl: '⚔️ TEAMFIGHT', go: ['지금!', 'Now!'],
+    ok: [['ㄳ', 'Thanks.'], ['좋아', 'Good.']], perfect: [['이제 좀 보이네', 'Now I can see.'], ['완벽해', 'Perfect.']], goldOk: ['우승이다!', 'Champions!'],
+    blame: {
+      early: [['아직 아니야…', 'Not yet…'], ['내 말 끝나고 꺼', 'Let me finish first.']],
+      late: [['불 좀 꺼달라고 했잖아…', 'I asked you to turn off the light…'], ['이거 맞아?', 'Is this right?'], ['반 박자 늦었어', 'Half a beat late.']],
+      slow: [['…내가 끌게.', 'I\'ll do it myself.'], ['자니?', 'Are you asleep?'], ['솔랭이었으면 리폿이야', 'In solo queue that\'s a report.']],
+      fight: [['한타 중에 불을 끄면 어떡해!', 'NOT during the teamfight!'], ['팀원 탓 아님. 너 탓임.', 'Not the team\'s fault. Yours.']],
+    } },
+  shh: { board: 'lights-out-please_shh', key: 'lightsout-best-shh', tag: 'THE CROWD WON', hits: 'crowds silenced', name: '쉿 Silence the Crowd',
+    ask: ['원정 경기. 관중이 시끄럽다', 'Away crowd is getting loud.'], gold: ['월즈 결승. 경기장을 조용히', 'Worlds final. Silence the arena.'],
+    red: ['T1! T1! T1!', 'Those are OUR fans chanting!'], redLbl: '🔴 T1 FANS', go: ['지금!', 'Now!'],
+    ok: [['쉿.', 'Shh.']], perfect: [['쉿.', 'Shh.'], ['…', '…']], goldOk: ['쉿. 우승.', 'Shh. Champions.'],
+    blame: {
+      early: [['아직 안 시끄러워', 'They\'re not loud yet.'], ['너무 일찍 했잖아', 'Way too early.']],
+      late: [['이미 늦었어…', 'Too late. They got their moment.'], ['관중이 이겼네', 'The crowd won that one.']],
+      slow: [['쉿 안 해?', 'Not gonna shush them?'], ['…', '…']],
+      fight: [['우리 팬이잖아!', 'Those are OUR fans!'], ['T1 팬한테 쉿하면 어떡해', 'You don\'t shush T1 fans.']],
+    } },
 };
 const RANKS = [[0, '🥉', 'Iron Support'], [600, '🌿', 'Hide on bush'], [2000, '🎧', 'Trainee'], [5000, '🏆', 'Worlds Finalist'], [10000, '👹', '불사대마왕 Demon King'], [20000, '🐐', '대상혁 GOAT']];
 const rankOf = (s) => RANKS.reduce((r, x, i) => (s >= x[0] ? i : r), 0);
 const CHAT_NAMES = ['bush_hider', 'mid_diff', 't1_win', 'zed99', 'kkkk', 'demon_fan', 'faker_jjang', 'gg_wp', 'lck4life'];
-const CHAT_FILL = ['대상혁', '불 좀 꺼줄래 ㅋㅋㅋ', 'T1 fighting!', 'LET\'S GO T1', '불사대마왕', 'Hide on bush', '폼 미쳤다', 'GOAT', '👹👹👹', '집중 모드 ON', 'what was that', '숙제 중 ㅋㅋ'];
-const CHAT_GOOD = ['ㄷㄷㄷ', '타이밍 미쳤다', 'clean', '완벽', '대상혁 만족'], CHAT_BAD = ['ㅋㅋㅋㅋㅋ 혼났다', '눈빛 봐 ㄷㄷ', 'RIP', 'ㅋㅋㅋㅋ 쳐다봄', 'he turned around 💀'];
+const CHAT_FILL = ['대상혁', '불 좀 꺼줄래 ㅋㅋㅋ', 'T1 fighting!', 'LET\'S GO T1', '불사대마왕', 'Hide on bush', '폼 미쳤다', 'GOAT', '👹👹👹', '눈부셔 ㅋㅋ', '쉿 ㄷㄷ', 'what was that'];
+const CHAT_GOOD = ['ㄷㄷㄷ', '타이밍 미쳤다', 'clean', '완벽', '대상혁 만족'], CHAT_BAD = ['ㅋㅋㅋㅋㅋ 혼났다', '눈빛 봐 ㄷㄷ', 'RIP', 'ㅋㅋㅋㅋ 쳐다봄', 'he looked at you 💀'];
 
 function params(r) {
   const gold = r % 8 === 0, w = Math.max(0.08, 0.22 - r * 0.006) * (gold ? 0.7 : 1);
   const c = rand(0.38 + w / 2, 0.92 - w / 2);
   let red = null;
   if (r >= 4 && Math.random() < Math.min(0.75, 0.25 + r * 0.02)) {
-    const room = c - w / 2 - 0.06 - 0.1; // fight sits before the green; the needle must cross it
+    const room = c - w / 2 - 0.06 - 0.1; // the red zone sits before the green, so the needle has to cross it
     if (room >= 0.08) { const rw = Math.min(0.2, room); const a = rand(0.1, 0.1 + room - rw); red = { a, b: a + rw }; }
   }
-  return { gold, w, c, red, dir: r > 6 && Math.random() < 0.4 ? -1 : 1, D: Math.max(0.65, 1.5 * 0.965 ** (r - 1)), ask: Math.max(0.3, 0.7 - r * 0.015) };
+  return { gold, w, c, red, dir: r > 6 && Math.random() < 0.4 ? -1 : 1, D: Math.max(0.65, 1.5 * 0.965 ** (r - 1)), ask: Math.max(0.35, 0.8 - r * 0.015) };
 }
 
-let S, best = 0;
-try { best = +localStorage.getItem('lightsout-best') || 0; } catch {}
-function start(bot = false) {
-  S = { bot, round: 0, score: 0, lives: 3, streak: 0, bestStreak: 0, stars: 0, perfects: 0, lights: 0, hist: [], t: 0,
-    phase: 'ask', pt: 0, p: 0, z: null, light: 1, lightT: 1, turn: 0, blame: null, say: '', popups: [], chat: [], chatT: 0, flip: 0, over: false, overT: 0 };
+let S, mode = 'lights';
+const best = {};
+for (const m in MODES) { try { best[m] = +localStorage.getItem(MODES[m].key) || 0; } catch { best[m] = 0; } }
+let lb = null;
+function start(bot = false, m = mode) {
+  mode = m;
+  S = { bot, mode: m, M: MODES[m], round: 0, score: 0, lives: 3, streak: 0, bestStreak: 0, stars: 0, perfects: 0, hits: 0, hist: [], t: 0,
+    phase: 'ask', pt: 0, p: 0, z: null, light: 1, lightT: 1, noise: 0.2, blame: null, say: null, popups: [], chat: [], chatT: 0, flip: 0, over: false, overT: 0 };
   for (let i = 0; i < 5; i++) chat(pick(CHAT_FILL));
   $('over').hidden = true; $('menu').hidden = !bot; $('hud').hidden = bot;
   next();
 }
 function next() {
   S.round++; S.z = params(S.round); S.blame = null; S.lightT = 1; S.phase = 'ask'; S.pt = 0; S.p = 0;
-  S.say = S.z.gold ? '⭐ 월즈 결승이야. 불 좀 꺼줄래?' : '불 좀 꺼줄래?';
-  if (S.round > 1) S.flip = 0.25;
+  S.say = S.z.gold ? S.M.gold : S.M.ask;
+  if (S.round > 1 && S.mode === 'lights') S.flip = 0.25;
 }
 const inRed = () => S.z.red && S.p >= S.z.red.a && S.p <= S.z.red.b;
 function chat(msg) { S.chat.push([pick(CHAT_NAMES), msg]); if (S.chat.length > 8) S.chat.shift(); }
-function popup(text, color, size = 34) { S.popups.push({ text, color, size, t: 1 }); }
+function popup(text, color, size = 32) { S.popups.push({ text, color, size, t: 1 }); }
 
 function tap() {
   if (S.over || S.phase !== 'gauge') return;
   const z = S.z;
+  if (S.mode === 'lights') { S.lightT = 0; S.flip = 0.25; click(); } // every tap flips the switch, right or wrong
+  else shhSound();
   if (inRed()) return fail('fight');
   const d = Math.abs(S.p - z.c);
   if (d > z.w / 2) return fail(S.p < z.c ? 'early' : 'late');
   const perfect = z.gold || d <= z.w * 0.2;
-  S.streak++; S.bestStreak = Math.max(S.bestStreak, S.streak); S.lights++;
+  S.streak++; S.bestStreak = Math.max(S.bestStreak, S.streak); S.hits++;
   const mult = Math.min(4, 1 + Math.floor(S.streak / 5) * 0.5), pts = Math.round((perfect ? 100 : 50) * (z.gold ? 5 : 1) * mult);
   S.score += pts; if (perfect) S.perfects++; if (z.gold) S.stars++;
   S.hist.push(z.gold ? 'W' : perfect ? 'P' : 'G');
-  S.lightT = 0; S.flip = 0.25; S.phase = 'result'; S.pt = 0;
-  S.say = z.gold ? '우승이다!' : perfect ? '완벽해' : 'ㄳ';
+  S.phase = 'result'; S.pt = 0;
+  S.say = z.gold ? S.M.goldOk : pick(perfect ? S.M.perfect : S.M.ok);
   popup(`${z.gold ? '⭐ WORLDS! ' : perfect ? 'PERFECT ' : 'GOOD '}+${pts}`, z.gold ? GOLD : perfect ? GREEN : '#fff');
-  if (S.streak % 5 === 0) { popup('"Faker, what was that?!"', GOLD, 26); chat('FAKER WHAT WAS THAT'); }
-  if (S.streak % 10 === 0 && S.lives < 3) { S.lives++; popup('T1 FIGHTING! +❤️', RED, 26); }
+  if (S.streak % 5 === 0) { popup('"Faker, what was that?!"', GOLD, 24); chat('FAKER WHAT WAS THAT'); }
+  if (S.streak % 10 === 0 && S.lives < 3) { S.lives++; popup('T1 FIGHTING! +❤️', RED, 24); }
   chat(pick(z.gold ? ['⭐⭐⭐⭐⭐', 'WORLDS CHAMPION', '월즈 우승 ㄷㄷ'] : perfect ? CHAT_GOOD : ['ok', 'ㅇㅇ', 'nice']));
-  tone(perfect ? 1400 : 1000, 0.05, 'square', 0.12); tone(perfect ? 1800 : 1300, 0.12, 'triangle', 0.1, 0, 0.05);
+  tone(perfect ? 1400 : 1000, 0.05, 'square', 0.08, 0, 0.04);
   if (z.gold) [880, 1100, 1320, 1760].forEach((f, i) => tone(f, 0.18, 'triangle', 0.1, 0, i * 0.08));
 }
 function fail(kind) {
-  S.lives--; S.streak = 0; S.blame = pick(BLAME[kind]); S.say = S.blame[0];
+  S.lives--; S.streak = 0; S.blame = pick(S.M.blame[kind]); S.say = S.blame;
   S.hist.push({ early: 'E', late: 'L', slow: 'S', fight: 'F' }[kind]);
-  if (kind === 'fight') { S.lightT = 0; S.flip = 0.25; }
   S.phase = 'result'; S.pt = 0;
-  popup({ early: 'TOO EARLY', late: 'TOO LATE', slow: 'TOO SLOW', fight: 'TEAMFIGHT LOST' }[kind], RED);
+  popup({ early: 'TOO EARLY', late: 'TOO LATE', slow: 'TOO SLOW', fight: S.mode === 'lights' ? 'TEAMFIGHT LOST' : 'OWN FANS!' }[kind], RED);
   chat(pick(CHAT_BAD));
-  tone(160, 0.35, 'sawtooth', 0.14, -60);
+  tone(160, 0.35, 'sawtooth', 0.14, -60, 0.05);
 }
 
 function update(dt) {
   S.t += dt; S.pt += dt; S.flip = Math.max(0, S.flip - dt);
-  S.light += (S.lightT - S.light) * Math.min(1, dt * 14);
-  S.turn += ((S.blame ? 1 : 0) - S.turn) * Math.min(1, dt * 9);
+  S.light += (S.lightT - S.light) * Math.min(1, dt * 16);
+  const nT = S.phase === 'gauge' ? 0.2 + 0.8 * S.p : S.phase === 'ask' ? 0.25 : S.blame ? 1 : 0.02;
+  S.noise += (nT - S.noise) * Math.min(1, dt * 8);
+  if (crowd) crowd.gain.setTargetAtTime(muted || S.bot || S.mode !== 'shh' || S.over ? 0 : S.noise * 0.09, ac.currentTime, 0.08);
   for (const q of S.popups) q.t -= dt * 0.8; S.popups = S.popups.filter((q) => q.t > 0);
   if ((S.chatT -= dt) < 0) { S.chatT = rand(0.8, 2.2); chat(pick(CHAT_FILL)); }
   if (S.over) { S.overT += dt; return; }
   if (S.phase === 'ask') { if (S.pt >= S.z.ask) { S.phase = 'gauge'; S.pt = 0; } }
   else if (S.phase === 'gauge') {
     const prev = S.p; S.p += dt / S.z.D;
-    if (inRed()) S.say = '잠깐! 한타 중!'; else if (S.say.startsWith('잠깐')) S.say = '지금!';
+    if (inRed()) S.say = S.M.red; else if (S.say === S.M.red) S.say = S.M.go;
     if (S.bot && prev < S.z.c && S.p >= S.z.c) { S.p = S.z.c; tap(); }
     else if (S.p >= 1) { S.p = 1; fail('slow'); }
-  } else if (S.phase === 'result' && S.pt >= (S.blame ? 1.7 : 0.75)) {
+  } else if (S.phase === 'result' && S.pt >= (S.blame ? 1.7 : 0.8)) {
     if (S.lives <= 0) { S.over = true; showOver(); } else next();
   }
 }
 
 // ---- drawing ----
-function mix(a, b, k) { // hex lerp
-  const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), x = p(a), y = p(b);
-  return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * k)).join()})`;
-}
+function mix(a, b, k) { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), x = p(a), y = p(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * k)).join()})`; }
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function ell(x, y, rx, ry) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); }
+
+// The cartoon: round metal glasses, bowl cut, black zip jacket (or jersey), white headset. Poses: shade (hand over brow, squinting at the light), relax, focus, stare, smirk, shh.
+function drawFaker(x, y, s, pose, o) {
+  const k = o.dark || 0, C = (c) => (k ? mix(c, '#05060d', k * 0.78) : c);
+  const skin = C('#f2d2bc'), skinD = C('#d9ad93'), hair = C('#2e1d15'), jacket = C('#17181e'), white = C('#f4f4f6'), red = C('#e2012d'), metal = C('#3b3b44');
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // body
+  ctx.fillStyle = jacket; ctx.beginPath(); ctx.moveTo(x - s * 2.4, H + 5); ctx.lineTo(x - s * 2.2, y + s * 1.9);
+  ctx.quadraticCurveTo(x - s * 1.7, y + s * 1.1, x - s * 0.5, y + s * 1.05); ctx.lineTo(x + s * 0.5, y + s * 1.05);
+  ctx.quadraticCurveTo(x + s * 1.7, y + s * 1.1, x + s * 2.2, y + s * 1.9); ctx.lineTo(x + s * 2.4, H + 5); ctx.fill();
+  ctx.fillStyle = skin; ctx.fillRect(x - s * 0.36, y + s * 0.55, s * 0.72, s * 0.65);
+  ctx.fillStyle = skinD; ell(x, y + s * 0.78, s * 0.36, s * 0.12); ctx.fill();
+  if (o.jersey) { // red and white collar ring
+    ctx.lineWidth = s * 0.16; ctx.strokeStyle = red; ctx.beginPath(); ctx.moveTo(x - s * 0.62, y + s * 1.0); ctx.quadraticCurveTo(x, y + s * 1.6, x + s * 0.62, y + s * 1.0); ctx.stroke();
+    ctx.lineWidth = s * 0.07; ctx.strokeStyle = white; ctx.beginPath(); ctx.moveTo(x - s * 0.5, y + s * 1.0); ctx.quadraticCurveTo(x, y + s * 1.45, x + s * 0.5, y + s * 1.0); ctx.stroke();
+  } else { // high zip collar + zip + red chest mark
+    ctx.fillStyle = C('#0f1014'); rr(x - s * 0.55, y + s * 0.95, s * 1.1, s * 0.4, s * 0.12); ctx.fill();
+    ctx.strokeStyle = C('#9a9aa6'); ctx.lineWidth = s * 0.04; ctx.beginPath(); ctx.moveTo(x, y + s * 1.0); ctx.lineTo(x, H); ctx.stroke();
+    ctx.fillStyle = red; const mx = x + s * 0.85, my = y + s * 2.0, u = s * 0.11;
+    ctx.beginPath(); ctx.moveTo(mx - 3 * u, my - u); ctx.lineTo(mx + 3 * u, my - u); ctx.lineTo(mx + 2.2 * u, my + 0.3 * u); ctx.lineTo(mx - 2.2 * u, my + 0.3 * u); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(mx - 1.2 * u, my + 0.6 * u); ctx.lineTo(mx + 1.6 * u, my + 0.6 * u); ctx.lineTo(mx - 0.4 * u, my + 3 * u); ctx.lineTo(mx - 1.6 * u, my + 3 * u); ctx.fill();
+  }
+  // ears, face
+  ctx.fillStyle = skin; for (const d of [-1, 1]) { ell(x + d * s * 0.86, y + s * 0.08, s * 0.15, s * 0.24); ctx.fill(); }
+  ell(x, y + s * 0.02, s * 0.84, s * 0.98); ctx.fill();
+  ctx.fillStyle = C('#f3a9a0'); ctx.globalAlpha = pose === 'stare' ? 0.5 : 0.25; for (const d of [-1, 1]) { ell(x + d * s * 0.5, y + s * 0.45, s * 0.15, s * 0.08); ctx.fill(); } ctx.globalAlpha = 1;
+  // hair: rounded bowl with straight bangs (messier tufts in the lights mode)
+  ctx.fillStyle = hair; ctx.beginPath(); ctx.moveTo(x - s * 0.93, y + s * 0.12);
+  ctx.bezierCurveTo(x - s * 1.05, y - s * 1.3, x + s * 1.05, y - s * 1.3, x + s * 0.93, y + s * 0.12);
+  ctx.lineTo(x + s * 0.8, y - s * 0.16); ctx.lineTo(x + s * 0.56, y - s * 0.34); ctx.lineTo(x + s * 0.32, y - s * 0.27); ctx.lineTo(x + s * 0.06, y - s * 0.36);
+  ctx.lineTo(x - s * 0.22, y - s * 0.28); ctx.lineTo(x - s * 0.5, y - s * 0.35); ctx.lineTo(x - s * 0.8, y - s * 0.16); ctx.closePath(); ctx.fill();
+  if (!o.jersey) { ctx.beginPath(); ctx.moveTo(x - s * 0.3, y - s * 0.95); ctx.lineTo(x - s * 0.45, y - s * 1.2); ctx.lineTo(x - s * 0.05, y - s * 1.0); ctx.lineTo(x + s * 0.2, y - s * 1.22); ctx.lineTo(x + s * 0.35, y - s * 0.95); ctx.fill(); }
+  // eyes
+  const ey = y + s * 0.04;
+  for (const d of [-1, 1]) {
+    const ex = x + d * s * 0.37;
+    ctx.strokeStyle = C('#1d1412'); ctx.fillStyle = C('#1d1412'); ctx.lineWidth = s * 0.055;
+    if (pose === 'shade') { ctx.beginPath(); ctx.moveTo(ex - s * 0.13, ey + s * 0.02); ctx.quadraticCurveTo(ex, ey - s * 0.05, ex + s * 0.13, ey + s * 0.02); ctx.stroke(); }
+    else if (pose === 'relax') { ell(ex, ey, s * 0.06, s * 0.075); ctx.fill(); ctx.fillStyle = '#fff'; ell(ex + s * 0.02, ey - s * 0.03, s * 0.02, s * 0.02); ctx.fill(); }
+    else { ctx.beginPath(); ctx.arc(ex, ey - s * 0.01, s * 0.07, 0, Math.PI); ctx.fill(); ctx.beginPath(); ctx.moveTo(ex - s * 0.14, ey - s * 0.01); ctx.lineTo(ex + s * 0.14, ey - s * (pose === 'stare' ? 0.04 : 0.01)); ctx.stroke(); }
+  }
+  // glasses
+  ctx.strokeStyle = metal; ctx.lineWidth = s * 0.045;
+  for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(x + d * s * 0.37, ey, s * 0.26, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + d * s * 0.63, ey - s * 0.04); ctx.lineTo(x + d * s * 0.84, ey - s * 0.08); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(x - s * 0.11, ey - s * 0.02); ctx.quadraticCurveTo(x, ey - s * 0.09, x + s * 0.11, ey - s * 0.02); ctx.stroke();
+  if (o.lit) { ctx.fillStyle = '#ffffff55'; for (const d of [-1, 1]) { ell(x + d * s * 0.37 - s * 0.08, ey - s * 0.1, s * 0.07, s * 0.04); ctx.fill(); } }
+  // nose, mouth
+  ctx.strokeStyle = skinD; ctx.lineWidth = s * 0.04; ctx.beginPath(); ctx.moveTo(x + s * 0.02, ey + s * 0.16); ctx.lineTo(x - s * 0.05, ey + s * 0.36); ctx.lineTo(x + s * 0.05, ey + s * 0.38); ctx.stroke();
+  const my = y + s * 0.62; ctx.strokeStyle = C('#9c5a52'); ctx.fillStyle = C('#a3564f'); ctx.lineWidth = s * 0.05;
+  if (pose === 'shade') { ell(x, my, s * 0.09, s * 0.06 + Math.abs(Math.sin(S.t * 9)) * s * 0.03); ctx.fill(); }
+  else if (pose === 'relax') { ctx.beginPath(); ctx.arc(x, my - s * 0.08, s * 0.14, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke(); }
+  else if (pose === 'smirk') { ctx.beginPath(); ctx.moveTo(x - s * 0.13, my); ctx.quadraticCurveTo(x + s * 0.05, my + s * 0.02, x + s * 0.16, my - s * 0.05); ctx.stroke(); }
+  else { ctx.beginPath(); ctx.moveTo(x - s * 0.13, my); ctx.lineTo(x + s * 0.13, my); ctx.stroke(); }
+  // headset with mic
+  if (o.headset) {
+    ctx.strokeStyle = white; ctx.lineWidth = s * 0.2; ctx.beginPath(); ctx.arc(x, y - s * 0.05, s * 1.0, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+    ctx.fillStyle = white; ctx.strokeStyle = C('#c9c9d0'); ctx.lineWidth = s * 0.04;
+    for (const d of [-1, 1]) { rr(x + d * s * 0.98 - s * 0.19, y - s * 0.22, s * 0.38, s * 0.62, s * 0.14); ctx.fill(); ctx.stroke(); }
+    ctx.strokeStyle = white; ctx.lineWidth = s * 0.06; ctx.beginPath(); ctx.moveTo(x + s * 0.95, y + s * 0.32); ctx.quadraticCurveTo(x + s * 0.75, y + s * 0.75, x + s * 0.3, y + s * 0.7); ctx.stroke();
+    ctx.fillStyle = C('#222'); ell(x + s * 0.27, y + s * 0.7, s * 0.07, s * 0.06); ctx.fill();
+  }
+  // hands
+  if (pose === 'shade') { // the meme: right hand flat on the forehead, elbow out
+    ctx.strokeStyle = jacket; ctx.lineWidth = s * 0.55; ctx.beginPath(); ctx.moveTo(x - s * 1.75, y + s * 1.7); ctx.lineTo(x - s * 2.05, y - s * 0.05); ctx.lineTo(x - s * 1.0, y - s * 0.42); ctx.stroke();
+    ctx.save(); ctx.translate(x - s * 0.22, y - s * 0.4); ctx.rotate(-0.2);
+    ctx.fillStyle = skin; rr(-s * 0.75, -s * 0.22, s * 1.35, s * 0.44, s * 0.2); ctx.fill();
+    ctx.fillStyle = skin; rr(-s * 0.55, s * 0.05, s * 0.5, s * 0.26, s * 0.12); ctx.fill(); // thumb
+    ctx.strokeStyle = skinD; ctx.lineWidth = s * 0.03; for (const fy of [-0.09, 0.02, 0.12]) { ctx.beginPath(); ctx.moveTo(s * 0.1, fy * s); ctx.lineTo(s * 0.58, fy * s * 1.2); ctx.stroke(); }
+    ctx.restore();
+  } else if (pose === 'shh') { // finger on the lips
+    ctx.strokeStyle = jacket; ctx.lineWidth = s * 0.55; ctx.beginPath(); ctx.moveTo(x + s * 0.55, H + 10); ctx.lineTo(x + s * 0.25, y + s * 1.55); ctx.stroke();
+    ctx.fillStyle = skin; rr(x - s * 0.2, y + s * 0.95, s * 0.6, s * 0.48, s * 0.18); ctx.fill();
+    ctx.strokeStyle = skinD; ctx.lineWidth = s * 0.03; ctx.stroke();
+    rr(x - s * 0.08, y + s * 0.3, s * 0.17, s * 0.85, s * 0.085); ctx.fillStyle = skin; ctx.fill(); ctx.stroke();
+  }
+}
+
+function caption(ko, en) { // the meme's black subtitle bar
+  const top = $('hud').hidden ? 0 : 52, fs = Math.max(15, Math.min(28, H * 0.042, W * 0.06)), h = fs * (en && H > 380 ? 2.15 : 1.5);
+  ctx.fillStyle = '#000'; ctx.fillRect(0, top, W, h);
+  ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = `italic 800 ${fs}px ${FONT}`; ctx.fillText(`“${ko}”`, W / 2, top + fs * 1.08);
+  if (en && H > 380) { ctx.font = `600 ${fs * 0.5}px ${FONT}`; ctx.fillStyle = '#ffffffaa'; ctx.fillText(en, W / 2, top + fs * 1.8); }
+  return top + h;
+}
+
 function draw() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  const dark = 1 - S.light, sh = (c, k = 0.82) => mix(c, '#05060d', dark * k);
-  const u = Math.min(W / 10, H / 12), deskY = H * 0.6, cx = W * 0.46;
-  const mw = Math.min(u * 5.4, W * 0.6), mh = mw * 0.56, mx = cx - mw / 2, my = deskY - mh - u * 0.5;
-  const fight = S.phase === 'gauge' && inRed(), lost = S.blame && S.hist.at(-1) === 'F';
-  // room
-  ctx.fillStyle = sh('#d8c7a4', 0.9); ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = sh('#8c6a4a', 0.9); ctx.fillRect(0, H * 0.7, W, H * 0.3);
-  ctx.fillStyle = sh('#b9a27c', 0.9); for (let x = (W % 70) / 2; x < W; x += 70) ctx.fillRect(x, 0, 2, H * 0.7);
-  // poster (generic red banner with stars)
-  const px = W * 0.72 - u * 1.6, py = H * 0.12, pw = u * 1.6, ph = u * 2.3;
-  ctx.fillStyle = sh('#b3122a'); rr(px, py, pw, ph, 4); ctx.fill();
-  ctx.fillStyle = sh('#ffcf3d'); ctx.font = `${u * 0.32}px ${FONT}`; ctx.textAlign = 'center';
-  ctx.fillText('★★★', px + pw / 2, py + u * 0.55); ctx.fillText('★★★', px + pw / 2, py + u * 0.95);
-  ctx.font = `900 ${u * 0.36}px ${FONT}`; ctx.fillText('GOAT', px + pw / 2, py + ph - u * 0.4);
-  // lamp
-  ctx.strokeStyle = sh('#333'); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H * 0.08); ctx.stroke();
-  if (S.light > 0.05) { const g = ctx.createRadialGradient(cx, H * 0.1, 0, cx, H * 0.1, H * 0.6); g.addColorStop(0, `rgba(255,236,170,${0.55 * S.light})`); g.addColorStop(1, 'rgba(255,236,170,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
-  ctx.fillStyle = S.light > 0.5 ? '#fff3c2' : '#555'; ctx.beginPath(); ctx.arc(cx, H * 0.1, u * 0.28, 0, Math.PI); ctx.fill();
-  ctx.fillStyle = sh('#2a2a35'); ctx.beginPath(); ctx.moveTo(cx - u * 0.7, H * 0.1); ctx.lineTo(cx - u * 0.3, H * 0.08 - u * 0.25); ctx.lineTo(cx + u * 0.3, H * 0.08 - u * 0.25); ctx.lineTo(cx + u * 0.7, H * 0.1); ctx.fill();
-  // desk
-  ctx.fillStyle = sh('#3b2c22'); ctx.fillRect(0, deskY, W, u * 0.35); ctx.fillStyle = sh('#2a1f18'); ctx.fillRect(0, deskY + u * 0.35, W, u * 0.25);
-  // monitor glow + screen (always lit)
-  const glow = ctx.createRadialGradient(cx, my + mh / 2, 0, cx, my + mh / 2, mw * 1.3);
-  const gc = fight || lost ? '255,60,80' : '90,150,255';
-  glow.addColorStop(0, `rgba(${gc},${0.15 + 0.4 * dark})`); glow.addColorStop(1, `rgba(${gc},0)`);
-  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#111'; rr(mx - 6, my - 6, mw + 12, mh + 12, 8); ctx.fill(); ctx.fillRect(cx - u * 0.2, my + mh, u * 0.4, u * 0.5);
-  ctx.fillStyle = '#163b2a'; ctx.fillRect(mx, my, mw, mh);
-  ctx.strokeStyle = '#2f6b4c'; ctx.lineWidth = Math.max(2, mw / 60);
-  ctx.beginPath(); ctx.moveTo(mx, my + mh); ctx.lineTo(mx + mw, my); ctx.moveTo(mx + mw * 0.08, my + mh * 0.1); ctx.lineTo(mx + mw * 0.08, my + mh * 0.9); ctx.lineTo(mx + mw * 0.92, my + mh * 0.9); ctx.stroke();
-  for (let i = 0; i < 8; i++) { const a = S.t * (0.6 + i * 0.13) + i * 2; ctx.fillStyle = i < 4 ? '#4aa3ff' : '#ff4a5e'; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * mw * (0.1 + i * 0.04), my + mh / 2 + Math.sin(a * 1.3) * mh * 0.3, mw / 45, 0, 7); ctx.fill(); }
-  if (fight || lost) {
-    ctx.fillStyle = `rgba(255,40,60,${lost ? 0.55 : 0.3 + 0.2 * Math.sin(S.t * 30)})`; ctx.fillRect(mx, my, mw, mh);
-    ctx.fillStyle = '#fff'; ctx.font = `900 ${mw * 0.11}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(lost ? 'DEFEAT' : '⚔️ TEAMFIGHT', cx, my + mh * 0.58);
+  const s = Math.max(26, Math.min(W * 0.14, H * 0.13)), cx = W / 2, z = S.z;
+  const fight = S.phase === 'gauge' && inRed(), lastF = S.blame && S.hist.at(-1) === 'F';
+  const capB = caption(...(S.say || ['', '']));
+  const hy = Math.max(H * 0.43, capB + s * 1.55);
+  let pose;
+  if (S.mode === 'lights') {
+    const dark = 1 - S.light;
+    // bright white studio vs dark room
+    ctx.fillStyle = mix('#eef0f4', '#0a0b12', dark); ctx.fillRect(0, capB, W, H);
+    ctx.fillStyle = mix('#dfe2e8', '#08090e', dark); ctx.fillRect(0, H * 0.78, W, H);
+    if (S.light > 0.05) { // the glare that makes him squint
+      const g = ctx.createRadialGradient(W * 0.2, capB, 0, W * 0.2, capB, Math.max(W, H) * 0.8);
+      g.addColorStop(0, `rgba(255,255,250,${S.light})`); g.addColorStop(0.35, `rgba(255,252,235,${0.5 * S.light})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, capB, W, H);
+      ctx.fillStyle = `rgba(255,255,255,${0.9 * S.light})`; rr(W * 0.2 - s * 1.2, capB + 4, s * 2.4, s * 0.25, 4); ctx.fill();
+    }
+    // white gaming chair with black sides
+    const k = dark * 0.8;
+    ctx.fillStyle = mix('#f7f7f9', '#05060d', k); rr(cx - s * 1.55, hy - s * 1.6, s * 3.1, H, s * 0.7); ctx.fill();
+    ctx.fillStyle = mix('#1a1a20', '#05060d', k); rr(cx - s * 1.55, hy - s * 1.6, s * 0.35, H, [s * 0.7, 0, 0, 0]); ctx.fill(); rr(cx + s * 1.2, hy - s * 1.6, s * 0.35, H, [0, s * 0.7, 0, 0]); ctx.fill();
+    pose = S.blame ? 'stare' : S.phase === 'result' ? 'relax' : fight ? 'focus' : S.light > 0.5 ? 'shade' : 'relax';
+    drawFaker(cx, hy, s, pose, { dark: dark * (S.blame ? 0.45 : 0.7), headset: true, lit: S.light > 0.5 });
+    if (dark > 0.05 || fight) { // his monitor lights his face from below
+      const g = ctx.createRadialGradient(cx, hy + s * 1.5, 0, cx, hy + s * 1.5, s * 3.2), c = fight || lastF ? '255,40,60' : '90,150,255';
+      g.addColorStop(0, `rgba(${c},${fight ? 0.25 + 0.15 * Math.sin(S.t * 30) : 0.28 * dark})`); g.addColorStop(1, `rgba(${c},0)`);
+      ctx.fillStyle = g; ctx.fillRect(0, capB, W, H);
+    }
+    // the light switch
+    const swx = W - Math.max(s * 1.0, 40), swy = Math.max(capB + s * 1.2, H * 0.4), sw = s * 0.85, sh = s * 1.35;
+    ctx.fillStyle = mix('#ffffff', '#1a1b22', dark * 0.7); rr(swx - sw / 2, swy - sh / 2, sw, sh, 6); ctx.fill();
+    ctx.strokeStyle = mix('#c4c6cc', '#2a2b33', dark); ctx.lineWidth = 2; ctx.stroke();
+    const on = S.lightT > 0.5, kk = S.flip / 0.25;
+    ctx.fillStyle = mix('#e5e6ea', '#33343c', dark * 0.7); rr(swx - sw * 0.24, swy + (on ? -sh * 0.3 : -sh * 0.04) + kk * (on ? 1 : -1) * sh * 0.06, sw * 0.48, sh * 0.34, 4); ctx.fill();
+    ctx.fillStyle = on ? RED : GREEN; ctx.beginPath(); ctx.arc(swx, swy + sh * 0.38, 3, 0, 7); ctx.fill();
+    if (S.phase === 'gauge' && !S.bot) { ctx.strokeStyle = `rgba(226,1,45,${0.4 + 0.4 * Math.sin(S.t * 10)})`; ctx.lineWidth = 3; rr(swx - sw / 2 - 6, swy - sh / 2 - 6, sw + 12, sh + 12, 9); ctx.stroke(); }
+    if (S.flip > 0.12) { ctx.fillStyle = dark > 0.5 ? '#fff' : '#000'; ctx.font = `900 ${s * 0.32}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('딸깍', swx, swy - sh / 2 - 10); }
+  } else {
+    // black stage, red smoke, giant red letters behind him, the away crowd below
+    ctx.fillStyle = '#060608'; ctx.fillRect(0, capB, W, H);
+    const g = ctx.createRadialGradient(W * 0.85, H * 0.85, 0, W * 0.85, H * 0.85, Math.max(W, H) * 0.7);
+    g.addColorStop(0, '#b0001fcc'); g.addColorStop(0.5, '#5a000f66'); g.addColorStop(1, '#0000'); ctx.fillStyle = g; ctx.fillRect(0, capB, W, H);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, capB, W, H); ctx.clip();
+    ctx.fillStyle = RED; ctx.font = `900 ${Math.min(W * 0.3, H * 0.3)}px Georgia, "Times New Roman", serif`; ctx.textAlign = 'center';
+    ctx.fillText('SILENCE', cx, capB + Math.min(W * 0.3, H * 0.3) * 0.62); ctx.restore();
+    pose = S.blame ? 'stare' : S.phase === 'result' ? 'shh' : 'smirk';
+    drawFaker(cx, hy, s, pose, { jersey: true });
+    // crowd: rows of fans with lightsticks; they bounce with the noise and freeze when shushed
+    const n = S.noise, fans = fight;
+    for (let row = 0; row < 3; row++) {
+      const r = s * (0.32 + row * 0.07), y0 = Math.max(H * 0.62, H - 190) + row * r * 1.5, step = r * 2.3;
+      for (let i = -1, x = (row % 2) * step / 2 - step; x < W + step; x += step, i++) {
+        const b = Math.sin(S.t * 14 + i * 1.7 + row) * n * r * 0.5;
+        ctx.fillStyle = `rgb(${12 + row * 6},${10 + row * 5},${14 + row * 6})`; ell(x, y0 + b, r, r); ctx.fill();
+        ctx.fillRect(x - r * 1.1, y0 + r * 0.6 + b, r * 2.2, H);
+        if ((i + row) % 2 === 0) {
+          const lx = x + r * 0.9, ly = y0 - r * (1 + n * 1.2) + b * 2, col = fans ? '255,40,60' : '80,160,255';
+          ctx.strokeStyle = '#222'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + r * 0.6, y0 + b); ctx.lineTo(lx, ly); ctx.stroke();
+          ctx.fillStyle = `rgba(${col},${0.25 + 0.75 * n})`; ctx.shadowColor = `rgb(${col})`; ctx.shadowBlur = 12 * n; ell(lx, ly, 4, 6); ctx.fill(); ctx.shadowBlur = 0;
+        }
+      }
+    }
+    for (let i = 1; i <= 3; i++) { // noise waves
+      ctx.strokeStyle = `rgba(${fight ? '255,60,80' : '255,255,255'},${Math.max(0, n - 0.2) * 0.35 / i})`; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx, H * 1.02, s * (2.2 + i * 1.1 + (S.t * 2 % 1) * 1.1), Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+    }
+    if (fight) { ctx.fillStyle = '#fff'; ctx.font = `900 ${s * 0.4}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('T1! T1! T1!', cx, H * 0.76); }
+    if (S.phase === 'result' && !S.blame) { ctx.fillStyle = '#fff'; ctx.font = `900 ${s * 0.55}px ${FONT}`; ctx.textAlign = 'center'; ctx.globalAlpha = Math.min(1, S.pt * 4); ctx.fillText('쉿…', cx + s * 1.9, hy + s * 0.4); ctx.globalAlpha = 1; }
   }
-  // the player in his chair
-  const hx = cx, hy = deskY - u * 0.1, hr = u * 0.95;
-  ctx.fillStyle = sh('#c8102e'); ctx.beginPath(); ctx.moveTo(hx - u * 1.9, H * 0.86); ctx.quadraticCurveTo(hx - u * 1.8, hy + u * 0.8, hx, hy + u * 0.6); ctx.quadraticCurveTo(hx + u * 1.8, hy + u * 0.8, hx + u * 1.9, H * 0.86); ctx.fill();
-  const sx = Math.max(0.06, Math.abs(Math.cos(S.turn * Math.PI)));
-  ctx.save(); ctx.translate(hx, hy); ctx.scale(sx, 1);
-  if (S.turn < 0.5) { // back of the head + headset
-    ctx.fillStyle = sh('#15110f', 0.5); ctx.beginPath(); ctx.arc(0, 0, hr, 0, 7); ctx.fill();
-  } else { // turned around: the stare
-    const angry = 3 - Math.max(0, S.lives);
-    ctx.fillStyle = sh('#f0c6a2', 0.5); ctx.beginPath(); ctx.arc(0, 0, hr, 0, 7); ctx.fill();
-    ctx.fillStyle = sh('#15110f', 0.5); ctx.beginPath(); ctx.arc(0, -hr * 0.15, hr * 1.02, Math.PI * 1.02, Math.PI * 1.98); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(-hr, -hr * 0.2); ctx.lineTo(-hr * 0.3, -hr * 0.25); ctx.lineTo(-hr * 0.5, -hr * 0.05); ctx.lineTo(hr * 0.2, -hr * 0.28); ctx.lineTo(hr, -hr * 0.2); ctx.lineTo(hr, -hr * 0.6); ctx.lineTo(-hr, -hr * 0.6); ctx.fill();
-    ctx.strokeStyle = '#222'; ctx.lineWidth = hr * 0.07;
-    for (const s of [-1, 1]) { rr(s * hr * 0.42 - hr * 0.3, hr * 0.02, hr * 0.6, hr * 0.38, hr * 0.12); ctx.stroke();
-      ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(s * hr * 0.42, hr * 0.22, hr * 0.07, 0, 7); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(s * hr * 0.7, -hr * 0.12 + (angry ? 0 : hr * 0.05)); ctx.lineTo(s * hr * 0.18, -hr * 0.02 + angry * hr * 0.05); ctx.stroke(); }
-    ctx.beginPath(); ctx.moveTo(-hr * 0.12, hr * 0.21); ctx.lineTo(hr * 0.12, hr * 0.21); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-hr * 0.25, hr * 0.65); ctx.quadraticCurveTo(0, hr * (0.6 - angry * 0.04), hr * 0.25, hr * 0.65); ctx.stroke();
+  // stream chat on wide screens
+  if (W >= 700) {
+    const chw = 210, lines = 6, y0 = capB + 14;
+    ctx.fillStyle = '#000b'; rr(10, y0, chw, lines * 17 + 24, 6); ctx.fill();
+    ctx.textAlign = 'left'; ctx.font = `800 10px ${FONT}`; ctx.fillStyle = RED; ctx.fillText('● LIVE  chat', 18, y0 + 14);
+    S.chat.slice(-lines).forEach(([nm, m], i) => {
+      const y = y0 + 32 + i * 17; ctx.font = `800 12px ${FONT}`; ctx.fillStyle = ['#7dc4ff', '#ffb36b', '#9dff8a', '#ff8ad8'][nm.length % 4];
+      ctx.fillText(nm, 18, y); const nw = ctx.measureText(nm + ' ').width; ctx.fillStyle = '#fff'; ctx.font = `600 12px ${FONT}`;
+      let msg = m; while (msg.length > 1 && nw + ctx.measureText(msg).width > chw - 16) msg = msg.slice(0, -1); ctx.fillText(msg, 18 + nw, y);
+    });
   }
-  ctx.strokeStyle = sh('#333', 0.5); ctx.lineWidth = hr * 0.16; ctx.beginPath(); ctx.arc(0, 0, hr * 1.05, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
-  ctx.fillStyle = sh('#222', 0.5); for (const s of [-1, 1]) { rr(s * hr * 1.05 - hr * 0.18, -hr * 0.3, hr * 0.36, hr * 0.6, hr * 0.15); ctx.fill(); }
-  ctx.restore();
-  // chair back
-  ctx.fillStyle = sh('#1c1c24'); rr(hx - u * 1.5, hy + u * 1.1, u * 3, H, u * 0.6); ctx.fill();
-  ctx.fillStyle = sh('#c8102e'); ctx.fillRect(hx - u * 1.5, hy + u * 1.6, u * 3, u * 0.18);
-  // light switch
-  const swx = W - Math.max(u * 1.3, 44), swy = H * 0.34, sw = u * 0.8, shh = u * 1.25;
-  ctx.fillStyle = sh('#f4f1ea', 0.6); rr(swx - sw / 2, swy - shh / 2, sw, shh, 6); ctx.fill();
-  ctx.fillStyle = '#ffffff22'; ctx.strokeStyle = sh('#bbb', 0.6); ctx.lineWidth = 2; ctx.stroke();
-  const on = S.lightT > 0.5, k = S.flip / 0.25, tY = on ? -1 : 1;
-  ctx.fillStyle = sh('#ddd8cc', 0.6); rr(swx - sw * 0.22, swy - shh * 0.3 + (tY > 0 ? shh * 0.22 : 0) + k * tY * -shh * 0.1, sw * 0.44, shh * 0.38, 4); ctx.fill();
-  if (dark > 0.5) { ctx.fillStyle = '#7dffb0aa'; ctx.beginPath(); ctx.arc(swx, swy + shh * 0.4, 2.5, 0, 7); ctx.fill(); }
-  // speech bubble
-  if (S.say) {
-    const fs = Math.max(15, u * 0.42), red = S.blame || fight;
-    ctx.font = `900 ${fs}px ${FONT}`; const t1 = S.say, tw = Math.max(ctx.measureText(t1).width, S.blame ? (ctx.font = `600 ${fs * 0.62}px ${FONT}`, ctx.measureText(S.blame[1]).width) : 0);
-    const bw = tw + 28, bh = S.blame ? fs * 2.3 : fs * 1.6, bx = Math.min(W - bw - 8, Math.max(8, hx + hr * 0.6)), by = hy - hr - bh - u * 0.2;
-    ctx.fillStyle = red ? '#ff3b4e' : '#fff'; rr(bx, by, bw, bh, 14); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(Math.max(bx + 14, hx + hr * 0.3), by + bh - 1); ctx.lineTo(Math.max(bx + 30, hx + hr * 0.7), by + bh - 1); ctx.lineTo(hx + hr * 0.2, by + bh + u * 0.35); ctx.fill();
-    ctx.fillStyle = red ? '#fff' : '#111'; ctx.textAlign = 'left'; ctx.font = `900 ${fs}px ${FONT}`; ctx.fillText(t1, bx + 14, by + fs * 1.1);
-    if (S.blame) { ctx.font = `600 ${fs * 0.62}px ${FONT}`; ctx.fillStyle = '#ffe2e5'; ctx.fillText(S.blame[1], bx + 14, by + fs * 1.95); }
-  }
-  // stream chat
-  const chw = Math.min(220, W * 0.42), lines = H < 600 ? 4 : 6, cfs = 12, chy = 66;
-  ctx.fillStyle = '#0009'; rr(10, chy, chw, lines * 17 + 24, 10); ctx.fill();
-  ctx.textAlign = 'left'; ctx.font = `800 10px ${FONT}`; ctx.fillStyle = RED; ctx.fillText('● LIVE  stream chat', 18, chy + 14);
-  S.chat.slice(-lines).forEach(([n, m], i) => {
-    const y = chy + 32 + i * 17; ctx.font = `800 ${cfs}px ${FONT}`; ctx.fillStyle = ['#7dc4ff', '#ffb36b', '#9dff8a', '#ff8ad8'][n.length % 4];
-    ctx.fillText(n, 18, y); const nw = ctx.measureText(n + ' ').width; ctx.fillStyle = '#fff'; ctx.font = `600 ${cfs}px ${FONT}`;
-    let msg = m; while (msg.length > 1 && nw + ctx.measureText(msg).width > chw - 16) msg = msg.slice(0, -1); ctx.fillText(msg, 18 + nw, y);
-  });
+  if (!$('menu').hidden) return; // the menu covers the bottom
   // timing gauge
-  const gw = Math.min(W - 48, 560), gx = (W - gw) / 2, gy = H - Math.max(u * 1.8, 84), gh = 28, z = S.z;
-  const map = (v) => gx + (z.dir > 0 ? v : 1 - v) * gw;
-  ctx.fillStyle = '#000b'; rr(gx - 10, gy - 30, gw + 20, gh + 44, 14); ctx.fill();
-  ctx.fillStyle = '#ffffffaa'; ctx.font = `800 12px ${FONT}`; ctx.textAlign = 'center';
-  ctx.fillText(z.gold ? '⭐ WORLDS ROUND · x5' : `ROUND ${S.round}`, W / 2, gy - 12);
-  ctx.fillStyle = '#ffffff1f'; rr(gx, gy, gw, gh, 8); ctx.fill();
+  const gw = Math.min(W - 40, 560), gx = (W - gw) / 2, gh = 26, gy = H - Math.max(46, H * 0.09) - gh, map = (v) => gx + (z.dir > 0 ? v : 1 - v) * gw;
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.moveTo(gx - 10, gy - 26); ctx.lineTo(gx + gw + 10, gy - 26); ctx.lineTo(gx + gw + 10, gy + gh + 6); ctx.lineTo(gx + gw - 6, gy + gh + 20); ctx.lineTo(gx - 10, gy + gh + 20); ctx.fill();
+  ctx.fillStyle = RED; ctx.fillRect(gx - 10, gy - 26, 4, gh + 46);
+  ctx.fillStyle = '#ffffffcc'; ctx.font = `800 12px ${FONT}`; ctx.textAlign = 'center';
+  ctx.fillText(z.gold ? '⭐ WORLDS ROUND · ×5' : `${S.mode === 'lights' ? '💡' : '🤫'} ROUND ${S.round}`, W / 2, gy - 9);
+  ctx.fillStyle = '#ffffff22'; ctx.fillRect(gx, gy, gw, gh);
   const seg = (a, b, col) => { const x1 = map(a), x2 = map(b); ctx.fillStyle = col; ctx.fillRect(Math.min(x1, x2), gy, Math.abs(x2 - x1), gh); };
-  if (z.red) { seg(z.red.a, z.red.b, '#ff3b4ecc'); ctx.fillStyle = '#fff'; ctx.font = `${gh * 0.6}px ${FONT}`; ctx.fillText('⚔️', (map(z.red.a) + map(z.red.b)) / 2, gy + gh * 0.72); }
+  if (z.red) { seg(z.red.a, z.red.b, '#e2012dcc'); ctx.fillStyle = '#fff'; ctx.font = `900 ${gh * 0.42}px ${FONT}`; ctx.fillText(S.M.redLbl, (map(z.red.a) + map(z.red.b)) / 2, gy + gh * 0.66); }
   seg(z.c - z.w / 2, z.c + z.w / 2, z.gold ? GOLD : GREEN);
   if (!z.gold) seg(z.c - z.w * 0.2, z.c + z.w * 0.2, '#b8ffd0');
-  if (S.phase !== 'ask') { const nx = map(S.p); ctx.fillStyle = '#fff'; ctx.shadowColor = '#fff'; ctx.shadowBlur = 10; ctx.fillRect(nx - 2.5, gy - 8, 5, gh + 16); ctx.shadowBlur = 0; }
-  else { ctx.fillStyle = '#fff'; ctx.font = `900 14px ${FONT}`; ctx.fillText('READY…', W / 2, gy + gh * 0.68); }
+  if (S.phase !== 'ask') { const nx = map(S.p); ctx.fillStyle = '#fff'; ctx.shadowColor = '#fff'; ctx.shadowBlur = 10; ctx.fillRect(nx - 2.5, gy - 7, 5, gh + 14); ctx.shadowBlur = 0; }
+  else { ctx.fillStyle = '#fff'; ctx.font = `900 13px ${FONT}`; ctx.fillText('READY…', W / 2, gy + gh * 0.68); }
   // popups
   ctx.textAlign = 'center'; ctx.lineJoin = 'round';
   S.popups.forEach((q, i) => {
-    const y = H * 0.44 - (1 - q.t) * 50 - i * q.size * 1.1;
-    ctx.globalAlpha = Math.min(1, q.t * 3); ctx.font = `900 ${q.size}px ${FONT}`; ctx.lineWidth = q.size * 0.18; ctx.strokeStyle = '#0b0610';
+    const y = gy - 40 - (1 - q.t) * 40 - i * q.size * 1.1;
+    ctx.globalAlpha = Math.min(1, q.t * 3); ctx.font = `italic 900 ${q.size}px ${FONT}`; ctx.lineWidth = q.size * 0.2; ctx.strokeStyle = '#000';
     ctx.strokeText(q.text, W / 2, y); ctx.fillStyle = q.color; ctx.fillText(q.text, W / 2, y);
   });
   ctx.globalAlpha = 1;
@@ -326,26 +420,31 @@ function hud() {
   const m = Math.min(4, 1 + Math.floor(S.streak / 5) * 0.5);
   set('mult', 'textContent', `${S.stars ? '⭐' + S.stars + ' ' : ''}×${m}`); set('mult', 'className', m > 1 ? 'hot' : '');
 }
+function showBests() { $('bestL').textContent = best.lights ? `BEST ${best.lights.toLocaleString()}` : ''; $('bestS').textContent = best.shh ? `BEST ${best.shh.toLocaleString()}` : ''; }
 
 // ---- game over ----
-const strip = () => S.hist.slice(-10).map((h) => ({ P: '🌑', G: '🌘', W: '⭐', E: '💡', L: '💡', S: '😴', F: '⚔️' })[h]).join('');
+const strip = () => S.hist.slice(-10).map((h) => ({ P: S.mode === 'lights' ? '🌑' : '🤫', G: S.mode === 'lights' ? '🌘' : '🤐', W: '⭐', E: '❌', L: '❌', S: '😴', F: S.mode === 'lights' ? '⚔️' : '🔴' })[h]).join('');
 function showOver() {
   if (S.bot) return;
-  const s = S.score, isBest = s > best, r = rankOf(s);
-  if (isBest) { best = s; try { localStorage.setItem('lightsout-best', s); } catch {} }
+  const s = S.score, isBest = s > best[S.mode], r = rankOf(s);
+  if (isBest) { best[S.mode] = s; try { localStorage.setItem(S.M.key, s); } catch {} }
+  $('oTag').textContent = S.M.tag; $('oHitsL').textContent = S.M.hits;
   $('oEmoji').textContent = RANKS[r][1]; $('oTitle').textContent = RANKS[r][2];
   $('oScore').textContent = s.toLocaleString(); $('oNew').hidden = !isBest;
-  $('oLights').textContent = S.lights; $('oStreak').textContent = S.bestStreak;
-  $('oPerf').textContent = `${S.lights ? Math.round(S.perfects / S.lights * 100) : 0}%`;
+  $('oHits').textContent = S.hits; $('oStreak').textContent = S.bestStreak;
+  $('oPerf').textContent = `${S.hits ? Math.round(S.perfects / S.hits * 100) : 0}%`;
   $('oStrip').textContent = strip();
   $('oQuote').innerHTML = ''; $('oQuote').append(`“${S.blame[0]}”`, Object.assign(document.createElement('small'), { textContent: S.blame[1] }));
+  $('swap').textContent = S.mode === 'lights' ? '🤫 쉿 mode' : '💡 Lights mode';
   $('share').textContent = 'Share';
   $('over').hidden = false; $('hud').hidden = true;
-  lb.show(s);
+  lb = leaderboard($('lb'), S.M.board); lb.show(s);
+  showBests();
 }
 $('share').onclick = async (e) => {
   const r = RANKS[rankOf(S.score)];
-  const text = `💡 불 좀 꺼줄래? I turned off ${S.lights} lights before Faker turned around\n${r[1]} ${r[2]} · ${S.score.toLocaleString()} pts · streak ${S.bestStreak}${S.stars ? ` · ⭐${S.stars}` : ''}\n${strip()}\nCan you get the timing right?`;
+  const line = S.mode === 'lights' ? `💡 불 좀 꺼줄래? I turned off ${S.hits} lights before Faker turned on me` : `🤫 쉿! I silenced ${S.hits} away crowds before they won`;
+  const text = `${line}\n${r[1]} ${r[2]} · ${S.score.toLocaleString()} pts · streak ${S.bestStreak}${S.stars ? ` · ⭐${S.stars}` : ''}\n${strip()}\nCan you get the timing right?`;
   const url = 'https://rank-game.com/games/lights-out-please';
   try {
     if (navigator.share) await navigator.share({ title: '불 좀 꺼줄래? Lights Out, Please', text, url });
@@ -354,7 +453,16 @@ $('share').onclick = async (e) => {
 };
 
 // ---- sound ----
-let ac, muted = false;
+let ac, crowd, noiseBuf, muted = false;
+function audio() {
+  if (ac) return;
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = ac.createBufferSource(), bp = ac.createBiquadFilter(); src.buffer = noiseBuf; src.loop = true; bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = 0.6;
+    crowd = ac.createGain(); crowd.gain.value = 0; src.connect(bp).connect(crowd).connect(ac.destination); src.start();
+  } catch {}
+}
 function tone(f, d, type, v, slide = 0, at = 0) {
   if (!ac || muted || S.bot) return;
   const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at;
@@ -363,12 +471,19 @@ function tone(f, d, type, v, slide = 0, at = 0) {
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
   o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + 0.02);
 }
+const click = () => { tone(2400, 0.02, 'square', 0.15); tone(900, 0.03, 'square', 0.1, 0, 0.015); };
+function shhSound() {
+  if (!ac || muted || S.bot) return;
+  const src = ac.createBufferSource(), hp = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime;
+  src.buffer = noiseBuf; hp.type = 'highpass'; hp.frequency.value = 2500; g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.25, t + 0.08); g.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+  src.connect(hp).connect(g).connect(ac.destination); src.start(t); src.stop(t + 0.65);
+}
 $('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? '🔇' : '🔊'; };
 
 // ---- input ----
-function play() { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch {} start(); }
-$('menu').onclick = (e) => { if (!e.target.closest('a')) play(); }; // the whole menu starts the game, so a cut-off button never blocks it
-$('retry').onclick = play;
+function play(m = mode) { audio(); ac?.resume(); start(false, m); }
+document.querySelectorAll('.mode').forEach((b) => (b.onclick = () => play(b.dataset.mode)));
+$('retry').onclick = () => play(); $('swap').onclick = () => play(mode === 'lights' ? 'shh' : 'lights');
 cv.addEventListener('pointerdown', () => { if (!S.bot) tap(); });
 addEventListener('keydown', (e) => {
   if (e.repeat || !(e.code === 'Space' || e.code === 'Enter')) return;
@@ -378,8 +493,8 @@ addEventListener('keydown', (e) => {
 
 let last = performance.now();
 function loop(now) { update(Math.min((now - last) / 1000, 0.05)); last = now; draw(); if (!S.bot) hud(); requestAnimationFrame(loop); }
-start(true); // the menu sits over a bot demo
-$('best').textContent = best ? `Best: ${best.toLocaleString()}` : '';
+start(true, 'lights'); // the menu sits over a bot demo
+showBests();
 requestAnimationFrame(loop);
 window.lo = { get S() { return S; }, start, update, tap, draw, hud }; // for scripts/check-lights-out-please.mjs and the preview recorder
 </script>

@@ -34,7 +34,15 @@ const r = await page.evaluate(() => {
   lo.start(); step(30);
   out.idle = { over: lo.S.over, hist: lo.S.hist.join(''), card: !document.getElementById('over').hidden, quote: document.getElementById('oQuote').textContent };
 
-  lo.start(); lo.S.bot = true; step(120);
+  lo.start(); until(gauge); lo.S.p = 0.01; lo.tap(); lo.update(0.2);
+  out.flip = +lo.S.light.toFixed(2);
+
+  lo.start(false, 'shh'); until(gauge); lo.S.p = lo.S.z.c; lo.tap(); step(0.3);
+  out.shh = { score: lo.S.score, mode: lo.S.mode, quiet: +lo.S.noise.toFixed(2), board: lo.S.M.board };
+  lo.start(false, 'shh'); until(gauge); lo.S.z.red = { a: 0.1, b: 0.2 }; lo.S.p = 0.15; lo.tap();
+  out.shhFans = { lives: lo.S.lives, blame: lo.S.blame[0] };
+
+  lo.start(false, 'lights'); lo.S.bot = true; step(120);
   out.bot = { over: lo.S.over, lives: lo.S.lives, round: lo.S.round, stars: lo.S.stars, bad: lo.S.hist.filter((h) => !'PGW'.includes(h)).length };
   return out;
 });
@@ -43,6 +51,9 @@ ok(r.early.lives === 2 && r.early.hist === 'E' && r.early.blame, `an early tap c
 ok(r.fight.lives === 2 && r.fight.hist === 'F', `tapping mid-teamfight costs a life (${JSON.stringify(r.fight)})`);
 ok(r.idle.over && r.idle.hist === 'SSS' && r.idle.card && r.idle.quote.length > 4, `never tapping ends the run with a blame card (${JSON.stringify(r.idle)})`);
 ok(!r.bot.over && r.bot.lives === 3 && r.bot.bad === 0 && r.bot.round > 40 && r.bot.stars > 3, `a perfect bot survives 2 minutes (${JSON.stringify(r.bot)})`);
+ok(r.flip < 0.1, `a wrong tap still flips the light off (${r.flip})`);
+ok(r.shh.score === 100 && r.shh.mode === 'shh' && r.shh.quiet < 0.2 && r.shh.board === 'lights-out-please_shh', `shh mode: a green tap silences the crowd on its own board (${JSON.stringify(r.shh)})`);
+ok(r.shhFans.lives === 2, `shh mode: shushing T1 fans costs a life (${JSON.stringify(r.shhFans)})`);
 ok(!errors.length, `no page errors ${errors.join(' | ')}`);
 
 await browser.close(); server.close();

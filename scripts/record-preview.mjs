@@ -108,10 +108,11 @@ const BOTS = {
       }, 1100);
     });
   } },
-  'lights-out-please': { skip: 2, len: 9, poster: 4, async play(page) { // the built-in bot flicks lights through teamfights; one round goes wrong so he turns around
-    await page.evaluate(() => { lo.start(); lo.S.bot = true; lo.S.round = 6; document.getElementById('menu').hidden = true; document.getElementById('hud').hidden = false; setInterval(lo.hud, 50);
-      setTimeout(() => { lo.S.bot = false; }, 7000); setTimeout(() => { lo.S.bot = true; }, 9500); });
-    await page.waitForTimeout(13000);
+  'lights-out-please': { skip: 2, len: 10, poster: 1, async play(page) { // lights mode (hand over his eyes, light flicks off), one miss for the stare, then the 쉿 mode
+    await page.evaluate(() => { lo.start(false, 'lights'); lo.S.bot = true; lo.S.round = 5; document.getElementById('hud').hidden = false; setInterval(lo.hud, 50);
+      setTimeout(() => { lo.S.bot = false; }, 5200); setTimeout(() => { lo.S.bot = true; }, 6500);
+      setTimeout(() => { lo.start(false, 'shh'); lo.S.bot = true; lo.S.round = 6; }, 8000); });
+    await page.waitForTimeout(14000);
   } },
   'pan-panic': { skip: 3, len: 9, poster: 5, async play(page) { // the built-in bot cooks a busy six-pan service, with a rat on the way
     await page.evaluate(() => { pp.start(); pp.S.bot = true; pp.S.served = 40; pp.S.ratT = 6; document.getElementById('hud').hidden = false; setInterval(hud, 50); });
