@@ -1,5 +1,5 @@
 // Headless check for 불 좀 꺼줄래? (Lights Out, Please): `node scripts/check-lights-out-please.mjs`. Exits non-zero on failure.
-// Steps the sim by hand: green tap turns the light off, early/late/teamfight/idle cost a life, three strikes end the run, the bot never misses.
+// Lights = reaction game (real request vs bait lines, teamfights); 쉿 = timing on a wobbling crowd meter. Steps the sim by hand.
 import { chromium } from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -20,40 +20,59 @@ const fails = []; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m
 const r = await page.evaluate(() => {
   const out = {}, dt = 1 / 60, step = (s) => { for (let i = 0; i < s * 60; i++) lo.update(dt); };
   const until = (fn, max = 20) => { for (let i = 0; i < max * 60 && !fn(); i++) lo.update(dt); return fn(); };
-  const gauge = () => lo.S.phase === 'gauge';
+  const real = () => { lo.S.z.fake = false; lo.S.z.fight = null; lo.S.z.line = lo.REAL[0]; };
 
-  lo.start(); until(gauge); lo.S.p = lo.S.z.c; lo.tap(); step(0.5);
+  lo.start(false, 'lights'); real(); until(() => lo.S.cue); step(0.1); lo.tap(); lo.update(0.3);
   out.hit = { score: lo.S.score, lives: lo.S.lives, light: +lo.S.light.toFixed(2), hist: lo.S.hist.join('') };
 
-  lo.start(); until(gauge); lo.S.p = 0.01; lo.tap();
-  out.early = { lives: lo.S.lives, hist: lo.S.hist.join(''), blame: !!lo.S.blame };
+  lo.start(false, 'lights'); real(); lo.update(0.1); lo.tap(); lo.update(0.3);
+  out.early = { lives: lo.S.lives, hist: lo.S.hist.join(''), light: +lo.S.light.toFixed(2) };
 
-  lo.start(); until(gauge); lo.S.z.red = { a: 0.1, b: 0.2 }; lo.S.p = 0.15; lo.tap();
+  lo.start(false, 'lights'); real(); until(() => lo.S.phase === 'say'); lo.tap();
+  out.typing = { hist: lo.S.hist.join('') };
+
+  lo.start(false, 'lights'); lo.S.z.fight = { a: 0, b: 9 }; lo.S.z.wait = 10; lo.update(0.2); lo.tap();
   out.fight = { lives: lo.S.lives, hist: lo.S.hist.join('') };
 
-  lo.start(); step(30);
-  out.idle = { over: lo.S.over, hist: lo.S.hist.join(''), card: !document.getElementById('over').hidden, quote: document.getElementById('oQuote').textContent };
+  lo.start(false, 'lights'); lo.S.z.fake = true; lo.S.z.fight = null; lo.S.z.line = lo.FAKE[0]; until(() => lo.S.phase === 'say'); step(0.3); lo.tap();
+  out.fake = { lives: lo.S.lives, hist: lo.S.hist.join('') };
+  lo.start(false, 'lights'); lo.S.z.fake = true; lo.S.z.fight = null; lo.S.z.line = lo.FAKE[0]; until(() => lo.S.phase === 'result');
+  out.read = { lives: lo.S.lives, hist: lo.S.hist.join(''), score: lo.S.score };
 
-  lo.start(); until(gauge); lo.S.p = 0.01; lo.tap(); lo.update(0.2);
-  out.flip = +lo.S.light.toFixed(2);
+  lo.start(false, 'lights'); step(60);
+  out.idle = { over: lo.S.over, slow: lo.S.hist.filter((h) => h === 'S').length, card: !document.getElementById('over').hidden };
 
-  lo.start(false, 'shh'); until(gauge); lo.S.p = lo.S.z.c; lo.tap(); step(0.3);
-  out.shh = { score: lo.S.score, mode: lo.S.mode, quiet: +lo.S.noise.toFixed(2), board: lo.S.M.board };
-  lo.start(false, 'shh'); until(gauge); lo.S.z.red = { a: 0.1, b: 0.2 }; lo.S.p = 0.15; lo.tap();
-  out.shhFans = { lives: lo.S.lives, blame: lo.S.blame[0] };
+  lo.start(false, 'shh'); lo.S.z.red = null; until(() => lo.S.phase === 'gauge' && Math.abs(lo.S.n - lo.S.z.c) < lo.S.z.w * 0.15); lo.tap(); step(0.3);
+  out.shh = { score: lo.S.score, quiet: +lo.S.noise.toFixed(2), board: lo.S.M.board };
+  lo.start(false, 'shh'); lo.S.z.red = { a: 0, b: 9 }; until(() => lo.S.phase === 'gauge'); lo.update(0.05); lo.tap();
+  out.fans = { lives: lo.S.lives, hist: lo.S.hist.join('') };
+  lo.start(false, 'shh'); lo.S.z.red = null; until(() => lo.S.phase === 'gauge'); lo.update(0.02); lo.tap();
+  out.shhEarly = { hist: lo.S.hist.join('') };
+  lo.start(false, 'shh'); step(30);
+  out.shhIdle = { over: lo.S.over, hist: lo.S.hist.join('') };
+  const wobbly = lo.noiseAt({ n0: 0.1, v: 0.5, A: 0.15, om: 6, ph: 0 }, 1) !== 0.1 + 0.5;
 
-  lo.start(false, 'lights'); lo.S.bot = true; step(120);
-  out.bot = { over: lo.S.over, lives: lo.S.lives, round: lo.S.round, stars: lo.S.stars, bad: lo.S.hist.filter((h) => !'PGW'.includes(h)).length };
+  for (const m of ['lights', 'shh']) {
+    lo.start(false, m); lo.S.bot = true; step(150);
+    out['bot_' + m] = { over: lo.S.over, lives: lo.S.lives, round: lo.S.round, stars: lo.S.stars, reads: lo.S.reads, bad: lo.S.hist.filter((h) => !'PGWR'.includes(h)).length };
+  }
+  out.wobbly = wobbly;
   return out;
 });
-ok(r.hit.score === 100 && r.hit.lives === 3 && r.hit.light < 0.1 && r.hit.hist === 'P', `a perfect tap turns the light off and scores (${JSON.stringify(r.hit)})`);
-ok(r.early.lives === 2 && r.early.hist === 'E' && r.early.blame, `an early tap costs a life and he turns around (${JSON.stringify(r.early)})`);
-ok(r.fight.lives === 2 && r.fight.hist === 'F', `tapping mid-teamfight costs a life (${JSON.stringify(r.fight)})`);
-ok(r.idle.over && r.idle.hist === 'SSS' && r.idle.card && r.idle.quote.length > 4, `never tapping ends the run with a blame card (${JSON.stringify(r.idle)})`);
-ok(!r.bot.over && r.bot.lives === 3 && r.bot.bad === 0 && r.bot.round > 40 && r.bot.stars > 3, `a perfect bot survives 2 minutes (${JSON.stringify(r.bot)})`);
-ok(r.flip < 0.1, `a wrong tap still flips the light off (${r.flip})`);
-ok(r.shh.score === 100 && r.shh.mode === 'shh' && r.shh.quiet < 0.2 && r.shh.board === 'lights-out-please_shh', `shh mode: a green tap silences the crowd on its own board (${JSON.stringify(r.shh)})`);
-ok(r.shhFans.lives === 2, `shh mode: shushing T1 fans costs a life (${JSON.stringify(r.shhFans)})`);
+ok(r.hit.score > 0 && r.hit.lives === 3 && r.hit.light < 0.1 && /[PG]/.test(r.hit.hist), `lights: a quick press on the real request turns the light off (${JSON.stringify(r.hit)})`);
+ok(r.early.lives === 2 && r.early.hist === 'E' && r.early.light < 0.1, `lights: pressing before he speaks costs a heart, and the light still flips (${JSON.stringify(r.early)})`);
+ok(r.typing.hist === 'E', `lights: pressing on "불…" before the real cue is too early (${JSON.stringify(r.typing)})`);
+ok(r.fight.lives === 2 && r.fight.hist === 'F', `lights: pressing during a teamfight costs a heart (${JSON.stringify(r.fight)})`);
+ok(r.fake.lives === 2 && r.fake.hist === 'X', `lights: falling for a bait line costs a heart (${JSON.stringify(r.fake)})`);
+ok(r.read.lives === 3 && r.read.hist === 'R' && r.read.score === 30, `lights: sitting through a bait line scores (${JSON.stringify(r.read)})`);
+ok(r.idle.over && r.idle.slow === 3 && r.idle.card, `lights: never pressing ends the run (${JSON.stringify(r.idle)})`);
+ok(r.shh.score >= 100 && r.shh.quiet < 0.2 && r.shh.board === 'lights-out-please_shh', `shh: shushing in the band silences the crowd on its own board (${JSON.stringify(r.shh)})`);
+ok(r.fans.lives === 2 && r.fans.hist === 'F', `shh: shushing T1 fans costs a heart (${JSON.stringify(r.fans)})`);
+ok(r.shhEarly.hist === 'E', `shh: shushing a quiet crowd is too early (${JSON.stringify(r.shhEarly)})`);
+ok(r.shhIdle.over && r.shhIdle.hist === 'LLL', `shh: letting the crowd peak three times ends the run (${JSON.stringify(r.shhIdle)})`);
+ok(r.wobbly, 'shh: the noise meter wobbles instead of rising in a straight line');
+for (const m of ['lights', 'shh']) { const b = r['bot_' + m]; ok(!b.over && b.lives === 3 && b.bad === 0 && b.round > 30 && b.stars >= 3, `${m}: a perfect bot survives 2.5 minutes (${JSON.stringify(b)})`); }
+ok(r.bot_lights.reads > 0, 'lights: the bot meets bait lines and ignores them');
 ok(!errors.length, `no page errors ${errors.join(' | ')}`);
 
 await browser.close(); server.close();
