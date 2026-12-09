@@ -1,0 +1,1618 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Trap Card Baseball</title>
+<meta name="description" content="A 3D baseball game where you hit, pitch and play trap cards: Rewind, Bases Loaded, Moonshot and 47 more. Play the CPU or a friend online.">
+<script src="../cloudsave.js" data-game="trap-card-baseball" data-keys="tcb-streak tcb-best"></script>
+<script src="../share.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Jua&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #fff; --mut: #cfe0ff; --navy: #14245a; --navy2: #1f3d8f; --line: #ffffff; --acc: #ff4f5e; --gold: #ffd33d; --blue: #2f8cff; --green: #3ee08f;
+    --font: "Baloo 2", "Jua", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    --panel: linear-gradient(180deg, #2b5cd6 0%, #1a3a9c 55%, #14286e 100%); --edge: 0 0 0 2.5px #fff, 0 5px 0 2px #0b1640, 0 8px 18px #0005; }
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #6cc4ff; color: var(--ink); overflow: hidden; touch-action: none; font: 600 15px var(--font); -webkit-user-select: none; user-select: none; }
+  button, input { font: inherit; color: inherit; }
+  /* outlined "sticker" text used everywhere in the HUD */
+  .o, button, .strip, #pinfo, #msg, #bug, .lbl, h3 { -webkit-text-stroke: 0; paint-order: stroke fill; }
+  button { cursor: pointer; border: 0; background: var(--panel); border-radius: 16px; padding: 10px 14px; font-weight: 800; box-shadow: var(--edge); text-shadow: 0 2px 0 #0b1640; transition: transform .08s; }
+  button:active { transform: translateY(3px) scale(.98); }
+  button:disabled { opacity: .45; cursor: default; }
+  input { padding: 10px 14px; border-radius: 14px; border: 0; background: #fff; color: #14245a; font-weight: 800; box-shadow: inset 0 3px 0 #0002, 0 0 0 2.5px #14245a; -webkit-user-select: text; user-select: text; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #hud { pointer-events: none; }
+  #home { position: fixed; top: 8px; left: 10px; color: #fff; text-decoration: none; font-weight: 800; font-size: 14px; padding: 4px 12px; z-index: 40; background: var(--panel); border-radius: 99px; box-shadow: 0 0 0 2px #fff, 0 3px 0 2px #0b1640; text-shadow: 0 2px 0 #0b1640; }
+  #toast { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); background: var(--panel); box-shadow: var(--edge); padding: 8px 18px; border-radius: 99px; font-weight: 800; z-index: 90; max-width: 90vw; text-align: center; text-shadow: 0 2px 0 #0b1640; }
+
+  /* ---------- menus ---------- */
+  .screen { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; overflow-y: auto; padding: 14px 12px 24px;
+    background: radial-gradient(120% 70% at 50% 0%, rgba(120, 200, 255, .25), rgba(10, 30, 90, .55) 70%), linear-gradient(180deg, rgba(20, 50, 130, .15), rgba(10, 24, 70, .75)); touch-action: pan-y; }
+  .menu { width: min(560px, 100%); display: flex; flex-direction: column; gap: 12px; margin: auto 0; }
+  .logo { text-align: center; margin: 6px 0 0; }
+  .logo .t1 { font: 800 clamp(36px, 8.5vw, 60px)/.95 var(--font); letter-spacing: -.5px; color: #fff; -webkit-text-stroke: 9px #14245a; paint-order: stroke fill; text-shadow: 0 7px 0 #0b1640, 0 12px 24px #0006; transform: rotate(-3deg); display: inline-block; }
+  .logo .t1 b { color: var(--gold); }
+  .logo .t2 { display: inline-block; color: #14245a; background: #fff; font-weight: 800; font-size: 14px; margin-top: 10px; padding: 2px 14px; border-radius: 99px; box-shadow: 0 3px 0 #0b1640; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .row > * { flex: 1; }
+  .lbl { font-size: 13px; font-weight: 800; letter-spacing: 1px; color: var(--gold); margin: 2px 0 -6px 4px; text-shadow: 0 2px 0 #0b1640; }
+  .teams { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .teams button { padding: 8px 2px 6px; font-size: 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: 14px; }
+  .teams button i { width: 32px; height: 32px; border-radius: 50%; border: 3px solid; display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 800; box-shadow: 0 2px 0 #0004, inset 0 -4px 0 #0002; text-shadow: none; }
+  .teams button.on { background: linear-gradient(180deg, #ffe680, #ffc21a); color: #3a2600; text-shadow: none; box-shadow: 0 0 0 3px #fff, 0 5px 0 2px #a06a00, 0 0 18px #ffd33d; }
+  .seg { display: flex; background: #0b1640aa; border-radius: 16px; padding: 4px; box-shadow: 0 0 0 2.5px #fff; gap: 4px; }
+  .seg button { flex: 1; box-shadow: none; background: none; padding: 7px 6px; font-size: 15px; border-radius: 12px; }
+  .seg button.on { background: #fff; color: #14245a; text-shadow: none; box-shadow: 0 3px 0 #9fb3e6; }
+  .big { font-size: 21px; padding: 12px 14px; border-radius: 18px; letter-spacing: .5px; -webkit-text-stroke: 5px #0004; }
+  .cta { background: linear-gradient(180deg, #ffb13d 0%, #ff6a2a 50%, #f0412a 100%); color: #fff; box-shadow: 0 0 0 3px #fff, 0 6px 0 3px #9b2a12, 0 10px 20px #0005; text-shadow: 0 2px 0 #9b2a12; }
+  .blue { background: linear-gradient(180deg, #5fc3ff 0%, #2f8cff 50%, #1f63d9 100%); color: #fff; box-shadow: 0 0 0 3px #fff, 0 6px 0 3px #133f94, 0 10px 20px #0005; text-shadow: 0 2px 0 #133f94; }
+  .gold { background: linear-gradient(180deg, #fff08a 0%, #ffd33d 50%, #f5aa00 100%); color: #5a3600; box-shadow: 0 0 0 3px #fff, 0 6px 0 3px #9a6400, 0 10px 20px #0005; text-shadow: 0 1px 0 #fff8; }
+  .cta, .blue, .gold { position: relative; overflow: hidden; }
+  .cta::before, .blue::before, .gold::before { content: ''; position: absolute; left: 6%; right: 6%; top: 4px; height: 38%; border-radius: 12px; background: linear-gradient(#ffffff80, #ffffff10); pointer-events: none; }
+  .box { background: linear-gradient(180deg, #1f4bbb, #142f82 60%, #102565); box-shadow: 0 0 0 3px #fff, 0 7px 0 3px #0b1640, 0 14px 30px #0006; border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .links { display: flex; gap: 8px; justify-content: center; }
+  .links button { background: none; box-shadow: none; color: #fff; text-decoration: underline; font-weight: 800; font-size: 15px; padding: 4px 8px; }
+  .note { font-size: 13px; color: var(--mut); text-align: center; }
+  #lang { position: fixed; top: 8px; right: 10px; z-index: 41; padding: 3px 12px; font-size: 14px; border-radius: 99px; box-shadow: 0 0 0 2px #fff, 0 3px 0 2px #0b1640; }
+
+  /* ---------- in-game HUD ---------- */
+  #ui { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+  #ui > * { pointer-events: auto; }
+  #bug { position: absolute; top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); display: flex; align-items: stretch; background: var(--panel);
+    border-radius: 16px; overflow: hidden; box-shadow: var(--edge); font-weight: 800; pointer-events: none; text-shadow: 0 2px 0 #0b1640; }
+  #bug .teams2 { display: flex; flex-direction: column; justify-content: center; padding: 4px 0; }
+  #bug .tm { display: flex; align-items: center; gap: 7px; height: 27px; padding: 0 10px 0 6px; font-size: 15px; line-height: 1; }
+  #bug .tm b { padding-top: 3px; }
+  #bug .tm i { width: 10px; height: 18px; border-radius: 5px; align-self: center; box-shadow: 0 0 0 1.5px #fff; }
+  #bug .tm b { width: 36px; letter-spacing: .5px; }
+  #bug .tm span { min-width: 26px; text-align: center; font-size: 20px; line-height: 1; font-variant-numeric: tabular-nums; background: #0b1640aa; border-radius: 8px; padding: 1px 4px 0; }
+  #bug .tm.bat b::after { content: ''; display: inline-block; width: 9px; height: 9px; margin-left: 4px; border-radius: 50%; background: #fff; box-shadow: inset -2px -2px 0 #c9c9c9, 0 0 0 1.5px #d33; vertical-align: 1px; }
+  #bug .mid { display: flex; align-items: center; gap: 8px; padding: 0 12px 0 10px; background: #0b164066; }
+  #bug .inn { font-size: 19px; display: flex; align-items: center; gap: 2px; }
+  #bug .inn small { font-size: 12px; color: var(--gold); }
+  #bug svg { width: 38px; height: 34px; filter: drop-shadow(0 2px 0 #0b1640); }
+  #bug .cnt { display: grid; grid-template-columns: auto auto; gap: 1px 5px; font-size: 11px; align-items: center; line-height: 13px; }
+  #bug .cnt em { font-style: normal; color: #fff; }
+  .dots { display: flex; gap: 3px; }
+  .dots i { width: 10px; height: 10px; border-radius: 50%; background: #0b1640; box-shadow: inset 0 1px 0 #0006; }
+  .dots.b i.on { background: radial-gradient(circle at 35% 30%, #b6ffd6, #22c46e); } .dots.s i.on { background: radial-gradient(circle at 35% 30%, #fff6b8, #f5b800); } .dots.o i.on { background: radial-gradient(circle at 35% 30%, #ffc2c2, #f0303e); }
+  #oppCards { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(62px, calc(env(safe-area-inset-right) + 56px)); display: flex; gap: 4px; align-items: center; pointer-events: none; }
+  #oppCards .lab { font-size: 11px; font-weight: 800; color: #fff; margin-right: 4px; text-align: right; line-height: 1.05; text-shadow: 0 2px 0 #0b1640, 0 0 6px #0b1640; }
+  #oppCards .cb { width: 24px; height: 33px; border-radius: 6px; background: repeating-linear-gradient(45deg, #ff5a6a 0 4px, #e23a4c 4px 8px); box-shadow: 0 0 0 2px #fff, 0 3px 0 2px #6b0e1a; display: grid; place-items: center; font-size: 12px; }
+  #pauseBtn { position: absolute; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); width: 44px; height: 40px; padding: 0; border-radius: 14px; font-size: 16px; }
+  .strip { position: absolute; display: flex; align-items: center; gap: 8px; background: var(--panel); box-shadow: 0 0 0 2px #fff, 0 4px 0 2px #0b1640; border-radius: 99px; padding: 3px 14px 3px 4px; font-size: 14px; font-weight: 800; pointer-events: none; text-shadow: 0 2px 0 #0b1640; }
+  .strip .no { font-size: 15px; font-weight: 800; color: #14245a; background: var(--gold); border-radius: 99px; padding: 1px 8px; text-shadow: none; }
+  .strip .r { color: var(--mut); font-size: 12px; }
+  .strip .bar { width: 50px; height: 8px; border-radius: 4px; background: #0b1640; overflow: hidden; }
+  .strip .bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #ff4f5e, #ffd33d, #3ee08f); }
+  #batStrip { left: max(8px, env(safe-area-inset-left)); top: calc(max(8px, env(safe-area-inset-top)) + 66px); }
+  #pitStrip { left: max(8px, env(safe-area-inset-left)); top: calc(max(8px, env(safe-area-inset-top)) + 100px); }
+  #pinfo { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: var(--panel); box-shadow: 0 0 0 2px #fff, 0 4px 0 2px #0b1640; border-radius: 99px; padding: 2px 16px; font-size: 16px; font-weight: 800; pointer-events: none; white-space: nowrap; text-shadow: 0 2px 0 #0b1640; }
+  #pinfo b { color: var(--gold); }
+  #fxList { position: absolute; left: max(8px, env(safe-area-inset-left)); top: calc(max(8px, env(safe-area-inset-top)) + 136px); display: flex; flex-direction: column; gap: 5px; pointer-events: none; }
+  #fxList div { font-size: 12px; font-weight: 800; background: linear-gradient(180deg, #ffe680, #ffc21a); color: #4a3000; border-radius: 99px; padding: 1px 10px; box-shadow: 0 0 0 2px #fff, 0 3px 0 1px #a06a00; }
+  #fxList div.opp { background: linear-gradient(180deg, #ff8a95, #f0303e); color: #fff; text-shadow: 0 1px 0 #7a0e1a; box-shadow: 0 0 0 2px #fff, 0 3px 0 1px #7a0e1a; }
+  #msg { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); font: 800 17px var(--font); color: #14245a; background: #fff; padding: 3px 18px; border-radius: 99px; pointer-events: none; white-space: nowrap; box-shadow: 0 4px 0 #0b164099, 0 8px 18px #0004; }
+  #banner { position: absolute; left: 0; right: 0; top: 34%; text-align: center; pointer-events: none; }
+  #banner div { display: inline-block; font: 800 clamp(40px, 10vw, 84px)/1 var(--font); letter-spacing: 0; padding: 6px 30px; color: #fff;
+    -webkit-text-stroke: 12px #14245a; paint-order: stroke fill; text-shadow: 0 8px 0 #0b1640, 0 14px 30px #0007; transform: rotate(-4deg); animation: pop .45s cubic-bezier(.2, 1.8, .4, 1); }
+  #banner small { display: block; font: 800 19px var(--font); -webkit-text-stroke: 6px #14245a; margin-top: 4px; text-shadow: 0 3px 0 #0b1640; }
+  @keyframes pop { from { transform: rotate(-4deg) scale(.3); opacity: 0; } 70% { transform: rotate(-4deg) scale(1.08); } }
+  /* controls */
+  #ctlBat, #ctlPit { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+  .round { width: 92px; height: 92px; border-radius: 50%; font: 800 19px var(--font); letter-spacing: .5px; color: #fff; position: relative;
+    background: radial-gradient(circle at 50% 30%, #ff9d8a, #ff4f5e 45%, #c81e3a 100%); box-shadow: 0 0 0 4px #fff, 0 7px 0 4px #7a0e1a, 0 12px 24px #0006; text-shadow: 0 2px 0 #7a0e1a; }
+  .round::before { content: ''; position: absolute; left: 18%; right: 18%; top: 8%; height: 32%; border-radius: 50%; background: linear-gradient(#ffffffaa, #ffffff00); }
+  .round:active, .round.hit { transform: translateY(4px) scale(.95); box-shadow: 0 0 0 4px #fff, 0 3px 0 4px #7a0e1a; }
+  #swingBtn { width: 110px; height: 110px; font-size: 22px; background: radial-gradient(circle at 50% 30%, #fff6b0, #ffd33d 45%, #f09a00 100%); color: #5a3600; text-shadow: 0 1px 0 #fff9; box-shadow: 0 0 0 4px #fff, 0 7px 0 4px #9a6400, 0 12px 24px #0006; }
+  .types { display: grid; grid-template-columns: repeat(3, 58px); gap: 9px; justify-content: end; }
+  .types button { width: 58px; height: 58px; border-radius: 50%; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; box-shadow: 0 0 0 3px #fff, 0 4px 0 3px #0b1640; }
+  .types button b { font-size: 17px; } .types button small { font-size: 10px; color: var(--mut); margin-top: 1px; font-weight: 800; }
+  .types button.on { background: radial-gradient(circle at 50% 30%, #fff6b0, #ffd33d 50%, #f09a00); color: #5a3600; text-shadow: none; box-shadow: 0 0 0 3px #fff, 0 4px 0 3px #9a6400, 0 0 16px #ffd33d; }
+  .types button.on small { color: #7a5200; }
+  #hand { position: absolute; left: max(10px, env(safe-area-inset-left)); bottom: max(10px, env(safe-area-inset-bottom)); display: flex; gap: 8px; align-items: flex-end; }
+  .card { width: 60px; height: 84px; border-radius: 12px; padding: 4px 3px 5px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; border: 0;
+    font-weight: 800; font-size: 10px; line-height: 1; transition: transform .15s; position: relative; overflow: hidden; text-shadow: 0 1px 0 #0008; box-shadow: 0 0 0 2.5px #fff, 0 5px 0 2px #0b1640, 0 8px 14px #0005; }
+  .card .ic { font-size: 24px; width: 36px; height: 36px; display: grid; place-items: center; margin-top: 1px; background: #ffffff33; border-radius: 50%; box-shadow: inset 0 -3px 0 #0002; }
+  .card .tr { font-size: 8px; letter-spacing: .5px; opacity: .95; background: #0004; border-radius: 99px; padding: 1px 5px 0; }
+  .card.off { filter: saturate(.2) brightness(.65); }
+  .card:not(.off):hover { transform: translateY(-8px) rotate(-2deg); }
+  .t1 { background: linear-gradient(170deg, #9fb0c8, #5d6f8c); border-color: #fff; }
+  .t2 { background: linear-gradient(170deg, #59b6ff, #1f63d9); border-color: #fff; }
+  .t3 { background: linear-gradient(170deg, #c57bff, #7a2fd0); border-color: #fff; }
+  .t4 { background: linear-gradient(170deg, #ffe36b, #ff9d00); border-color: #fff; color: #4a2a00; text-shadow: 0 1px 0 #fff8; }
+  .t4::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, #ffffff88 45%, transparent 60%); background-size: 250% 100%; animation: shine 2.4s infinite; }
+  @keyframes shine { from { background-position: 150% 0; } to { background-position: -100% 0; } }
+  #cardTime { position: absolute; left: max(10px, env(safe-area-inset-left)); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 98px); width: 240px; pointer-events: none; font-size: 20px; -webkit-text-stroke: 5px #14245a; paint-order: stroke fill; text-shadow: 0 3px 0 #0b1640; }
+  #cardTime .dt { height: 12px; margin-top: 2px; }
+  #decide { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 12; display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(340px, 90vw); }
+  #decide .dq { font: 800 24px var(--font); -webkit-text-stroke: 6px #14245a; paint-order: stroke fill; text-shadow: 0 4px 0 #0b1640; white-space: nowrap; }
+  .dt { width: 100%; height: 10px; border-radius: 99px; background: #0b1640; box-shadow: 0 0 0 2px #fff; overflow: hidden; }
+  .dt i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ff4f5e, #ffd33d 40%, #3ee08f); border-radius: 99px; }
+  #decide .two { display: flex; gap: 12px; width: 100%; } #decide .two button { flex: 1; font-size: 24px; }
+  #decide .diamond { display: grid; grid-template-areas: ". b2 ." "b3 . b1" ". hm ."; grid-template-columns: 64px 64px 64px; grid-template-rows: 52px 52px 52px; gap: 0 10px; transform: rotate(0deg); }
+  #decide .diamond button { width: 64px; height: 64px; border-radius: 50%; padding: 0; font-size: 19px; align-self: center; justify-self: center; background: radial-gradient(circle at 50% 30%, #ffffff, #dfe8ff 60%, #b8c8f0); color: #14245a; text-shadow: none; box-shadow: 0 0 0 3px #14245a, 0 5px 0 3px #0b1640, 0 10px 18px #0006; }
+  #decide .diamond button.hm { font-size: 15px; background: radial-gradient(circle at 50% 30%, #fff6b0, #ffd33d 55%, #f09a00); }
+  #decide .diamond button:hover { transform: scale(1.08); }
+  /* overlays */
+  .ov { position: fixed; inset: 0; z-index: 50; background: rgba(8, 20, 60, .72); display: flex; align-items: center; justify-content: center; padding: 14px; touch-action: pan-y; }
+  .ov .box { width: min(440px, 100%); max-height: 100%; overflow-y: auto; }
+  .bigcard { width: 210px; height: 284px; border-radius: 22px; border: 0; padding: 14px 12px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; margin: 0 auto; position: relative; overflow: hidden;
+    box-shadow: 0 0 0 4px #fff, 0 8px 0 4px #0b1640, 0 16px 40px #0007; text-shadow: 0 2px 0 #0007; }
+  .bigcard .ic { font-size: 62px; width: 100px; height: 100px; display: grid; place-items: center; margin-top: 4px; background: #ffffff38; border-radius: 50%; box-shadow: inset 0 -6px 0 #0002; }
+  .bigcard h3 { margin: 0; font: 800 25px/1.05 var(--font); }
+  .bigcard p { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.25; }
+  .bigcard .tag { font-size: 11px; font-weight: 800; letter-spacing: 1px; padding: 1px 10px 0; border-radius: 99px; background: #0004; }
+  #trap { position: fixed; inset: 0; z-index: 45; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; background: radial-gradient(circle, rgba(255, 210, 60, .25), rgba(10, 20, 60, .8) 70%); }
+  #trap .head { font: 800 46px var(--font); letter-spacing: 1px; margin-bottom: 14px; -webkit-text-stroke: 10px #14245a; paint-order: stroke fill; text-shadow: 0 6px 0 #0b1640; animation: pop .45s cubic-bezier(.2, 1.8, .4, 1); transform: rotate(-4deg); }
+  #trap .bigcard { animation: flip .6s cubic-bezier(.2, 1.4, .4, 1); }
+  @keyframes flip { from { transform: perspective(600px) rotateY(160deg) scale(.3); opacity: 0; } }
+  #trap .who { margin-top: 16px; font-weight: 800; font-size: 15px; color: #14245a; background: #fff; border-radius: 99px; padding: 1px 14px; }
+  .linescore { width: 100%; border-collapse: separate; border-spacing: 0; font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; background: #0b164088; border-radius: 14px; overflow: hidden; }
+  .linescore td, .linescore th { padding: 4px 6px; text-align: center; border-bottom: 2px solid #ffffff14; }
+  .linescore th { color: var(--gold); font-size: 12px; }
+  .linescore td:first-child { text-align: left; padding-left: 10px; }
+  .linescore .tot { color: var(--gold); font-size: 18px; }
+  #endTitle { font: 800 44px/1 var(--font); text-align: center; margin: 2px 0 0; -webkit-text-stroke: 9px #0b1640; paint-order: stroke fill; text-shadow: 0 5px 0 #0b1640; }
+  #endSub { text-align: center; color: var(--mut); font-weight: 700; margin: -2px 0 0; }
+  .grid50 { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .mini { border-radius: 14px; border: 0; padding: 8px 10px; font-size: 13px; box-shadow: 0 0 0 2px #fff, 0 4px 0 2px #0b1640; text-shadow: 0 1px 0 #0007; }
+  .mini b { display: block; font-size: 15px; margin: 2px 0; line-height: 1.1; } .mini span { opacity: .95; font-weight: 600; line-height: 1.2; display: block; }
+  #helpBox ul { margin: 0; padding-left: 20px; line-height: 1.4; font-size: 15px; }
+  #helpBox h3, #cardsBox h3 { margin: 0; font-size: 24px; text-shadow: 0 3px 0 #0b1640; }
+  #rotate { position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%); z-index: 35; font-size: 13px; font-weight: 800; color: #14245a; background: #fff; padding: 2px 12px; border-radius: 99px; pointer-events: none; }
+  #meterWrap { position: absolute; left: 50%; bottom: max(110px, calc(env(safe-area-inset-bottom) + 100px)); transform: translateX(-50%); pointer-events: none; }
+  @media (max-height: 460px) {
+    .round { width: 72px; height: 72px; font-size: 15px; } #swingBtn { width: 88px; height: 88px; font-size: 18px; }
+    .types { grid-template-columns: repeat(5, 46px); gap: 8px; } .types button { width: 46px; height: 46px; } .types button b { font-size: 14px; }
+    .card { width: 50px; height: 70px; font-size: 8.5px; } .card .ic { font-size: 18px; width: 28px; height: 28px; }
+    #batStrip, #pitStrip { display: none; } #fxList { top: 66px; }
+    #decide .diamond { grid-template-columns: 54px 54px 54px; grid-template-rows: 40px 40px 40px; } #decide .diamond button { width: 54px; height: 54px; font-size: 16px; } #decide .dq { font-size: 19px; } #cardTime { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 80px); }
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="hud"></canvas>
+<a id="home" href="https://rank-game.com/">← Home</a>
+<button id="lang"></button>
+<script>if (top !== self) home.remove();</script>
+
+<!-- in-game HUD -->
+<div id="ui" hidden>
+  <div id="bug">
+    <div class="teams2"><div class="tm" id="tm0"><i></i><b></b><span></span></div><div class="tm" id="tm1"><i></i><b></b><span></span></div></div>
+    <div class="mid">
+      <div class="inn"><small id="innArrow">▲</small><span id="innNo">1</span></div>
+      <svg viewBox="0 0 34 30"><g id="dia"><rect x="20" y="11" width="8" height="8" transform="rotate(45 24 15)"/><rect x="13" y="3" width="8" height="8" transform="rotate(45 17 7)"/><rect x="6" y="11" width="8" height="8" transform="rotate(45 10 15)"/></g></svg>
+      <div class="cnt"><em>B</em><div class="dots b" id="dB"><i></i><i></i><i></i></div><em>S</em><div class="dots s" id="dS"><i></i><i></i></div><em>O</em><div class="dots o" id="dO"><i></i><i></i></div></div>
+    </div>
+  </div>
+  <div id="oppCards"></div>
+  <button id="pauseBtn" aria-label="Pause">❚❚</button>
+  <div class="strip" id="batStrip"></div>
+  <div class="strip" id="pitStrip"></div>
+  <div id="pinfo" hidden></div>
+  <div id="fxList"></div>
+  <div id="msg" hidden></div>
+  <div id="banner"></div>
+  <div id="meterWrap" hidden></div>
+  <div id="ctlBat" hidden><button class="round" id="swingBtn">SWING</button></div>
+  <div id="ctlPit" hidden><div class="types" id="types"></div><button class="round" id="pitchBtn">PITCH</button></div>
+  <div id="hand"></div>
+  <div id="cardTime" hidden><b id="ctLab"></b><div class="dt"><i id="ctBar"></i></div></div>
+  <div id="decide" hidden>
+    <div class="dq" id="decQ"></div>
+    <div class="dt"><i id="decBar"></i></div>
+    <div id="decRun" class="two"><button class="gold big" data-go="1">🏃 <span class="o">RUN!</span></button><button class="blue big" data-go="0">✋ <span class="o">HOLD</span></button></div>
+    <div id="decThrow" class="diamond"><button data-to="2" style="grid-area:b2">2B</button><button data-to="3" style="grid-area:b3">3B</button><button data-to="1" style="grid-area:b1">1B</button><button data-to="4" class="hm" style="grid-area:hm">HOME</button></div>
+  </div>
+</div>
+
+<!-- title -->
+<div class="screen" id="titleScr">
+  <div class="menu">
+    <div class="logo"><div class="t1">TRAP CARD <b>BASEBALL</b></div><div class="t2" id="tagline"></div></div>
+    <div class="box">
+      <div class="row"><input id="name" maxlength="12" placeholder="Your name" autocomplete="off"></div>
+      <div class="lbl" id="lblTeam">YOUR TEAM</div>
+      <div class="teams" id="teamPick"></div>
+    </div>
+    <div class="box">
+      <div class="seg" id="diffSeg"><button data-d="rookie">Rookie</button><button data-d="pro">Pro</button><button data-d="ace">Ace</button></div>
+      <button class="big cta" id="cpuBtn">⚾ VS CPU</button>
+      <button class="big gold" id="dailyBtn">📅 DAILY CHALLENGE</button>
+      <div class="note" id="streakNote"></div>
+    </div>
+    <div class="box" id="onlineBox">
+      <div class="lbl" id="lblOnline">PLAY A FRIEND ONLINE</div>
+      <div class="row"><button class="big blue" id="createBtn">🔗 Create room</button><button class="big blue" id="quickBtn">⚡ Quick match</button></div>
+      <div class="row"><input id="codeIn" maxlength="5" placeholder="CODE" style="text-transform:uppercase;flex:1"><button id="joinBtn" style="flex:0 0 auto">Join</button></div>
+    </div>
+    <div class="box" id="onlineLink" hidden><a id="onlineA" href="https://rank-game.com/games/trap-card-baseball" target="_blank" rel="noopener" style="color:var(--gold);font-weight:800;text-align:center"></a></div>
+    <div class="links"><button id="helpBtn">How to play</button><button id="cardsBtn">All 50 cards</button></div>
+    <div class="note" id="fictional"></div>
+  </div>
+</div>
+
+<!-- online lobby -->
+<div class="screen" id="lobbyScr" hidden>
+  <div class="menu">
+    <div class="box" style="text-align:center">
+      <div class="lbl" id="lobbyKind"></div>
+      <div style="font:900 52px var(--font);letter-spacing:8px;color:var(--gold)" id="lobbyCode"></div>
+      <div id="lobbyStatus" style="font-weight:700"></div>
+      <div class="row"><button class="big blue" id="inviteBtn">📋 Copy invite link</button></div>
+      <button id="leaveBtn">Leave</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="cardOv" hidden><div class="box" id="cardBox"></div></div>
+<div class="ov" id="pauseOv" hidden><div class="box"><h3 style="margin:0;text-align:center" id="pauseTitle">Paused</h3><button class="big cta" id="resumeBtn">Resume</button><button id="pHelpBtn">How to play</button><button id="quitBtn">Quit to menu</button></div></div>
+<div class="ov" id="helpOv" hidden><div class="box" id="helpBox"></div></div>
+<div class="ov" id="cardsOv" hidden><div class="box" id="cardsBox" style="width:min(760px,100%)"></div></div>
+<div class="ov" id="endOv" hidden>
+  <div class="box">
+    <h2 id="endTitle"></h2><p id="endSub"></p>
+    <table class="linescore" id="endLine"></table>
+    <div id="lb" style="align-self:center"></div>
+    <div id="lbDaily" style="align-self:center"></div>
+    <div class="row"><button class="big cta" id="againBtn">↻ Play again</button><button class="big blue" id="shareBtn">📤 Share</button></div>
+    <button id="menuBtn">Menu</button>
+    <div id="adSlot"></div>
+  </div>
+</div>
+<div id="trap" hidden></div>
+<div id="rotate" hidden></div>
+<div id="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="engine.js"></script>
+<script src="../leaderboard.js"></script>
+<script src="../ad.js"></script>
+<script src="../rgroom.js"></script>
+<script type="module">
+// Trap Card Baseball. engine.js holds the rules; this file draws the ballpark, runs the match and the online rooms.
+// Online: Firestore holds the room (who's in + the WebRTC handshake), then the room's host runs the engine and the
+// two browsers talk directly. Only the pitch and the swing cross the wire, so a swing is judged on the batter's own screen.
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
+import { getFirestore, doc, onSnapshot, runTransaction, collection, query, where, limit, getDocs } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
+
+const $ = (id) => document.getElementById(id);
+const { clamp } = WB;
+const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const rid = (n, a = ALPHA) => Array.from(crypto.getRandomValues(new Uint32Array(n)), (x) => a[x % a.length]).join('');
+const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const lerp = (a, b, t) => a + (b - a) * t;
+const BAD = /f+u+c+k|sh[i1]t|b[i1]tch|cunt|n[i1]gg|fag|dick|pussy|씨발|시발|병신|좆|썅|개새/i;
+const me = { id: store.get('tcb-id', null) || rid(10, 'abcdefghijklmnopqrstuvwxyz0123456789') }; store.set('tcb-id', me.id);
+let toastT; const toast = (t, ms = 2600) => { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => ($('toast').hidden = true), ms); };
+const touch = matchMedia('(pointer: coarse)').matches;
+
+// ---------- language ----------
+let LANG = (() => {
+  try { const q = new URLSearchParams(location.search).get('lang'); if (q) return q === 'ko' ? 'ko' : 'en'; const v = store.get('tcb-lang', ''); if (v === 'ko' || v === 'en') return v; } catch {}
+  return /^ko/i.test(navigator.language || '') || Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Seoul' ? 'ko' : 'en';
+})();
+const T = (ko, en) => (LANG === 'ko' ? ko : en);
+const RES = { S: ['스트라이크', 'STRIKE'], SW: ['헛스윙', 'SWING & MISS'], B: ['볼', 'BALL'], F: ['파울', 'FOUL'], K: ['삼진!', 'STRIKEOUT!'], BB: ['볼넷', 'WALK'],
+  '1B': ['안타!', 'SINGLE!'], '2B': ['2루타!', 'DOUBLE!'], '3B': ['3루타!', 'TRIPLE!'], HR: ['홈런!!', 'HOME RUN!!'], IPHR: ['그라운드 홈런!', 'INSIDE-THE-PARK HR!'],
+  GO: ['땅볼 아웃', 'GROUND OUT'], FO: ['뜬공 아웃', 'FLY OUT'], LO: ['직선타 아웃', 'LINE OUT'], PO: ['내야 뜬공', 'POP OUT'], SF: ['희생 플라이', 'SAC FLY'],
+  DP: ['병살!', 'DOUBLE PLAY!'], TP: ['삼중살!!', 'TRIPLE PLAY!!'], FC: ['야수 선택', "FIELDER'S CHOICE"], TO: ['주루사!', 'THROWN OUT!'] };
+const resText = (r) => T(...(RES[r] || [r, r]));
+const teamName = (i) => T(WB.TEAMS[i].ko, WB.TEAMS[i].en);
+const cardName = (id) => WB.CARD[id][LANG][0], cardDesc = (id) => WB.CARD[id][LANG][1];
+const TIERN = { 4: ['전설', 'LEGENDARY'], 3: ['에픽', 'EPIC'], 2: ['레어', 'RARE'], 1: ['일반', 'COMMON'] };
+const ROLE = { bat: ['공격 카드', 'BATTING'], pit: ['수비 카드', 'PITCHING'], any: ['언제나', 'ANY TIME'] };
+const REASON = { used: ['이번 타석엔 이미 카드를 썼어요', 'You already played a card this at-bat'], bat: ['공격할 때만 쓸 수 있어요', 'Only while your team bats'],
+  pit: ['수비할 때만 쓸 수 있어요', 'Only while you pitch'], now: ['지금은 효과가 없어요', "It wouldn't do anything right now"], wait: ['투구 사이에만 쓸 수 있어요', 'Only between pitches'], over: ['', ''], gone: ['', ''] };
+const speedTxt = (kmh) => (LANG === 'ko' ? `${kmh}km/h` : `${Math.round(kmh / 1.609)} mph`);
+function applyLang() {
+  document.documentElement.lang = LANG;
+  $('lang').textContent = T('EN', '한국어');
+  $('tagline').textContent = T('치고, 던지고, 함정 카드로 판을 뒤집어라!', 'Hit, pitch, and flip the game with trap cards!');
+  $('name').placeholder = T('이름', 'Your name');
+  $('lblTeam').textContent = T('내 팀', 'YOUR TEAM');
+  $('lblOnline').textContent = T('친구와 온라인 대결', 'PLAY A FRIEND ONLINE');
+  const D = { rookie: T('루키', 'Rookie'), pro: T('프로', 'Pro'), ace: T('에이스', 'Ace') };
+  for (const b of $('diffSeg').children) b.textContent = D[b.dataset.d];
+  $('cpuBtn').textContent = T('⚾ CPU와 대결', '⚾ VS CPU');
+  $('dailyBtn').textContent = T('📅 오늘의 챌린지', '📅 DAILY CHALLENGE');
+  $('createBtn').textContent = T('🔗 방 만들기', '🔗 Create room'); $('quickBtn').textContent = T('⚡ 빠른 매칭', '⚡ Quick match'); $('joinBtn').textContent = T('참가', 'Join');
+  $('codeIn').placeholder = T('코드', 'CODE');
+  $('helpBtn').textContent = T('게임 방법', 'How to play'); $('cardsBtn').textContent = T('카드 50장 보기', 'All 50 cards');
+  $('fictional').textContent = T('모든 팀과 선수는 가상입니다. 3이닝 경기 · 경기마다 랜덤 카드 5장.', 'All teams and players are fictional. 3-inning games · 5 random cards every game.');
+  $('onlineA').textContent = T('rank-game.com에서 친구와 온라인 대결 →', 'Play friends online at rank-game.com →');
+  $('inviteBtn').textContent = T('📋 초대 링크 복사', '📋 Copy invite link'); $('leaveBtn').textContent = T('나가기', 'Leave');
+  $('pauseTitle').textContent = T('일시정지', 'Paused'); $('resumeBtn').textContent = T('계속하기', 'Resume'); $('pHelpBtn').textContent = T('게임 방법', 'How to play'); $('quitBtn').textContent = T('메뉴로', 'Quit to menu');
+  $('swingBtn').textContent = T('스윙', 'SWING'); $('pitchBtn').textContent = T('투구', 'PITCH');
+  $('shareBtn').textContent = T('📤 공유', '📤 Share'); $('menuBtn').textContent = T('메뉴', 'Menu');
+  $('rotate').textContent = T('📱 가로로 돌리면 더 잘 보여요', '📱 Turn your phone sideways for the best view');
+  document.title = T('트랩카드 야구 – 카드로 뒤집는 3D 야구 게임', 'Trap Card Baseball – 3D baseball game with trap cards');
+  streakNote(); buildTypes(); if (M) { refreshHUD(); renderHand(); }
+}
+$('lang').onclick = () => { LANG = LANG === 'ko' ? 'en' : 'ko'; store.set('tcb-lang', LANG); applyLang(); };
+
+// ---------- sound (all synthesized) ----------
+let ac = null, crowdGain = null;
+function audio() {
+  if (ac) { if (ac.state === 'suspended') ac.resume(); return ac; }
+  try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; }
+  // crowd murmur: looping filtered noise
+  const len = ac.sampleRate * 2, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0); let b = 0;
+  for (let i = 0; i < len; i++) { b = (b + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = b * 3.5; }
+  const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+  const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 700; f.Q.value = 0.6;
+  crowdGain = ac.createGain(); crowdGain.gain.value = 0.05; src.connect(f).connect(crowdGain).connect(ac.destination); src.start();
+  return ac;
+}
+function tone(f0, f1, dur, type = 'sine', vol = 0.2, delay = 0) {
+  const a = audio(); if (!a) return; const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+function noise(dur, vol, freq, q = 1, delay = 0) {
+  const a = audio(); if (!a) return; const t = a.currentTime + delay, n = a.sampleRate * dur, buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = buf; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; g.gain.value = vol;
+  s.connect(f).connect(g).connect(a.destination); s.start(t);
+}
+function cheer(level = 1, dur = 2) {
+  if (!crowdGain || !ac) return; const t = ac.currentTime;
+  crowdGain.gain.cancelScheduledValues(t); crowdGain.gain.setValueAtTime(crowdGain.gain.value, t);
+  crowdGain.gain.linearRampToValueAtTime(0.05 + 0.32 * level, t + 0.25); crowdGain.gain.linearRampToValueAtTime(0.05, t + dur);
+}
+const SFX = {
+  crack: (q) => { noise(0.09, 0.9, 2600, 2); tone(900 + q * 600, 300, 0.08, 'square', 0.12); },
+  pop: () => { noise(0.07, 0.6, 900, 1.5); tone(180, 80, 0.08, 'sine', 0.3); },
+  swish: () => noise(0.22, 0.25, 500, 0.7),
+  click: () => tone(900, 700, 0.04, 'square', 0.05),
+  card: (mine) => { noise(0.35, 0.3, 1800, 0.6); [0, 0.08, 0.16].forEach((d, i) => tone((mine ? 660 : 330) * (1 + i * 0.26), (mine ? 660 : 330) * (1 + i * 0.26), 0.18, 'triangle', 0.12, d + 0.1)); },
+  hr: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, f, 0.22, 'square', 0.08, i * 0.13)),
+  out: () => tone(300, 160, 0.25, 'sawtooth', 0.06),
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.3, 'triangle', 0.15, i * 0.12)),
+  lose: () => [392, 330, 262].forEach((f, i) => tone(f, f * 0.98, 0.35, 'triangle', 0.12, i * 0.18)),
+};
+
+// =====================================================================
+// THE BALLPARK (three.js r128)
+// =====================================================================
+const gl = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, powerPreference: 'high-performance' });
+gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap;
+gl.outputEncoding = THREE.sRGBEncoding; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.08;
+const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xbcd6ee, 220, 520);
+const cam = new THREE.PerspectiveCamera(40, 1, 0.1, 1200);
+const hud = $('hud'), hx = hud.getContext('2d');
+let W = 1, H = 1, DPR = 1;
+function resize() {
+  W = innerWidth; H = innerHeight; DPR = Math.min(devicePixelRatio, 2);
+  gl.setSize(W, H, false); hud.width = W * DPR; hud.height = H * DPR; cam.aspect = W / H; cam.updateProjectionMatrix();
+  $('rotate').hidden = !(touch && H > W && M);
+}
+addEventListener('resize', resize);
+const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const tex = (c, rep) => { const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); } return t; };
+const mat = (o) => new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, ...o });
+
+// sky dome
+{
+  const c = cv(64, 512), x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0, '#2f6fd6'); g.addColorStop(0.42, '#7fb2ec'); g.addColorStop(0.5, '#cfe2f5'); g.addColorStop(1, '#cfe2f5');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 512);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), new THREE.MeshBasicMaterial({ map: tex(c), side: THREE.BackSide, fog: false, depthWrite: false }));
+  scene.add(sky);
+  // a few soft clouds
+  const cc = cv(256, 128), y = cc.getContext('2d');
+  for (let i = 0; i < 14; i++) { const gx = y.createRadialGradient(40 + Math.random() * 176, 64 + (Math.random() - 0.5) * 30, 0, 40 + Math.random() * 176, 64, 50); gx.addColorStop(0, 'rgba(255,255,255,.7)'); gx.addColorStop(1, 'rgba(255,255,255,0)'); y.fillStyle = gx; y.fillRect(0, 0, 256, 128); }
+  const cm = new THREE.MeshBasicMaterial({ map: tex(cc), transparent: true, depthWrite: false, fog: false });
+  for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(260, 110), cm); const a = -1.2 + i * 0.3 + Math.random() * 0.2; m.position.set(Math.sin(a) * 600, 150 + Math.random() * 120, -Math.cos(a) * 600); m.lookAt(0, 0, 0); scene.add(m); }
+}
+scene.add(new THREE.HemisphereLight(0xe4f0ff, 0x5a7a3a, 0.8));
+const sun = new THREE.DirectionalLight(0xfff1dc, 1.35); sun.position.set(-50, 110, 30); sun.target.position.set(0, 0, -25);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 10, far: 300 }); sun.shadow.bias = -0.0004;
+scene.add(sun, sun.target);
+
+// field: one big painted texture (grass stripes, dirt, lines) + a sharp decal around home plate
+const FX0 = -150, FZ0 = -160, FWm = 300, FHm = 190, FCW = 2048, FCH = Math.round(2048 * FHm / FWm);
+{
+  const c = cv(FCW, FCH), x = c.getContext('2d'), k = FCW / FWm;
+  const P = (wx, wz) => [(wx - FX0) * k, (wz - FZ0) * k];
+  x.fillStyle = '#3f8a3a'; x.fillRect(0, 0, FCW, FCH);
+  // mowing pattern: diagonal stripes both ways
+  x.save(); x.translate(...P(0, 0));
+  for (const rot of [Math.PI / 4, -Math.PI / 4]) { x.save(); x.rotate(rot); x.fillStyle = 'rgba(255,255,255,.055)'; for (let i = -40; i < 40; i += 2) x.fillRect(i * 6 * k, -400 * k, 6 * k, 800 * k); x.restore(); }
+  x.restore();
+  // grain
+  for (let i = 0; i < 26000; i++) { x.fillStyle = Math.random() < 0.5 ? 'rgba(0,30,0,.07)' : 'rgba(200,255,160,.05)'; x.fillRect(Math.random() * FCW, Math.random() * FCH, 2, 2); }
+  const dirt = '#b9825a', dirt2 = '#a8714c';
+  // warning track
+  x.fillStyle = dirt2; x.beginPath();
+  for (let a = -47; a <= 47; a++) { const r = WB.fenceR(a) + 1, rr = a * Math.PI / 180; x.lineTo(...P(Math.sin(rr) * r, -Math.cos(rr) * r)); }
+  for (let a = 47; a >= -47; a--) { const r = WB.fenceR(a) - 4.5, rr = a * Math.PI / 180; x.lineTo(...P(Math.sin(rr) * r, -Math.cos(rr) * r)); }
+  x.fill();
+  // infield dirt: an arc around the mound, inside the foul lines (plus a little past them)
+  x.fillStyle = dirt; x.beginPath(); x.moveTo(...P(0, 3));
+  x.lineTo(...P(-24, -21.5)); x.arc(...P(0, -18.4), 29 * k, Math.PI + 0.62, -0.62 + 2 * Math.PI, false); x.lineTo(...P(24, -21.5)); x.closePath(); x.fill();
+  // infield grass (inset from the base paths)
+  x.fillStyle = '#448f3e'; x.beginPath(); const ins = 1.5;
+  x.moveTo(...P(0, -ins * 1.6)); x.lineTo(...P(19.4 - ins * 1.4, -19.4)); x.lineTo(...P(0, -38.8 + ins * 1.6)); x.lineTo(...P(-19.4 + ins * 1.4, -19.4)); x.closePath(); x.fill();
+  x.save(); x.clip(); x.translate(...P(0, 0)); x.rotate(Math.PI / 4); x.fillStyle = 'rgba(255,255,255,.06)'; for (let i = -20; i < 20; i += 2) x.fillRect(i * 3 * k, -60 * k, 3 * k, 120 * k); x.restore();
+  // cutouts round the bases and the mound
+  x.fillStyle = dirt; for (const [bx, bz] of WB.BASES.slice(1)) { x.beginPath(); x.arc(...P(bx, bz), 2.6 * k, 0, 7); x.fill(); }
+  x.beginPath(); x.arc(...P(0, -18.4), 2.9 * k, 0, 7); x.fill();
+  x.beginPath(); x.arc(...P(0, 0), 4.2 * k, 0, 7); x.fill();
+  // foul lines
+  x.strokeStyle = '#f4f4f0'; x.lineWidth = Math.max(2, 0.1 * k); x.beginPath();
+  for (const s of [-1, 1]) { x.moveTo(...P(0, 0)); x.lineTo(...P(s * 100 * Math.SQRT1_2, -100 * Math.SQRT1_2)); }
+  x.stroke();
+  const ft = tex(c); ft.anisotropy = 16;
+  const field = new THREE.Mesh(new THREE.PlaneGeometry(FWm, FHm), mat({ map: ft, roughness: 0.95 }));
+  field.rotation.x = -Math.PI / 2; field.position.set(FX0 + FWm / 2, 0, FZ0 + FHm / 2); field.receiveShadow = true; scene.add(field);
+  // outer ground (beyond the painted area)
+  const out = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), mat({ color: 0x2f5a2c })); out.rotation.x = -Math.PI / 2; out.position.y = -0.02; scene.add(out);
+}
+{ // home plate area, 12 x 12 m at high resolution
+  const S = 12, N = 1024, c = cv(N, N), x = c.getContext('2d'), k = N / S, P = (wx, wz) => [(wx + S / 2) * k, (wz + S / 2) * k];
+  x.fillStyle = '#b9825a'; x.beginPath(); x.arc(...P(0, 0), 4.2 * k, 0, 7); x.fill();
+  for (let i = 0; i < 4000; i++) { const a = Math.random() * 7, r = Math.random() * 4.1; x.fillStyle = Math.random() < 0.5 ? 'rgba(90,50,20,.18)' : 'rgba(255,220,180,.12)'; x.fillRect(...P(Math.cos(a) * r, Math.sin(a) * r), 2, 2); }
+  x.strokeStyle = 'rgba(250,250,245,.92)'; x.lineWidth = 0.075 * k;
+  for (const s of [-1, 1]) x.strokeRect(...P(s > 0 ? 0.47 : -0.47 - 1.22, -0.92), 1.22 * k, 1.83 * k); // batter's boxes
+  x.beginPath(); x.moveTo(...P(-0.55, 0.92)); x.lineTo(...P(-0.55, 3.2)); x.lineTo(...P(0.55, 3.2)); x.lineTo(...P(0.55, 0.92)); x.stroke(); // catcher's box
+  x.beginPath(); for (const s of [-1, 1]) { x.moveTo(...P(s * 0.47 - s * 1.22 * 0 + (s > 0 ? 1.22 : -1.22), -0.92)); x.lineTo(...P(s * 2.6, -2.6)); } x.stroke(); // first bit of the foul lines
+  x.fillStyle = '#fbfbf7'; x.beginPath(); // the plate
+  x.moveTo(...P(-0.216, -0.2)); x.lineTo(...P(0.216, -0.2)); x.lineTo(...P(0.216, 0.016)); x.lineTo(...P(0, 0.232)); x.lineTo(...P(-0.216, 0.016)); x.closePath(); x.fill();
+  x.strokeStyle = '#222'; x.lineWidth = 2; x.stroke();
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(S, S), mat({ map: tex(c), transparent: true, roughness: 1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  m.rotation.x = -Math.PI / 2; m.position.set(0, 0.01, 0); m.receiveShadow = true; scene.add(m);
+}
+// mound, rubber, bases
+const dirtMat = mat({ color: 0xb07a52, roughness: 1 });
+{ const mnd = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.9, 0.26, 48), dirtMat); mnd.position.set(0, 0.13, -18.4); mnd.receiveShadow = true; scene.add(mnd);
+  const rub = new THREE.Mesh(new THREE.BoxGeometry(0.61, 0.04, 0.15), mat({ color: 0xffffff })); rub.position.set(0, 0.27, -18.44); scene.add(rub);
+  for (const [bx, bz] of WB.BASES.slice(1)) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.08, 0.38), mat({ color: 0xffffff })); b.position.set(bx, 0.04, bz); b.rotation.y = Math.PI / 4; b.castShadow = true; scene.add(b); } }
+
+// outfield wall with (fictional) ad boards, plus the low wall round foul territory
+const wallGroup = new THREE.Group(); scene.add(wallGroup);
+{
+  const c = cv(4096, 128), x = c.getContext('2d');
+  const ads = [['#0d3b2e', '#fff', 'TRAP CARD BASEBALL'], ['#c3182a', '#fff', 'RANK-GAME.COM'], ['#0b1f4a', '#ffd23f', '⚾ PLAY FREE'], ['#f7b500', '#111', 'HOME RUN ZONE'],
+    ['#123', '#61dafb', 'REWIND · MOONSHOT · TIME STOP'], ['#5f3dc4', '#fff', '50 TRAP CARDS'], ['#0d3b2e', '#fff', 'FREE GAMES · RANK-GAME.COM'], ['#1c5bd6', '#fff', 'DAILY CHALLENGE']];
+  const pw = 4096 / ads.length;
+  ads.forEach(([bg, fg, t], i) => { x.fillStyle = bg; x.fillRect(i * pw, 0, pw, 128); x.fillStyle = fg; x.font = '900 italic 52px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, i * pw + pw / 2, 68, pw - 30); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(i * pw, 0, 4, 128); });
+  x.fillStyle = '#ffd23f'; x.fillRect(0, 0, 4096, 7);
+  const wt = tex(c); wt.wrapS = THREE.RepeatWrapping;
+  const pos = [], uv = [], idx = []; let u = 0, prev = null;
+  for (let a = -46; a <= 46; a += 1) {
+    const r = WB.fenceR(a), rr = a * Math.PI / 180, px = Math.sin(rr) * r, pz = -Math.cos(rr) * r;
+    if (prev) u += Math.hypot(px - prev[0], pz - prev[1]) / 70; prev = [px, pz];
+    pos.push(px, 0, pz, px, WB.WALL, pz); uv.push(u, 0, u, 1);
+  }
+  for (let i = 0; i < pos.length / 6 - 1; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  const wall = new THREE.Mesh(geo, mat({ map: wt, side: THREE.DoubleSide, roughness: 0.7 })); wall.receiveShadow = true; wallGroup.add(wall);
+  // distance markers
+  for (const [a, txt] of [[-44, '325'], [-22, '375'], [0, '400'], [22, '375'], [44, '325']]) {
+    const c2 = cv(128, 64), y = c2.getContext('2d'); y.fillStyle = '#fff'; y.font = '900 46px system-ui'; y.textAlign = 'center'; y.fillText(txt, 64, 48);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(3, 1.5), new THREE.MeshBasicMaterial({ map: tex(c2), transparent: true }));
+    const r = WB.fenceR(a) - 0.05, rr = a * Math.PI / 180; m.position.set(Math.sin(rr) * r, 4.2, -Math.cos(rr) * r); m.lookAt(0, 4.2, 0); wallGroup.add(m);
+  }
+  // foul poles
+  for (const s of [-1, 1]) { const r = WB.fenceR(45), p = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 24, 8), mat({ color: 0xffd23f, emissive: 0x332200 })); p.position.set(s * r * Math.SQRT1_2, 12, -r * Math.SQRT1_2); wallGroup.add(p); }
+}
+// stands all the way round, with a painted crowd
+function standR(a) { const A = Math.abs(a); if (A <= 46) return WB.fenceR(a) + 1.5; return Math.max(19, Math.min(WB.fenceR(46) + 1.5, 15 / Math.sin((A - 44) * Math.PI / 180))); }
+{
+  const c = cv(1024, 512), x = c.getContext('2d');
+  x.fillStyle = '#26303f'; x.fillRect(0, 0, 1024, 512);
+  const cols = ['#e03131', '#1c5bd6', '#ffd23f', '#ffffff', '#2b8a3e', '#f08c00', '#7048e8', '#d6336c', '#adb5bd', '#111', '#ffa8a8', '#74c0fc'];
+  for (let row = 0; row < 32; row++) for (let i = 0; i < 64; i++) {
+    if (Math.random() < 0.1) continue; const px = i * 16 + 8 + (Math.random() - 0.5) * 4, py = row * 16 + 9;
+    x.fillStyle = cols[Math.random() * cols.length | 0]; x.fillRect(px - 5, py - 2, 10, 8);
+    x.fillStyle = ['#f1c27d', '#c68642', '#8d5524', '#ffdbac', '#e0ac69'][Math.random() * 5 | 0]; x.beginPath(); x.arc(px, py - 5, 3.3, 0, 7); x.fill();
+  }
+  const ct = tex(c, [1, 1]); ct.wrapS = ct.wrapT = THREE.RepeatWrapping;
+  const pos = [], uv = [], idx = [], DEPTH = 46, ROWS = 2; let u = 0, prev = null, n = 0;
+  for (let a = -180; a <= 180; a += 2) {
+    const r0 = standR(a), rr = a * Math.PI / 180, sx = Math.sin(rr), sz = -Math.cos(rr), h0 = Math.abs(a) <= 46 ? WB.WALL + 0.4 : 1.4;
+    if (prev) u += Math.hypot(sx * r0 - prev[0], sz * r0 - prev[1]) / 22; prev = [sx * r0, sz * r0];
+    for (let j = 0; j <= ROWS; j++) { const d = r0 + 1 + (DEPTH * j) / ROWS; pos.push(sx * d, h0 + (j / ROWS) * DEPTH * 0.58, sz * d); uv.push(u, (j / ROWS) * 3.2); }
+    n++;
+  }
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < ROWS; j++) { const a = i * (ROWS + 1) + j, b = a + ROWS + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  scene.add(new THREE.Mesh(geo, mat({ map: ct, side: THREE.DoubleSide, roughness: 1 })));
+  // low wall round foul territory + backstop net
+  const lp = [], li = []; let m = 0;
+  for (let a = 46; a <= 314; a += 2) { const A = a > 180 ? a - 360 : a, r0 = standR(A), rr = A * Math.PI / 180; lp.push(Math.sin(rr) * r0, 0, -Math.cos(rr) * r0, Math.sin(rr) * r0, 1.4, -Math.cos(rr) * r0); m++; }
+  for (let i = 0; i < m - 1; i++) { const a = i * 2; li.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); lg.setIndex(li); lg.computeVertexNormals();
+  scene.add(new THREE.Mesh(lg, mat({ color: 0x173b2a, side: THREE.DoubleSide })));
+  const net = new THREE.Mesh(new THREE.PlaneGeometry(26, 10), new THREE.MeshBasicMaterial({ color: 0x222222, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false }));
+  net.position.set(0, 6.4, standR(180) + 0.5); scene.add(net);
+  // roof rim and light towers
+  for (const a of [-118, -62, -24, 24, 62, 118]) {
+    const rr = a * Math.PI / 180, r = standR(a) + DEPTH + 4, x0 = Math.sin(rr) * r, z0 = -Math.cos(rr) * r;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.9, 52, 8), mat({ color: 0x9aa3ad, metalness: 0.4 })); pole.position.set(x0, 26, z0); scene.add(pole);
+    const lc = cv(64, 32), lx = lc.getContext('2d'); lx.fillStyle = '#333'; lx.fillRect(0, 0, 64, 32); for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) { lx.fillStyle = '#fffbe6'; lx.fillRect(i * 8 + 1, j * 8 + 1, 6, 6); }
+    const lights = new THREE.Mesh(new THREE.BoxGeometry(14, 7, 1), [0, 0, 0, 0, new THREE.MeshBasicMaterial({ map: tex(lc) }), mat({ color: 0x333333 })].map((mm) => mm || mat({ color: 0x444444 })));
+    lights.position.set(x0, 54, z0); lights.lookAt(0, 20, -20); scene.add(lights);
+  }
+}
+// scoreboard in center field (redrawn as the score changes)
+const sbC = cv(1024, 384), sbX = sbC.getContext('2d'), sbT = tex(sbC);
+{
+  const r = WB.fenceR(0) + 34, sb = new THREE.Mesh(new THREE.BoxGeometry(46, 17, 2), [mat({ color: 0x222 }), mat({ color: 0x222 }), mat({ color: 0x222 }), mat({ color: 0x222 }), new THREE.MeshBasicMaterial({ map: sbT, toneMapped: false }), mat({ color: 0x222 })]);
+  sb.position.set(0, 44, -r); scene.add(sb);
+  const legs = new THREE.Mesh(new THREE.BoxGeometry(30, 30, 2), mat({ color: 0x1d2633 })); legs.position.set(0, 22, -r - 1.5); scene.add(legs);
+}
+function drawBoard(g) {
+  const x = sbX; x.fillStyle = '#0a0f14'; x.fillRect(0, 0, 1024, 384);
+  x.fillStyle = '#ffd23f'; x.font = '900 italic 40px system-ui'; x.textAlign = 'left'; x.fillText('TRAP CARD BASEBALL', 30, 52);
+  if (g) {
+    const n = Math.max(g.innings, g.inn), cw = Math.min(60, 560 / n);
+    x.font = '800 30px system-ui'; x.fillStyle = '#9fb3c8';
+    for (let i = 0; i < n; i++) x.fillText(String(i + 1), 250 + i * cw, 120);
+    x.fillText('R', 850, 120); x.fillText('H', 930, 120);
+    for (let s = 0; s < 2; s++) {
+      const y = 190 + s * 80, tm = WB.TEAMS[g.teams[s]];
+      x.fillStyle = tm.c1; x.fillRect(30, y - 44, 12, 56); x.fillStyle = '#fff'; x.font = '900 44px system-ui'; x.fillText(tm.ab, 56, y);
+      x.font = '800 40px system-ui';
+      for (let i = 0; i < n; i++) { const v = g.line[s][i]; x.fillStyle = '#ffe9a8'; if (v !== undefined) x.fillText(String(v), 250 + i * cw, y); }
+      x.fillStyle = '#ffd23f'; x.fillText(String(g.score[s]), 850, y); x.fillStyle = '#fff'; x.fillText(String(g.hits[s]), 930, y);
+    }
+  } else { x.fillStyle = '#fff'; x.font = '800 44px system-ui'; x.fillText('WELCOME TO THE BALLPARK', 30, 210); }
+  sbT.needsUpdate = true;
+}
+drawBoard(null);
+
+// ---------- people: original chibi style (big head, drawn eyes, toon shading, ink outline) ----------
+const SKIN = ['#f7d6b8', '#efc29c', '#d9a27a', '#a8714a', '#7a4b2c'];
+const HAIR = ['#3a2416', '#6b3f22', '#1d1d24', '#a8662e', '#e0b860'];
+const EYE = ['#2f74e0', '#6a4220', '#2a9466', '#463c78'];
+const TOON = (() => { const t = new THREE.DataTexture(new Uint8Array([95, 95, 95, 175, 175, 175, 255, 255, 255]), 3, 1, THREE.RGBFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
+const geoC = (rt, rb, h, s = 14) => new THREE.CylinderGeometry(rt, rb, h, s);
+const HIP = 0.665, KH = HIP / 0.95; // rig hip height; pose heights below were written for 0.95
+const G_ = { thigh: geoC(0.1, 0.088, 0.3), shin: geoC(0.088, 0.08, 0.28), arm: geoC(0.07, 0.062, 0.2), fore: geoC(0.062, 0.056, 0.18),
+  torso: new THREE.LatheGeometry([[0.001, -0.03], [0.15, -0.02], [0.19, 0.08], [0.205, 0.19], [0.19, 0.31], [0.13, 0.4], [0.001, 0.42]].map(([x, y]) => new THREE.Vector2(x, y)), 22),
+  head: new THREE.SphereGeometry(0.25, 30, 22), helm: new THREE.SphereGeometry(0.272, 30, 12, 0, Math.PI * 2, 0, Math.PI / 2), cap: new THREE.SphereGeometry(0.262, 30, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+  brim: geoC(0.17, 0.17, 0.025, 24), shoe: new THREE.SphereGeometry(0.1, 14, 10), hand: new THREE.SphereGeometry(0.066, 12, 8), glove: new THREE.SphereGeometry(0.125, 14, 10),
+  bat: geoC(0.04, 0.02, 0.86, 12), belt: geoC(0.178, 0.178, 0.045, 22), ear: new THREE.SphereGeometry(0.055, 10, 8), flap: new THREE.SphereGeometry(0.1, 14, 10) };
+const matCache = {}; const M_ = (c, o = {}) => (matCache[c + JSON.stringify(o)] ||= new THREE.MeshToonMaterial({ color: new THREE.Color(c).convertSRGBToLinear(), gradientMap: TOON, ...o }));
+const INK = new THREE.MeshBasicMaterial({ color: 0x1c1626, side: THREE.BackSide });
+const ink = (m, k = 1.04) => { const o = new THREE.Mesh(m.geometry, INK); o.scale.setScalar(k); m.add(o); return m; };
+function jerseyTex(c1, c2, no) {
+  const c = cv(256, 128), x = c.getContext('2d'); x.fillStyle = c1; x.fillRect(0, 0, 256, 128);
+  x.fillStyle = c2; x.fillRect(0, 0, 256, 10); x.fillRect(0, 120, 256, 8); x.fillRect(0, 0, 5, 128); x.fillRect(251, 0, 5, 128); // collar, hem, front placket piping
+  x.font = '900 60px system-ui'; x.textAlign = 'center'; x.lineWidth = 7; x.strokeStyle = c2 === '#ffffff' ? '#0007' : '#fff9'; x.fillStyle = c2;
+  x.strokeText(String(no), 128, 88); x.fillText(String(no), 128, 88); // the back (u = .5 faces -z)
+  return tex(c);
+}
+// the face is painted on the head sphere: u = .25 faces +z (front), canvas y = polar angle
+const faceCache = {};
+function faceTex(skin, hair, eye) {
+  const k = skin + hair + eye; if (faceCache[k]) return faceCache[k];
+  const W = 1024, H = 512, c = cv(W, H), x = c.getContext('2d');
+  x.fillStyle = hair; x.fillRect(0, 0, W, H);
+  x.fillStyle = skin; x.beginPath(); x.ellipse(256, 330, 178, 196, 0, 0, 7); x.fill(); x.fillRect(0, 455, W, 57);
+  x.fillStyle = hair; x.beginPath(); x.moveTo(70, 150); // spiky bangs
+  for (let i = 0; i <= 8; i++) x.lineTo(96 + i * 40, i % 2 ? 196 : 232 - Math.abs(i - 4) * 4), x.lineTo(116 + i * 40, 190);
+  x.lineTo(450, 150); x.fill();
+  for (const s of [-1, 1]) {
+    const ex = 256 + s * 64, ey = 280;
+    x.fillStyle = '#fff'; x.beginPath(); x.ellipse(ex, ey, 32, 44, 0, 0, 7); x.fill();
+    x.fillStyle = eye; x.beginPath(); x.ellipse(ex - s * 3, ey + 6, 24, 35, 0, 0, 7); x.fill();
+    x.fillStyle = '#0d0b14'; x.beginPath(); x.ellipse(ex - s * 3, ey + 9, 12, 18, 0, 0, 7); x.fill();
+    x.fillStyle = '#fff'; x.beginPath(); x.ellipse(ex - s * 3 - 9, ey - 9, 9, 12, 0, 0, 7); x.fill(); x.beginPath(); x.ellipse(ex - s * 3 + 7, ey + 17, 4, 4, 0, 0, 7); x.fill();
+    x.strokeStyle = '#1c1626'; x.lineCap = 'round'; x.lineWidth = 8; x.beginPath(); x.ellipse(ex, ey, 32, 44, 0, Math.PI * 1.03, Math.PI * 1.97); x.stroke();
+    x.lineWidth = 11; x.strokeStyle = hair; x.beginPath(); x.moveTo(ex - s * 26, ey - 54); x.lineTo(ex + s * 30, ey - 66); x.stroke(); // determined brows
+    x.fillStyle = 'rgba(255,110,120,.35)'; x.beginPath(); x.ellipse(ex + s * 18, ey + 60, 22, 11, 0, 0, 7); x.fill();
+  }
+  x.strokeStyle = '#7a3a2a'; x.lineWidth = 6; x.beginPath(); x.arc(256, 342, 14, 0.2 * Math.PI, 0.8 * Math.PI); x.stroke();
+  return (faceCache[k] = tex(c));
+}
+function person(o) {
+  // o: { c1, c2, no, pants, skin, helmet, glove, ump }
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.scale.setScalar(1.15);
+  const cast = (m) => { m.castShadow = true; return m; };
+  const n = o.no || 0, skinC = o.skin ?? SKIN[n % SKIN.length];
+  const jersey = o.ump ? M_(0x1b1f2a) : new THREE.MeshToonMaterial({ map: jerseyTex(o.c1, o.c2, n), gradientMap: TOON });
+  const pants = M_(o.ump ? 0x4a4f5a : o.pants || 0xf2f2f4), skin = M_(skinC), teamM = M_(new THREE.Color(o.c1).getHex()), shoe = M_(o.ump ? 0x15171c : 0x22252e);
+  const hips = new THREE.Group(); hips.position.y = HIP; body.add(hips);
+  const legs = [];
+  for (const s of [-1, 1]) {
+    const hip = new THREE.Group(); hip.position.set(s * 0.09, 0, 0); hips.add(hip);
+    const th = cast(new THREE.Mesh(G_.thigh, pants)); th.position.y = -0.15; hip.add(th);
+    const knee = new THREE.Group(); knee.position.y = -0.3; hip.add(knee);
+    const sh = cast(new THREE.Mesh(G_.shin, o.ump ? pants : teamM)); sh.position.y = -0.14; knee.add(sh);
+    const sk = cast(new THREE.Mesh(G_.shoe, shoe)); sk.position.set(0, -0.31, 0.045); sk.scale.set(0.95, 0.55, 1.4); knee.add(sk);
+    legs.push({ hip, knee });
+  }
+  const spine = new THREE.Group(); hips.add(spine);
+  const tor = cast(ink(new THREE.Mesh(G_.torso, jersey), 1.03)); spine.add(tor); // keep first: setBatterNo swaps its map
+  const belt = new THREE.Mesh(G_.belt, M_(0x1a1a22)); belt.position.y = 0.0; spine.add(belt);
+  const head = cast(ink(new THREE.Mesh(G_.head, new THREE.MeshToonMaterial({ map: faceTex(skinC, HAIR[(n * 7) % HAIR.length], EYE[(n * 3) % EYE.length]), gradientMap: TOON })), 1.035));
+  head.position.y = 0.64; spine.add(head);
+  for (const s of [-1, 1]) { const e = new THREE.Mesh(G_.ear, skin); e.position.set(s * 0.245, -0.03, 0.01); e.scale.set(0.6, 1, 0.8); head.add(e); }
+  // helmet (batters, runners, catcher) or ball cap, tipped back so the eyes show
+  const capM = o.ump ? M_(0x111111) : o.helmet ? new THREE.MeshPhongMaterial({ color: new THREE.Color(o.c1).convertSRGBToLinear(), shininess: 90, specular: 0x555555 }) : teamM;
+  const hg = new THREE.Group(); hg.rotation.x = -0.42; head.add(hg);
+  const shell = cast(ink(new THREE.Mesh(o.helmet ? G_.helm : G_.cap, capM), 1.03)); hg.add(shell);
+  const R = o.helmet ? 0.272 : 0.262, brim = new THREE.Mesh(G_.brim, capM); brim.position.set(0, 0.0, R + (o.helmet ? 0.04 : 0.08)); brim.scale.set(1, 1, o.helmet ? 0.55 : 0.85); brim.rotation.x = 0.12; hg.add(brim);
+  if (o.helmet) { const f = cast(new THREE.Mesh(G_.flap, capM)); f.position.set(-0.2, -0.06, 0.03); f.scale.set(0.55, 1, 1); hg.add(f); }
+  const btn = new THREE.Mesh(G_.ear, M_(new THREE.Color(o.c2).getHex())); btn.scale.setScalar(0.4); btn.position.y = R; hg.add(btn);
+  const arms = [];
+  for (const s of [-1, 1]) {
+    const sh = new THREE.Group(); sh.position.set(s * 0.215, 0.33, 0); spine.add(sh);
+    const up = cast(new THREE.Mesh(G_.arm, o.ump ? jersey : teamM)); up.position.y = -0.1; sh.add(up);
+    const el = new THREE.Group(); el.position.y = -0.2; sh.add(el);
+    const fo = cast(new THREE.Mesh(G_.fore, skin)); fo.position.y = -0.09; el.add(fo);
+    const gl = s === 1 && o.glove, hd = cast(new THREE.Mesh(gl ? G_.glove : G_.hand, gl ? M_(0x8a5326) : o.helmet && !o.glove ? M_(0xf4f4f6) : skin));
+    hd.position.y = -0.2; if (gl) hd.scale.set(0.8, 1, 0.55); el.add(hd);
+    arms.push({ sh, el, hd });
+  }
+  root.userData = { body, hips, spine, legs, arms, head };
+  return root;
+}
+// poses: all angles in radians. Legs/arms swing on x (forward = negative)
+function pose(p, k) {
+  const u = p.userData, L = u.legs, A = u.arms;
+  const set = (o, x = 0, y = 0, z = 0) => o.rotation.set(x, y, z);
+  u.hips.position.y = HIP; set(u.spine); set(u.hips); u.body.position.set(0, 0, 0); set(u.body);
+  for (const l of L) { set(l.hip); set(l.knee); } for (const a of A) { set(a.sh); set(a.el); }
+  return { u, L, A, set };
+}
+function poseIdle(p, t) { const { u, A } = pose(p); u.spine.rotation.x = Math.sin(t * 1.7) * 0.02; A[0].sh.rotation.z = -0.12; A[1].sh.rotation.z = 0.12; A[0].el.rotation.x = -0.25; A[1].el.rotation.x = -0.25; }
+function poseReady(p, t) { // fielder crouch
+  const { u, L, A } = pose(p); u.hips.position.y = KH * (0.82); u.spine.rotation.x = 0.45 + Math.sin(t * 2) * 0.02;
+  for (const [i, l] of L.entries()) { l.hip.rotation.x = -0.55; l.knee.rotation.x = 0.75; l.hip.rotation.z = (i ? 1 : -1) * 0.18; }
+  for (const a of A) { a.sh.rotation.x = -0.9; a.el.rotation.x = -0.6; }
+}
+function poseRun(p, ph) {
+  const { u, L, A } = pose(p), s = Math.sin(ph); u.spine.rotation.x = 0.28; u.hips.position.y = KH * (0.92 + Math.abs(Math.cos(ph)) * 0.06);
+  L[0].hip.rotation.x = s * 0.9; L[1].hip.rotation.x = -s * 0.9; L[0].knee.rotation.x = 0.4 + Math.max(0, -s) * 1.1; L[1].knee.rotation.x = 0.4 + Math.max(0, s) * 1.1;
+  A[0].sh.rotation.x = -s * 1.0; A[1].sh.rotation.x = s * 1.0; A[0].el.rotation.x = -1.3; A[1].el.rotation.x = -1.3;
+}
+function poseCatcher(p) {
+  const { u, L, A } = pose(p); u.hips.position.y = KH * (0.42); u.spine.rotation.x = 0.35;
+  for (const [i, l] of L.entries()) { l.hip.rotation.x = -1.4; l.knee.rotation.x = 2.2; l.hip.rotation.z = (i ? 1 : -1) * 0.45; }
+  A[1].sh.rotation.x = -1.2; A[1].el.rotation.x = -0.3; A[0].sh.rotation.x = -0.3; A[0].el.rotation.x = -1.2;
+}
+function poseUmp(p) { const { u, L, A } = pose(p); u.hips.position.y = KH * (0.75); u.spine.rotation.x = 0.55; for (const [i, l] of L.entries()) { l.hip.rotation.x = -0.6; l.knee.rotation.x = 1.0; l.hip.rotation.z = (i ? 1 : -1) * 0.3; } for (const a of A) { a.sh.rotation.x = -0.4; a.el.rotation.x = -1.4; } }
+// the pitcher's delivery: k 0..1 (release near .78)
+function posePitch(p, k) {
+  const { u, L, A } = pose(p);
+  if (k <= 0) { u.spine.rotation.x = 0.05; A[0].sh.rotation.x = -0.5; A[0].el.rotation.x = -1.4; A[1].sh.rotation.x = -0.5; A[1].el.rotation.x = -1.4; A[0].sh.rotation.z = -0.25; A[1].sh.rotation.z = 0.25; return; }
+  const e = (a, b) => clamp((k - a) / (b - a), 0, 1), lift = e(0, 0.35) - e(0.4, 0.62), stride = e(0.45, 0.72), arm = e(0.4, 0.85), fol = e(0.8, 1);
+  u.body.rotation.y = -0.9 * lift * (1 - stride) + 0.25 * stride; // turn sideways for the leg kick, open up to throw
+  L[1].hip.rotation.x = -1.5 * lift - 0.6 * stride; L[1].knee.rotation.x = 1.6 * lift + 0.2 * stride; // glove-side leg kicks and strides
+  L[0].hip.rotation.x = 0.4 * stride; L[0].knee.rotation.x = 0.3 * lift + 0.5 * stride;
+  u.spine.rotation.x = -0.15 * lift + 0.75 * stride * (1 - fol * 0.3) + 0.25 * fol;
+  u.hips.position.y = KH * (0.95 - 0.12 * stride);
+  A[0].sh.rotation.x = arm * 4.4 * (arm < 0.6 ? 0.55 : 1) + fol * 0.6; A[0].el.rotation.x = -0.9 * Math.sin(arm * Math.PI); A[0].sh.rotation.z = -0.3;
+  A[1].sh.rotation.x = -1.3 + 0.9 * stride; A[1].el.rotation.x = -1.2 * (1 - fol); A[1].sh.rotation.z = 0.2;
+}
+// the batter: stance, then the swing (k 0..1). Arms use 2-bone IK so both hands stay on the handle.
+const v3a = new THREE.Vector3(), v3b = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0), XA = new THREE.Vector3(1, 0, 0), qx = new THREE.Quaternion();
+function reach(a, T) { // spine-local target; upper arm and elbow-to-hand are both 0.2
+  const d = Math.min(0.398, Math.max(0.05, T.distanceTo(a.sh.position)));
+  a.sh.quaternion.setFromUnitVectors(DOWN, v3b.copy(T).sub(a.sh.position).normalize());
+  a.sh.quaternion.multiply(qx.setFromAxisAngle(XA, Math.acos(clamp(d / 0.4, -1, 1))));
+  a.el.rotation.set(-(Math.PI - Math.acos(clamp((0.08 - d * d) / 0.08, -1, 1))), 0, 0);
+}
+const GRIP = [[-0.2, 0.46, 0.04], [0.0, 0.2, 0.34], [0.2, 0.38, 0.18]]; // stance, contact, finish (spine-local, -x = catcher side)
+function poseBat(p, k, t, bat) {
+  const { u, L, A } = pose(p);
+  u.hips.position.y = KH * (0.88); u.spine.rotation.x = 0.32;
+  for (const [i, l] of L.entries()) { l.hip.rotation.z = (i ? 1 : -1) * 0.28; l.hip.rotation.x = -0.25; l.knee.rotation.x = 0.4; }
+  const sw = clamp(k, 0, 1), turn = sw < 0.12 ? -0.35 * (sw / 0.12) : -0.35 + 2.1 * Math.min(1, (sw - 0.12) / 0.5);
+  u.spine.rotation.y = turn + (k <= 0 ? Math.sin(t * 2.2) * 0.04 : 0);
+  const bk = sw < 0.12 ? 0 : Math.min(1, (sw - 0.12) / 0.45);
+  bat.rotation.set(-0.55 + bk * 1.95, 0.4 - bk * 0.2, 0.9 - bk * 0.6 + sw * 0.3);
+  const [g0, g1] = bk < 0.5 ? [GRIP[0], GRIP[1]] : [GRIP[1], GRIP[2]], f = bk < 0.5 ? bk * 2 : bk * 2 - 1;
+  v3a.set(lerp(g0[0], g1[0], f), lerp(g0[1], g1[1], f), lerp(g0[2], g1[2], f));
+  const dir = new THREE.Vector3(0, 1, 0).applyEuler(bat.rotation);
+  bat.position.copy(v3a).addScaledVector(dir, -0.05);
+  reach(A[1], v3a); reach(A[0], v3a.clone().addScaledVector(dir, 0.11)); // bottom hand, top hand
+}
+
+// everyone on the field
+const crew = { fielders: {}, batter: null, bat: null, runners: [], catcher: null, ump: null, pitcher: null };
+let crewTeams = [-1, -1];
+function buildCrew(battingTeam, fieldingTeam) {
+  if (crewTeams[0] === battingTeam && crewTeams[1] === fieldingTeam) return;
+  crewTeams = [battingTeam, fieldingTeam];
+  for (const o of [...Object.values(crew.fielders), crew.batter, ...crew.runners, crew.ump]) if (o) scene.remove(o);
+  const ft = WB.TEAMS[fieldingTeam], bt = WB.TEAMS[battingTeam], fr = WB.ROSTERS[fieldingTeam], br = WB.ROSTERS[battingTeam];
+  crew.fielders = {};
+  let i = 0;
+  for (const k of Object.keys(WB.POS)) {
+    const p = person({ c1: ft.c1, c2: ft.c2, no: k === 'P' ? fr.pit.no : fr.bat[i++ % 9].no, glove: true, helmet: k === 'C' });
+    p.userData.key = k; crew.fielders[k] = p; scene.add(p);
+  }
+  crew.pitcher = crew.fielders.P; crew.catcher = crew.fielders.C;
+  crew.batter = person({ c1: bt.c1, c2: bt.c2, no: br.bat[0].no, helmet: true }); scene.add(crew.batter);
+  crew.bat = new THREE.Group(); const bm = ink(new THREE.Mesh(G_.bat, M_(0xd8a868)), 1.08); bm.position.y = 0.43; bm.castShadow = true; crew.bat.add(bm);
+  crew.batter.userData.spine.add(crew.bat);
+  crew.runners = [0, 1, 2, 3].map(() => { const r = person({ c1: bt.c1, c2: bt.c2, no: br.bat[(Math.random() * 9) | 0].no, helmet: true }); r.visible = false; scene.add(r); return r; });
+  crew.ump = person({ ump: true, c1: '#222', c2: '#222', no: 0, skin: SKIN[0] }); scene.add(crew.ump);
+}
+function setBatterNo(no) { const bt = WB.TEAMS[crewTeams[0]], m = crew.batter.userData.spine.children[0]; if (m.material.map) { m.material.map.dispose(); m.material.map = jerseyTex(bt.c1, bt.c2, no); m.material.needsUpdate = true; } }
+
+const ballMesh = new THREE.Mesh(new THREE.SphereGeometry(WB.BALL * 1.5, 14, 10), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, emissive: 0x444444 }));
+ballMesh.castShadow = true; scene.add(ballMesh); ballMesh.visible = false;
+const ballShadow = new THREE.Mesh(new THREE.CircleGeometry(0.1, 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }));
+ballShadow.rotation.x = -Math.PI / 2; ballShadow.visible = false; scene.add(ballShadow);
+// fireworks for home runs
+const sparks = [];
+const sparkGeo = new THREE.SphereGeometry(0.6, 6, 4);
+function fireworks() {
+  for (let b = 0; b < 5; b++) {
+    const cx = (Math.random() - 0.5) * 120, cy = 50 + Math.random() * 30, cz = -120 - Math.random() * 40, col = new THREE.Color().setHSL(Math.random(), 1, 0.6), delay = b * 0.35;
+    for (let i = 0; i < 40; i++) {
+      const m = new THREE.Mesh(sparkGeo, new THREE.MeshBasicMaterial({ color: col, transparent: true, fog: false })); m.visible = false; scene.add(m);
+      const th = Math.random() * 6.28, ph = Math.acos(2 * Math.random() - 1), s = 18 + Math.random() * 8;
+      sparks.push({ m, p: [cx, cy, cz], v: [Math.sin(ph) * Math.cos(th) * s, Math.cos(ph) * s, Math.sin(ph) * Math.sin(th) * s], t: -delay });
+    }
+  }
+}
+function updateSparks(dt) {
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const s = sparks[i]; s.t += dt; if (s.t < 0) continue; s.m.visible = true;
+    s.v[1] -= 9 * dt; for (let k = 0; k < 3; k++) s.p[k] += s.v[k] * dt; s.m.position.set(...s.p); s.m.material.opacity = Math.max(0, 1 - s.t / 1.8);
+    if (s.t > 1.8) { scene.remove(s.m); s.m.material.dispose(); sparks.splice(i, 1); }
+  }
+}
+
+// ---------- cameras ----------
+const CAMS = {
+  bat: { pos: [0.55, 3.2, 9.5], look: [0.1, -0.77, -14], fov: 17 },
+  pit: { pos: [4.6, 3.6, -56], look: [0.15, 0.95, 0], fov: 3.6 },
+  menu: { pos: [0, 30, 48], look: [0, 0, -40], fov: 46 },
+};
+const camS = { pos: new THREE.Vector3(0, 30, 48), look: new THREE.Vector3(0, 0, -40), fov: 46, mode: 'menu', follow: null };
+function camTo(name, snap) { camS.mode = name; camS.follow = null; if (snap) { const c = CAMS[name]; camS.pos.set(...c.pos); camS.look.set(...c.look); camS.fov = c.fov; } }
+const v3 = new THREE.Vector3();
+function toScreen(x, y, z) { v3.set(x, y, z).project(cam); return [(v3.x * 0.5 + 0.5) * W, (-v3.y * 0.5 + 0.5) * H, v3.z]; }
+const ray = new THREE.Raycaster(), plateZ = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+function screenToZone(sx, sy) { ray.setFromCamera({ x: (sx / W) * 2 - 1, y: -(sy / H) * 2 + 1 }, cam); const p = new THREE.Vector3(); if (!ray.ray.intersectPlane(plateZ, p)) return null; return [p.x / WB.ZW, (p.y - WB.ZC) / WB.ZH]; }
+function zonePx() { const a = toScreen(0, WB.ZC, 0), b = toScreen(WB.ZW, WB.ZC + WB.ZH, 0); return [Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])]; } // screen px per zone unit (x, y)
+
+// =====================================================================
+// THE MATCH
+// =====================================================================
+// M.g: engine state (host: authoritative; guest: mirrored). M.v: what the screen shows (lags M.g while a play animates).
+let M = null;
+const WIND = 1.05, LAG = 0.12, TSTOP = 1.2;
+const ctl = { pci: { x: 0, y: 0 }, aim: { x: 0.4, y: -0.3 }, type: 'FB', meter: null, keys: {} };
+
+function sideRole(g, s) { return WB.batSide(g) === s ? 'bat' : 'pit'; }
+function isHuman(s) { return M && (M.mode === 'online' ? s === M.me : s === M.me); }
+function iAmBatting() { return M && M.me >= 0 && WB.batSide(M.v) === M.me; }
+function iAmPitching() { return M && M.me >= 0 && WB.fldSide(M.v) === M.me; }
+
+function startMatch(o) {
+  // o: { mode: 'cpu'|'daily'|'online'|'demo', host, me, away, home, diff, hands, names, seed }
+  audio();
+  const g = o.g || WB.newGame({ away: o.away, home: o.home, diff: o.diff || 'pro', hands: o.hands, names: o.names, innings: 3 });
+  M = { mode: o.mode, host: o.host !== false, me: o.me ?? 0, g, v: JSON.parse(JSON.stringify(g)), phase: 'idle', p: null, pa: null, sw: null, play: null, timers: [], wait: null, pending: [], names: o.names || ['', ''], daily: o.daily };
+  for (const s of ['titleScr', 'lobbyScr']) $(s).hidden = true;
+  $('ui').hidden = false; $('endOv').hidden = true; $('home').hidden = true; $('lang').hidden = true;
+  resize(); refreshScene(true); refreshHUD(); renderHand();
+  later(0.6, () => { banner(T(`${M.v.innings}이닝 경기 시작!`, `PLAY BALL!`), T(`${teamName(g.teams[0])} vs ${teamName(g.teams[1])}`, `${teamName(g.teams[0])} at ${teamName(g.teams[1])}`), '#fff', 1600); cheer(0.6, 2); });
+  if (M.host) later(2.2, hostReady);
+}
+function later(s, fn) { const m = M; const id = setTimeout(() => { if (M === m) fn(); }, s * 1000); M.timers.push(id); return id; }
+function endMatchTimers() { if (M) for (const t of M.timers) clearTimeout(t); }
+
+// ---------- host side ----------
+function hostReady() {
+  const g = M.g; if (g.over) return finish();
+  M.phase = 'ready'; M.p = null; M.sw = null; M.pq = 0; M.cw = cardWin();
+  M.v = JSON.parse(JSON.stringify(g)); refreshScene(); refreshHUD(); renderHand();
+  send({ k: 'st', g, ph: 'ready', cw: M.cw });
+  enterReady(M.cw);
+  const pit = WB.fldSide(g), bat = WB.batSide(g);
+  // the CPU (vs CPU and demo) thinks, maybe plays a card, then pitches
+  if (!isHumanSide(pit)) later(0.9 + Math.random() * 0.9, () => { if (M.phase !== 'ready') return; cpuCardTry(pit); cpuCardTry(bat); later(0.6, () => M.phase === 'ready' && hostPitch(WB.cpuPitch(M.g))); });
+  else if (!isHumanSide(bat)) later(0.5 + Math.random(), () => M.phase === 'ready' && cpuCardTry(bat));
+}
+// seconds a human batter gets to play a card before the pitch can come (0 if there's nothing to wait for)
+function cardWin() {
+  const g = M.g, bat = WB.batSide(g);
+  if (!isHumanSide(bat) || g.used[bat] || (M.mode !== 'online' && WB.fldSide(g) === M.me)) return 0;
+  return g.hands[bat].some((id) => !WB.canPlay(g, bat, id)) ? (M.mode === 'online' ? 3 : 4) : 0;
+}
+const cardWait = () => (M.cw && !M.g.used[WB.batSide(M.g)] ? M.readyAt + M.cw * 1000 - performance.now() : 0);
+function isHumanSide(s) { if (!M) return false; if (M.mode === 'demo') return false; if (M.mode === 'online') return true; return s === M.me; }
+function cpuCardTry(s) { if (isHumanSide(s) || M.phase !== 'ready') return; const c = WB.cpuCard(M.g, s); if (c) hostCard(s, c.id, c.choice); }
+function hostPitch(inp) {
+  if (M.phase !== 'ready') return;
+  const wait = cardWait(); if (wait > 30) { if (!M.pq) { M.pq = 1; later(wait / 1000, () => { M.pq = 0; hostPitch(inp); }); } return; }
+  const g = M.g, p = WB.pitch(g, inp); M.phase = 'pitch';
+  send({ k: 'go', p, g });
+  beginPitch(p, g);
+  const bat = WB.batSide(g);
+  if (!isHumanSide(bat)) { // the CPU's swing is decided now and acted out on time
+    const sw = WB.cpuSwing(g, p); M.cpuSw = sw;
+    if (sw.sw) { const at = arrivalIn() + sw.dt - LAG; later(Math.max(0.05, at), () => startSwing()); }
+    later(arrivalIn() + 0.3, () => hostSwing(sw));
+  }
+}
+function hostSwing(sw) {
+  if (M.phase !== 'pitch' && M.phase !== 'await') return;
+  const g = M.g, pl = WB.resolve(g, M.p, sw);
+  send({ k: 'pl', pl, g });
+  showPlay(pl, g);
+}
+function hostCard(s, id, choice) {
+  if (M.phase !== 'ready' || WB.canPlay(M.g, s, id)) return false;
+  WB.playCard(M.g, s, id, choice);
+  send({ k: 'cd', s, id, choice, g: M.g });
+  cardShown(s, id, M.g);
+  return true;
+}
+
+// ---------- both sides ----------
+function enterReady(cw = 0) {
+  M.phase = 'ready'; M.readyAt = performance.now(); M.cw = cw; showCardTime(cw);
+  if (!M.host && cw && iAmBatting()) send({ k: 'rd' }); // the guest may still have been finishing the last play: its card time starts now ctl.meter = null; M.swung = false; ballMesh.visible = false; ballShadow.visible = false; M.trail = [];
+  camTo(viewMode());
+  const v = M.v;
+  setBatterNo(WB.ROSTERS[v.teams[WB.batSide(v)]].bat[v.ord[WB.batSide(v)]].no);
+  refreshScene(); refreshHUD(); renderHand();
+  if (iAmPitching()) msg(T('구종과 코스를 고르고 투구!', 'Pick a pitch, aim, and throw!'));
+  else if (iAmBatting()) msg(T('타격 원을 맞추고 타이밍에 스윙!', 'Line up your circle and swing on time!'));
+  else msg('');
+}
+function viewMode() { return iAmPitching() ? 'pit' : 'bat'; }
+function arrivalIn() { return WIND + M.p.T + (M.p.fx.tstop ? TSTOP : 0); } // seconds from the start of the pitch animation
+function beginPitch(p, g) {
+  $('cardTime').hidden = true;
+  M.p = p; M.phase = 'pitch'; M.pa = { t0: performance.now() }; M.swung = false; M.trail = []; M.v.pc = g.pc; M.v.stam = g.stam;
+  msg(''); refreshHUD(); renderHand(); camTo(viewMode());
+  const hintType = (p.fx.hint || p.fx.peek) && iAmBatting();
+  $('pinfo').hidden = true;
+  if (hintType) later(WIND, () => pinfo(`💡 ${T(WB.PITCHES[p.type].ko, WB.PITCHES[p.type].en)}`));
+  // the batter's own screen judges the swing; the host's screen does it when the batter is local
+  if (iAmBatting()) later(arrivalIn() + 0.3, () => { if (!M.swung) finishSwing({ sw: false }); });
+}
+function showCardTime(cw) {
+  const el = $('cardTime'), mine = M.me >= 0 && (iAmBatting() || M.mode === 'online');
+  if (!cw || !mine) { el.hidden = true; return; }
+  $('ctLab').textContent = iAmBatting() ? T('🃏 카드 타임!', '🃏 CARD TIME!') : T('🃏 상대 카드 타임', "🃏 Batter's card time");
+  el.hidden = false; countdown($('ctBar'), cw); clearTimeout(M.ctTo); M.ctTo = setTimeout(() => (el.hidden = true), cw * 1000);
+}
+function startSwing() { M.swingT = performance.now(); SFX.swish(); }
+function pressSwing() {
+  if (!M || !iAmBatting() || M.phase !== 'pitch' || M.swung) return;
+  const now = performance.now(), arr = M.pa.t0 + arrivalIn() * 1000;
+  if (now < M.pa.t0 + WIND * 1000 * 0.6) return; // too early: ignore taps during the windup
+  M.swung = true; startSwing();
+  const sw = { sw: true, dt: (now + LAG * 1000 - arr) / 1000, cx: ctl.pci.x, cy: ctl.pci.y, h: 1 };
+  const wait = Math.max(0, (arr - now) / 1000) + 0.02;
+  later(wait, () => finishSwing(sw));
+}
+function finishSwing(sw) {
+  if (M.phase !== 'pitch') return;
+  M.swung = true;
+  if (M.host) hostSwing(sw); else { send({ k: 'sw', sw }); M.phase = 'await'; }
+}
+// a resolved pitch: act it out, then show the new state
+function showPlay(pl, g) {
+  M.phase = 'play'; M.play = pl; M.playT0 = performance.now(); M.ng = g;
+  $('ctlPit').hidden = true;
+  if (pl.sw && !M.swingT) startSwing();
+  if (pl.sw && M.swingT && performance.now() - M.swingT > 600) M.swingT = performance.now() - 120; // a remote batter's swing: show it now
+  if (pl.kind === 'inplay' || pl.kind === 'foul') {
+    SFX.crack(clamp((pl.ev - 80) / 100, 0, 1));
+    camS.mode = 'follow'; crew.catcher.visible = true;
+    if (pl.kind === 'inplay') cheer(0.4, 2);
+  } else { SFX.pop(); }
+  if (pl.pend) startDecision(pl); else playResult(pl, g);
+}
+// banner + hand-off to the next pitch, timed on the play clock (it holds still while a decision is pending)
+function playResult(pl, g) {
+  const tNow = (performance.now() - M.playT0) / 1000, r = pl.res, good = (bat) => (M.me < 0 ? true : bat === M.me);
+  const mineBat = good(WB.batSide(M.v)), live = pl.kind === 'inplay' || pl.kind === 'foul';
+  const dur = live ? playDuration(pl) : 1.1;
+  const col = ['1B', '2B', '3B', 'HR', 'IPHR', 'BB', 'SF'].includes(r) ? (mineBat ? '#3ddc84' : '#ff6b6b') : ['K', 'GO', 'FO', 'LO', 'PO', 'DP', 'TP', 'FC', 'TO'].includes(r) ? (mineBat ? '#ff6b6b' : '#3ddc84') : '#fff';
+  const at = pl.kind === 'inplay' ? (pl.dec ? Math.max(pl.f.t + 0.25, ...pl.thr.map((th) => th.t1 + 0.1)) : Math.min(dur - 0.3, (pl.f ? pl.f.t : 1) + 0.25)) : pl.kind === 'foul' ? 0.6 : 0.35;
+  later(Math.max(0, at - tNow), () => {
+    const sub = pl.runs ? T(`${pl.runs}점!`, `${pl.runs} run${pl.runs > 1 ? 's' : ''} score${pl.runs > 1 ? '' : 's'}!`) : pl.xout ? T(`${BASEN[pl.xout][0]}에서 주자 아웃!`, `Runner out at ${BASEN[pl.xout][1]}!`) : pl.saved ? T('두 번째 기회가 살렸다!', 'Second Life saves you!') : pl.trap ? T('함정 발동!', 'The trap springs!') : pl.glove ? T('골든 글러브!', 'Golden Glove!') : pl.lucky ? T('행운의 바운드!', 'Lucky Bounce!') : '';
+    banner(resText(r), sub, col, r === 'HR' ? 2200 : 1300);
+    if (r === 'HR' || r === 'IPHR') { SFX.hr(); fireworks(); cheer(1, 4); }
+    else if (['1B', '2B', '3B'].includes(r)) cheer(0.7, 2);
+    else if (['K', 'DP', 'TP', 'TO'].includes(r) || pl.xout) { SFX.out(); cheer(0.5, 1.5); }
+    if (!['B', 'S', 'SW', 'F'].includes(r)) pinfo(`${speedTxt(M.p.v)} · ${T(WB.PITCHES[M.p.type].ko, WB.PITCHES[M.p.type].en)}${pl.ev ? ` · ${T('타구', 'exit')} ${speedTxt(pl.ev)}` : ''}`);
+    else pinfo(`${speedTxt(M.p.v)} · ${T(WB.PITCHES[M.p.type].ko, WB.PITCHES[M.p.type].en)}`);
+  });
+  later(Math.max(0.2, dur - tNow) + (r === 'HR' ? 0.8 : 0.2), () => {
+    M.swingT = 0; M.play = null; ballMesh.visible = false; ballShadow.visible = false;
+    M.v = JSON.parse(JSON.stringify(g));
+    const halfChanged = M.v.half !== (M.lastHalf ?? M.v.half) || M.v.inn !== (M.lastInn ?? M.v.inn);
+    M.lastHalf = M.v.half; M.lastInn = M.v.inn;
+    refreshScene(); refreshHUD(); renderHand();
+    if (g.over) { later(0.6, () => (M.host ? finish() : null)); return; }
+    if (halfChanged) { banner(`${M.v.half ? T('말', 'BOTTOM') : T('초', 'TOP')} ${M.v.inn}`, `${teamName(M.v.teams[WB.batSide(M.v)])} ${T('공격', 'at bat')}${M.v.inn > M.v.innings ? T(' · 승부치기: 2루 주자', ' · extras: runner on 2nd') : ''}`, '#ffd23f', 1500); }
+    if (M.host) later(halfChanged ? 1.7 : 0.35, hostReady);
+    else { M.phase = 'between'; flushPending(); }
+  });
+}
+
+// ---------- the decision on a fielded ball: the fielder picks a base, the batting side runs or holds ----------
+const DEC_T = 3; // seconds a human gets once the ball is in the glove (the play freezes meanwhile)
+const BASEN = { 1: ['1루', '1st'], 2: ['2루', '2nd'], 3: ['3루', '3rd'], 4: ['홈', 'home'] };
+const decDone = () => M.dec.go !== undefined && M.dec.to !== undefined;
+function startDecision(pl) {
+  M.dec = {}; M.decSent = 0;
+  const bat = WB.batSide(M.g), fld = 1 - bat;
+  if (M.host) {
+    if (!isHumanSide(bat) || JSON.stringify(WB.plan(M.g, 0)) === JSON.stringify(WB.plan(M.g, 1))) M.dec.go = isHumanSide(bat) ? 0 : WB.cpuGo(M.g);
+    if (!isHumanSide(fld)) M.dec.to = WB.cpuThrow(M.g);
+    if (decDone()) return hostFinalize();
+    later(pl.f.t + DEC_T, hostFinalize); // whoever hasn't chosen by then: hold / the smart throw
+  }
+  const noRun = JSON.stringify(WB.plan(M.g, 0)) === JSON.stringify(WB.plan(M.g, 1));
+  if (iAmPitching() || (iAmBatting() && !noRun)) openDecide(iAmBatting() ? 'run' : 'throw', pl.f.t + DEC_T);
+}
+function myDecision(d) {
+  if (!M || !M.play || !M.play.pend || M.decSent) return;
+  M.decSent = 1; closeDecide(d); SFX.click();
+  if (M.host) hostRecord(M.me, d); else send({ k: 'dc', ...d });
+}
+function hostRecord(s, d) {
+  if (!M.play || !M.play.pend) return;
+  if (s === WB.batSide(M.g) && 'go' in d) M.dec.go = d.go ? 1 : 0;
+  if (s === WB.fldSide(M.g) && 'to' in d) M.dec.to = clamp(d.to | 0, 1, 4);
+  if (decDone()) hostFinalize();
+}
+function hostFinalize() {
+  const pl = M.play; if (!pl || !pl.pend) return;
+  WB.decide(M.g, pl, { go: M.dec.go || 0, to: M.dec.to });
+  send({ k: 'pd', pl: { pend: 0, res: pl.res, run: pl.run, thr: pl.thr, outs: pl.outs, runs: pl.runs, xout: pl.xout || 0, dec: pl.dec }, g: M.g });
+  applyDecision(pl, M.g);
+}
+function applyDecision(pl, g) { closeDecide(); M.ng = g; playResult(pl, g); }
+function openDecide(role, secs) {
+  $('decRun').hidden = role !== 'run'; $('decThrow').hidden = role !== 'throw';
+  $('decQ').textContent = role === 'run' ? T('한 베이스 더 뛸까?', 'Take the extra base?') : T('어디로 던질까?', 'Throw to which base?');
+  $('decide').hidden = false; $('hand').style.visibility = 'hidden'; countdown($('decBar'), secs);
+}
+// a bar that empties over `secs` (the element must already be visible for the transition to run)
+function countdown(bar, secs) { bar.style.transition = 'none'; bar.style.width = '100%'; void bar.offsetWidth; bar.style.transition = `width ${secs}s linear`; bar.style.width = '0%'; }
+function closeDecide(d) {
+  $('hand').style.visibility = '';
+  if (!d) { $('decide').hidden = true; return; }
+  $('decRun').hidden = $('decThrow').hidden = true;
+  $('decQ').textContent = 'go' in d ? (d.go ? T('달려!', 'GO GO GO!') : T('멈춰!', 'Hold up!')) : T(`${BASEN[d.to][0]}로 송구!`, `Throwing ${d.to === 4 ? 'home' : 'to ' + BASEN[d.to][1]}!`);
+  setTimeout(() => { if (!M || !M.play || !M.play.pend) $('decide').hidden = true; }, 700);
+}
+for (const b of document.querySelectorAll('#decide [data-go], #decide [data-to]')) b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); myDecision(b.dataset.go !== undefined ? { go: +b.dataset.go } : { to: +b.dataset.to }); });
+
+function playDuration(pl) {
+  if (pl.kind === 'foul') return 1.6;
+  if (pl.hr) return Math.min(4.6, pl.pts.length * pl.dt);
+  let t = pl.f ? pl.f.t + 0.6 : 3;
+  for (const r of pl.run || []) t = Math.max(t, runTime(r) + 0.3);
+  t = Math.min(t, 7.5);
+  for (const th of pl.thr || []) t = Math.max(t, th.t1 + 0.4); // never cut a throw short: the banner waits for it
+  return t;
+}
+const runStart = (r) => (r.t0 ?? (r.from === 0 ? 0.25 : 0.05));
+function runTime(r) { return runStart(r) + ((r.to - r.from) * WB.BASE) / 8 + 0.1; }
+function cardShown(s, id, g) {
+  if (M && s === WB.batSide(g)) $('cardTime').hidden = true;
+  M.v = JSON.parse(JSON.stringify(g)); M.g = M.host ? M.g : g;
+  trapAnim(s, id);
+  refreshScene(); refreshHUD(); renderHand();
+  if (g.over && M.host) later(1.8, finish);
+  else if (M.host && M.v.balls === 0 && M.v.strikes === 0 && ['walk', 'bunt', 'ball'].includes(id)) { M.phase = 'ready'; } // the at-bat ended: same ready phase, new batter
+  if (M.host && M.phase === 'ready' && !g.over) { const pit = WB.fldSide(g); if (!isHumanSide(pit)) { /* the CPU still pitches on its own timer */ } }
+}
+
+// ---------- the trap card overlay ----------
+function bigCard(id) {
+  const c = WB.CARD[id];
+  return `<div class="bigcard t${c.tier}"><span class="tag">${T(...TIERN[c.tier])} · ${T(...ROLE[c.role])}</span><div class="ic">${c.i}</div><h3>${cardName(id)}</h3><p>${cardDesc(id)}</p></div>`;
+}
+let trapT = 0;
+function trapAnim(s, id) {
+  const mine = M.me >= 0 ? s === M.me : s === 0;
+  SFX.card(mine);
+  $('trap').innerHTML = `<div class="head" style="color:${mine ? '#ffd23f' : '#ff5252'}">${T('함정 카드 발동!', 'TRAP CARD!')}</div>${bigCard(id)}<div class="who">${s === M.me ? T('내가 사용', 'You played it') : T(`${(M.me >= 0 && M.names[s]) || teamName(M.v.teams[s])} 사용`, `${(M.me >= 0 && M.names[s]) || teamName(M.v.teams[s])} played it`)}</div>`;
+  $('trap').hidden = false; clearTimeout(trapT); trapT = setTimeout(() => ($('trap').hidden = true), 1700);
+}
+
+// ---------- HUD ----------
+let msgN = 0, msgTo = 0;
+function msg(t) { // a short hint: fades after a moment and stops after the first few pitches so it never sits on the pitcher
+  clearTimeout(msgTo); if (t && ++msgN > 6) t = '';
+  $('msg').textContent = t; $('msg').hidden = !t; if (t) msgTo = setTimeout(() => ($('msg').hidden = true), 2400);
+}
+let bannerT = 0;
+function banner(t, sub, col = '#fff', ms = 1300) { $('banner').innerHTML = `<div style="color:${col}">${t}${sub ? `<small>${sub}</small>` : ''}</div>`; clearTimeout(bannerT); bannerT = setTimeout(() => ($('banner').innerHTML = ''), ms); }
+let pinfoT = 0; function pinfo(t) { $('pinfo').innerHTML = t; $('pinfo').hidden = false; clearTimeout(pinfoT); pinfoT = setTimeout(() => ($('pinfo').hidden = true), 2600); }
+function refreshHUD() {
+  if (!M) return; const v = M.v, bat = WB.batSide(v);
+  for (const s of [0, 1]) {
+    const el = $('tm' + s), tm = WB.TEAMS[v.teams[s]];
+    el.querySelector('i').style.background = tm.c1; el.querySelector('b').textContent = tm.ab; el.querySelector('span').textContent = v.score[s];
+    el.classList.toggle('bat', s === bat);
+  }
+  $('innArrow').textContent = v.half ? '▼' : '▲'; $('innNo').textContent = v.inn;
+  [...$('dia').children].forEach((r, i) => r.setAttribute('fill', v.bases[[0, 1, 2][i]] ? '#ffd23f' : '#ffffff33'));
+  const dots = (id, n) => [...$(id).children].forEach((d, i) => d.classList.toggle('on', i < n));
+  dots('dB', v.balls); dots('dS', v.strikes); dots('dO', v.outs);
+  const b = WB.ROSTERS[v.teams[bat]].bat[v.ord[bat]], pin = WB.has(v, 'pinch'), p = WB.ROSTERS[v.teams[1 - bat]].pit, st = v.stam[1 - bat];
+  $('batStrip').innerHTML = `<span class="no">${pin ? '⭐' : '#' + b.no}</span><span>${pin ? T('슈퍼스타 대타', 'Pinch Hitter') : b.n}</span><span class="r">${T('파워', 'PWR')} ${pin ? 10 : b.pow} · ${T('컨택', 'CON')} ${pin ? 10 : b.con}</span>`;
+  $('pitStrip').innerHTML = `<span class="no">P</span><span>${p.n}</span><span class="r">${T('투구수', 'PC')} ${v.pc[1 - bat]}</span><span class="bar"><i style="width:${st}%"></i></span>`;
+  // effects in play
+  const FXN = { emptyL: 'empty', emptyR: 'empty', moon: 'moon', tstop: 'tstop', fences: 'fences', triple: 'triple', blind: 'blind', peek: 'peek', second: 'second', glove: 'glove', rally: 'rally', nodbl: 'nodbl',
+    big: 'bigbat', slow: 'slowmo', heat: 'heater', wob: 'wobble', pinch: 'pinch', shrink: 'shrink', wide: 'wide', fog: 'fog', lucky: 'lucky', eagle: 'eagle', paint: 'paint', pow: 'power', con: 'contact', hint: 'hint',
+    speedy: 'speedy', arm: 'arm', velo: 'velo', sharp: 'sharp', timing: 'timing', deep: 'deep', drawin: 'drawin', roar: 'roar' };
+  $('fxList').innerHTML = Object.entries(v.fx).map(([k, f]) => { const id = FXN[k]; if (!id) return ''; const mine = M.me >= 0 ? f.by === M.me : f.by === 0; return `<div class="${mine ? '' : 'opp'}">${WB.CARD[id].i} ${cardName(id)}${k === 'emptyL' ? T(' (왼쪽)', ' (left)') : k === 'emptyR' ? T(' (오른쪽)', ' (right)') : ''}</div>`; }).join('');
+  // opponent's hand
+  const opp = M.me >= 0 ? 1 - M.me : 1, oh = v.hands[opp], seen = M.me >= 0 && v.scout[M.me];
+  $('oppCards').innerHTML = `<div class="lab">${M.me >= 0 ? T('상대 카드', 'RIVAL') : ''}<br>${oh.length}</div>` + oh.map((id) => `<div class="cb" title="${seen ? cardName(id) : ''}">${seen ? WB.CARD[id].i : '🂠'}</div>`).join('');
+  $('ctlBat').hidden = !(iAmBatting() && M.phase !== 'idle') || !touch;
+  $('ctlPit').hidden = !iAmPitching() || M.phase === 'play';
+  $('pauseBtn').hidden = M.mode === 'online';
+  drawBoard(v);
+}
+function renderHand() {
+  if (!M || M.me < 0) { $('hand').innerHTML = ''; return; }
+  const v = M.v, h = v.hands[M.me];
+  $('hand').innerHTML = h.map((id) => { const c = WB.CARD[id], why = M.phase !== 'ready' ? 'wait' : WB.canPlay(v, M.me, id); return `<button class="card t${c.tier} ${why ? 'off' : ''}" data-id="${id}"><span class="tr">${T(...TIERN[c.tier])}</span><span class="ic">${c.i}</span><span>${cardName(id)}</span></button>`; }).join('');
+  for (const b of $('hand').children) b.onclick = (e) => { e.stopPropagation(); openCard(b.dataset.id); };
+}
+function openCard(id) {
+  const v = M.v, why = M.phase !== 'ready' ? 'wait' : WB.canPlay(v, M.me, id), c = WB.CARD[id];
+  const use = why ? `<div class="note">${T(...REASON[why])}</div>` : c.choice ? `<div class="row"><button class="big gold" data-c="L">◀ ${T('왼쪽 비우기', 'Empty left')}</button><button class="big gold" data-c="R">${T('오른쪽 비우기', 'Empty right')} ▶</button></div>` : `<button class="big gold" data-c="">${T('카드 사용!', 'PLAY CARD!')}</button>`;
+  $('cardBox').innerHTML = bigCard(id) + use + `<button id="cardClose">${T('닫기', 'Close')}</button>`;
+  $('cardOv').hidden = false; $('cardClose').onclick = () => ($('cardOv').hidden = true);
+  for (const b of $('cardBox').querySelectorAll('[data-c]')) b.onclick = () => { $('cardOv').hidden = true; myCard(id, b.dataset.c); };
+}
+function myCard(id, choice) {
+  if (M.phase !== 'ready') return;
+  if (M.host) hostCard(M.me, id, choice);
+  else send({ k: 'cd', id, choice });
+}
+
+// pitch type buttons
+function buildTypes() {
+  $('types').innerHTML = Object.entries(WB.PITCHES).map(([k, p], i) => `<button data-t="${k}" class="${k === ctl.type ? 'on' : ''}"><b>${T(p.ko, k)}</b><small>${i + 1}</small></button>`).join('');
+  for (const b of $('types').children) b.onclick = (e) => { e.stopPropagation(); selType(b.dataset.t); };
+}
+function selType(t) { ctl.type = t; for (const b of $('types').children) b.classList.toggle('on', b.dataset.t === t); SFX.click(); }
+function pressPitch() {
+  if (!M || !iAmPitching() || M.phase !== 'ready') return;
+  if (!ctl.meter) { ctl.meter = { t0: performance.now(), speed: 1 }; SFX.click(); return; }
+  const k = meterPos(), q = clamp(1 - Math.max(0, Math.abs(k - 0.5) - 0.035) * 2.6, 0, 1);
+  ctl.meter = null;
+  const inp = { type: ctl.type, ax: ctl.aim.x, ay: ctl.aim.y, q };
+  pinfo(q > 0.95 ? T('완벽한 제구!', 'PERFECT!') : q > 0.75 ? T('좋아요', 'Good') : q > 0.4 ? T('조금 빗나감', 'Off target') : T('실투!', 'Mistake!'));
+  if (M.host) hostPitch(inp); else { send({ k: 'pi', inp }); M.phase = 'sent'; }
+}
+function meterPos() { const t = (performance.now() - ctl.meter.t0) / 1000 * 1.15; return 0.5 - 0.5 * Math.cos(t * Math.PI); } // 0 → 1 → 0 …
+
+// ---------- scene state ----------
+function refreshScene(force) {
+  if (!M) return; const v = M.v, bat = WB.batSide(v);
+  buildCrew(v.teams[bat], v.teams[1 - bat]);
+  wallGroup.scale.set(WB.has(v, 'fences') ? 0.7 : 1, 1, WB.has(v, 'fences') ? 0.7 : 1);
+  const F = WB.fielders(v);
+  for (const [k, p] of Object.entries(crew.fielders)) {
+    const at = F[k]; p.visible = !!at && !(k === 'P' && false);
+    if (!at) continue;
+    p.position.set(at[0], k === 'P' ? 0.26 : 0, at[1]);
+    p.rotation.y = Math.atan2(-at[0], -at[1]); // face home plate
+    if (k === 'P') { p.position.set(0, 0.26, -18.1); p.rotation.y = 0; }
+    if (k === 'C') { p.position.set(0.05, 0, 1.4); p.rotation.y = Math.PI; }
+  }
+  crew.ump.position.set(0.25, 0, 2.3); crew.ump.rotation.y = Math.PI; crew.ump.visible = viewMode() !== 'bat';
+  crew.catcher.visible = viewMode() !== 'bat'; // the chibi catcher's head would sit right in the zone
+  crew.batter.visible = true; crew.batter.position.set(-0.78, 0, 0.12); crew.batter.rotation.y = Math.PI / 2;
+  // runners standing at their bases
+  crew.runners.forEach((r, i) => { r.visible = i < 3 && !!v.bases[i]; if (r.visible) { const [bx, bz] = WB.BASES[i + 1]; r.position.set(bx - 1.2 * Math.sign(bx || 1) * (i === 1 ? 0 : 1), 0, bz + (i === 1 ? 1.2 : 0)); r.rotation.y = Math.atan2(WB.BASES[(i + 2) % 4][0] - bx, WB.BASES[(i + 2) % 4][1] - bz); } });
+}
+
+// =====================================================================
+// FRAME LOOP
+// =====================================================================
+let last = performance.now(), clock = 0, demoOrbit = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
+  if (M && !M.paused) step(now, dt); else idleScene(dt);
+  updateSparks(dt);
+  // camera ease
+  if (camS.mode !== 'follow' && CAMS[camS.mode]) { const c = CAMS[camS.mode], k = 1 - Math.pow(0.0015, dt); camS.pos.lerp(v3.set(...c.pos), k); camS.look.lerp(v3.set(...c.look), k); camS.fov = lerp(camS.fov, c.fov, k); }
+  cam.position.copy(camS.pos); cam.lookAt(camS.look); if (Math.abs(cam.fov - camS.fov) > 0.01) { cam.fov = camS.fov; cam.updateProjectionMatrix(); }
+  if (H > W) { const want = camS.fov * Math.min(1.9, H / W * 1.05); if (Math.abs(cam.fov - want) > 0.01) { cam.fov = want; cam.updateProjectionMatrix(); } }
+  gl.render(scene, cam);
+  drawHud(now);
+}
+function idleScene(dt) {
+  if (M) return;
+  demoOrbit += dt * 0.05; camS.mode = 'orbit';
+  camS.pos.set(Math.sin(demoOrbit) * 70, 34, 40 + Math.cos(demoOrbit) * 30); camS.look.set(0, 0, -35); camS.fov = 48;
+}
+function step(now, dt) {
+  const v = M.v;
+  // idle animation for everyone
+  for (const [k, p] of Object.entries(crew.fielders)) { if (k === 'P' || k === 'C' || p.userData.moving) continue; poseReady(p, clock + p.position.x); }
+  poseCatcher(crew.catcher); poseUmp(crew.ump);
+  for (const r of crew.runners) if (r.visible && !r.userData.moving) poseIdle(r, clock);
+  // keyboard nudges
+  const kx = (ctl.keys.ArrowRight || ctl.keys.KeyD ? 1 : 0) - (ctl.keys.ArrowLeft || ctl.keys.KeyA ? 1 : 0), ky = (ctl.keys.ArrowUp || ctl.keys.KeyW ? 1 : 0) - (ctl.keys.ArrowDown || ctl.keys.KeyS ? 1 : 0);
+  if (kx || ky) { if (iAmBatting()) { ctl.pci.x = clamp(ctl.pci.x + kx * 2.4 * dt, -1.6, 1.6); ctl.pci.y = clamp(ctl.pci.y + ky * 2.4 * dt, -1.6, 1.6); } else if (iAmPitching() && !ctl.meter) { ctl.aim.x = clamp(ctl.aim.x - kx * 1.8 * dt, -2, 2); ctl.aim.y = clamp(ctl.aim.y + ky * 1.8 * dt, -2, 2); } }
+  // pitcher + ball
+  let pk = 0, bpos = null;
+  if (M.phase === 'pitch' || M.phase === 'await' || (M.phase === 'play' && M.p)) {
+    const e = (now - M.pa.t0) / 1000;
+    pk = clamp(e / (WIND / 0.78), 0, 1.3);
+    let u = (e - WIND) / M.p.T;
+    if (M.p.fx.tstop && u > 0.55) { const ts = 0.55 * M.p.T; const after = e - WIND - ts; u = after < TSTOP ? 0.55 : (ts + after - TSTOP) / M.p.T; M.frozen = after < TSTOP; } else M.frozen = false;
+    if (u >= 0 && !(M.phase === 'play' && M.play && M.play.pts)) {
+      const uu = Math.min(u, M.play ? 1.08 : 1.09); bpos = WB.pitchPos(M.p, uu);
+      if (uu >= 1.08 && M.play) bpos = null;
+      if (bpos) { M.trail.push(bpos); if (M.trail.length > 14) M.trail.shift(); }
+    }
+  }
+  posePitch(crew.pitcher, M.phase === 'ready' ? 0 : pk > 1.25 ? 0 : pk);
+  // batter
+  if (M.phase !== 'play' || !M.play || M.play.kind !== 'inplay') {
+    const sk = M.swingT ? clamp((now - M.swingT) / 1000 / 0.32, 0, 1) : 0;
+    poseBat(crew.batter, sk, clock, crew.bat); crew.batter.visible = true;
+  }
+  // the play
+  if (M.phase === 'play' && M.play && M.play.pend && M.play.f && now - M.playT0 > M.play.f.t * 1000) M.playT0 = now - M.play.f.t * 1000; // freeze-frame for the decision
+  if (M.phase === 'play' && M.play && M.play.pts) bpos = animatePlay(M.play, (now - M.playT0) / 1000, dt);
+  else if (M.phase === 'play' && M.play && M.play.res === 'K' && !M.play.sw) { /* called third strike */ }
+  if (bpos) {
+    ballMesh.visible = true; ballMesh.position.set(...bpos);
+    const fog = M.p && M.p.fx.fog && M.phase !== 'play'; ballMesh.material.opacity = 1; ballMesh.material.transparent = fog;
+    if (fog) ballMesh.material.opacity = 0.25 + 0.75 * Math.abs(Math.sin(now / 90));
+    ballShadow.visible = bpos[1] < 40; ballShadow.position.set(bpos[0], 0.02, bpos[2]); ballShadow.scale.setScalar(clamp(1.2 - bpos[1] / 30, 0.3, 1.2));
+  } else { ballMesh.visible = false; ballShadow.visible = false; }
+  // follow cam
+  if (camS.mode === 'follow' && M.play && M.play.pts) {
+    const b = M.camBall || (bpos ? bpos : [0, 1, -20]);
+    const tgt = v3.set(b[0], Math.max(0.5, b[1] * 0.6), b[2]);
+    const d = Math.hypot(b[0], b[2]);
+    const want = new THREE.Vector3(b[0] * 0.35, 9 + d * 0.16, 16 + b[2] * 0.25);
+    const k = 1 - Math.pow(0.02, dt);
+    camS.pos.lerp(want, k); camS.look.lerp(tgt, 1 - Math.pow(0.001, dt)); camS.fov = lerp(camS.fov, 44, k);
+  }
+}
+// ball, fielders, throws and runners during a ball in play (t = seconds since contact)
+function animatePlay(pl, t, dt) {
+  crew.batter.visible = false;
+  const n = pl.pts.length - 1, catchT = pl.f ? pl.f.t : 1e9;
+  const at = (tt) => { const f = clamp(tt / pl.dt, 0, n), i = Math.floor(f), k = f - i, a = pl.pts[i], b = pl.pts[Math.min(n, i + 1)]; return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)]; };
+  let ball = null;
+  if (pl.kind === 'foul' || pl.hr || t < catchT) ball = at(t);
+  // fielders: the one making the play runs there, a couple of others drift over
+  if (pl.f && pl.fp) {
+    for (const [k, p] of Object.entries(crew.fielders)) {
+      if (k === 'C' || !pl.fp[k]) continue;
+      const s0 = pl.fp[k], goal = k === pl.f.k ? pl.f.at : null;
+      let x = s0[0], z = s0[1], moving = false;
+      if (goal) { const k2 = clamp((t - 0.3) / Math.max(0.1, catchT - 0.3), 0, 1); x = lerp(s0[0], goal[0], k2); z = lerp(s0[1], goal[1], k2); moving = k2 > 0 && k2 < 1; }
+      else if (pl.kind === 'inplay' && t > 0.3) { const b = ball || pl.f.at, d = Math.hypot(b[0] - s0[0], b[2 - (ball ? 0 : 1)] - s0[1]); if (d < 45) { const kk = clamp((t - 0.3) * 0.12, 0, 0.35); x = lerp(s0[0], (ball ? ball[0] : b[0]), kk); z = lerp(s0[1], (ball ? ball[2] : b[1]), kk); moving = kk < 0.35; } }
+      // whoever covers the bag for a throw
+      for (const th of pl.thr || []) { const base = WB.BASES[th.to % 4], cover = nearestCover(pl.fp, base, pl.f.k); if (cover === k) { const kk = clamp(t / Math.max(0.5, th.t1 - 0.2), 0, 1); x = lerp(s0[0], base[0], kk); z = lerp(s0[1], base[1], kk); moving = kk < 1; } }
+      const dx = x - p.position.x, dz = z - p.position.z;
+      p.position.x = x; p.position.z = z; if (k === 'P') p.position.y = Math.hypot(x, z + 18.4) < 2.5 ? 0.26 : 0;
+      p.userData.moving = moving;
+      if (moving) { if (Math.abs(dx) + Math.abs(dz) > 0.001) p.rotation.y = Math.atan2(dx, dz); poseRun(p, t * 11); }
+    }
+    // the ball after the catch: in the glove, then thrown
+    if (!ball && !pl.hr && pl.kind === 'inplay') {
+      ball = [pl.f.at[0], 1.2, pl.f.at[1]];
+      for (const th of pl.thr || []) if (t >= th.t0) {
+        const from = th.from || pl.f.at, to = WB.BASES[th.to % 4], k = clamp((t - th.t0) / Math.max(0.1, th.t1 - th.t0), 0, 1);
+        ball = [lerp(from[0], to[0], k), 1.3 + Math.sin(k * Math.PI) * Math.min(6, Math.hypot(to[0] - from[0], to[1] - from[1]) / 12), lerp(from[1], to[1], k)];
+        if (k >= 1 && !th.done) { th.done = 1; SFX.pop(); }
+      }
+    }
+  }
+  // runners
+  const runs = pl.pend ? pl.run0 : pl.run;
+  if (runs && pl._rs !== runs) { pl._rs = runs; pl._r = runs.map((r) => ({ ...r, m: r.from === 0 ? crew.runners[3] : crew.runners[r.from - 1] })); for (const r of pl._r) r.m.visible = true; }
+  for (const r of pl._r || []) {
+    const sp = pl.hr ? 14 : 8, t0 = runStart(r), legs = r.to - r.from, total = legs * WB.BASE, d = clamp((t - t0) * sp, 0, total);
+    const seg = Math.min(legs - 1, Math.floor(d / WB.BASE)), k = (d - seg * WB.BASE) / WB.BASE, a = WB.BASES[(r.from + seg) % 4], b = WB.BASES[(r.from + seg + 1) % 4];
+    const x = lerp(a[0], b[0], clamp(k, 0, 1)), z = lerp(a[1], b[1], clamp(k, 0, 1));
+    r.m.position.set(x, 0, z); r.m.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]); r.m.userData.moving = d < total;
+    if (d < total) poseRun(r.m, t * 12); else poseIdle(r.m, t);
+    if (r.out && d >= total * 0.85) r.m.visible = false;
+    if (r.to === 4 && d >= total) r.m.visible = false;
+  }
+  M.camBall = ball;
+  return ball;
+}
+function nearestCover(fp, base, not) {
+  let best = null, bd = 1e9;
+  for (const [k, p] of Object.entries(fp)) { if (k === not || k === 'C' && base[1] !== 0 || WB.OF.includes(k)) continue; const d = Math.hypot(p[0] - base[0], p[1] - base[1]); if (d < bd) { bd = d; best = k; } }
+  return best;
+}
+
+// ---------- 2D overlay: zone, hitting circle, aim, meter, ball trail ----------
+// outlined sticker text on the HUD canvas
+function hudText(t, cx, cy, size, col = '#fff') {
+  const x = hx; x.font = `800 ${size}px "Baloo 2", "Jua", system-ui`; x.textAlign = 'center'; x.lineJoin = 'round';
+  x.strokeStyle = '#14245a'; x.lineWidth = size * 0.32; x.strokeText(t, cx, cy); x.fillStyle = col; x.fillText(t, cx, cy);
+}
+function drawHud(now) {
+  const x = hx; x.setTransform(DPR, 0, 0, DPR, 0, 0); x.clearRect(0, 0, W, H);
+  if (!M || M.paused || camS.mode === 'follow') return;
+  const v = M.v, zs = WB.has(v, 'shrink') ? 0.75 : WB.has(v, 'wide') ? 1.25 : 1;
+  const zr = (ux, uy) => toScreen(ux * WB.ZW, WB.ZC + uy * WB.ZH, 0);
+  const [px, py] = zonePx();
+  // strike zone
+  const a = zr(-zs, zs), b = zr(zs, -zs), zx0 = Math.min(a[0], b[0]), zy0 = Math.min(a[1], b[1]), zw = Math.abs(b[0] - a[0]), zh = Math.abs(b[1] - a[1]);
+  const showZone = M.phase === 'ready' || M.phase === 'pitch' || M.phase === 'await' || M.phase === 'sent';
+  if (showZone) {
+    const rr = Math.min(8, zw * 0.08); x.beginPath(); x.roundRect ? x.roundRect(zx0, zy0, zw, zh, rr) : x.rect(zx0, zy0, zw, zh);
+    x.fillStyle = 'rgba(255,255,255,.07)'; x.fill(); x.strokeStyle = 'rgba(20,36,90,.75)'; x.lineWidth = 5; x.stroke(); x.strokeStyle = '#fff'; x.lineWidth = 2.5; x.stroke();
+    x.strokeStyle = 'rgba(255,255,255,.3)'; x.lineWidth = 1.5; x.setLineDash([4, 4]); x.beginPath();
+    for (let i = 1; i < 3; i++) { x.moveTo(zx0 + (zw * i) / 3, zy0); x.lineTo(zx0 + (zw * i) / 3, zy0 + zh); x.moveTo(zx0, zy0 + (zh * i) / 3); x.lineTo(zx0 + zw, zy0 + (zh * i) / 3); }
+    x.stroke(); x.setLineDash([]);
+  }
+  // batting: hitting circle
+  if (iAmBatting() && showZone && !(M.p && M.p.fx.blind && M.phase === 'pitch')) {
+    const bt = WB.batter(v), R0 = 0.118 * (0.85 + bt.con * 0.03) * (WB.has(v, 'big') ? 1.4 : 1) * (WB.has(v, 'con') ? 1.15 : 1) * (WB.DIFF[v.diff].pci);
+    const [cx, cy] = zr(ctl.pci.x, ctl.pci.y), rx = (R0 / WB.ZW) * px, ry = (R0 / WB.ZH) * py;
+    x.save(); x.translate(cx, cy);
+    x.beginPath(); x.ellipse(0, 0, rx, ry, 0, 0, 7); x.fillStyle = 'rgba(255,211,61,.16)'; x.fill();
+    x.strokeStyle = 'rgba(20,36,90,.8)'; x.lineWidth = 7; x.stroke(); x.strokeStyle = M.swingT && now - M.swingT < 300 ? '#fff' : '#ffd33d'; x.lineWidth = 4; x.stroke();
+    x.fillStyle = 'rgba(255,211,61,.45)'; x.beginPath(); x.ellipse(0, 0, rx * 0.36, ry * 0.36, 0, 0, 7); x.fill();
+    x.strokeStyle = '#fff'; x.lineWidth = 2; x.lineCap = 'round'; x.beginPath(); x.moveTo(-rx * 0.25, 0); x.lineTo(rx * 0.25, 0); x.moveTo(0, -ry * 0.25); x.lineTo(0, ry * 0.25); x.stroke();
+    x.restore();
+  }
+  // pitching: aim target + recent pitches
+  if (iAmPitching() && (M.phase === 'ready' || M.phase === 'sent')) {
+    const [cx, cy] = zr(ctl.aim.x, ctl.aim.y), r = 0.2 * px;
+    const aimPath = () => { x.beginPath(); x.arc(cx, cy, r, 0, 7); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { x.moveTo(cx + dx * r * 0.55, cy + dy * r * 0.55); x.lineTo(cx + dx * r * 1.45, cy + dy * r * 1.45); } };
+    x.lineCap = 'round'; aimPath(); x.strokeStyle = '#fff'; x.lineWidth = 6; x.stroke(); x.strokeStyle = '#ff4f5e'; x.lineWidth = 3; x.stroke();
+    // meter
+    if (ctl.meter) {
+      const mw = Math.min(300, W * 0.5), mh = 16, mx = (W - mw) / 2, my = H - (H < 460 ? 92 : 128), k = meterPos();
+      const pill = (x0, y0, w, h) => { x.beginPath(); x.roundRect ? x.roundRect(x0, y0, w, h, h / 2) : x.rect(x0, y0, w, h); };
+      pill(mx - 5, my - 5, mw + 10, mh + 10); x.fillStyle = '#14245a'; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 3; x.stroke();
+      const gr = x.createLinearGradient(mx, 0, mx + mw, 0); gr.addColorStop(0, '#ff4f5e'); gr.addColorStop(0.4, '#ffd33d'); gr.addColorStop(0.5, '#3ee08f'); gr.addColorStop(0.6, '#ffd33d'); gr.addColorStop(1, '#ff4f5e');
+      x.save(); pill(mx, my, mw, mh); x.clip(); x.fillStyle = gr; x.fillRect(mx, my, mw, mh); x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(mx, my, mw, mh * 0.4);
+      x.strokeStyle = '#fff'; x.lineWidth = 2; x.strokeRect(mx + mw * (0.5 - 0.035), my, mw * 0.07, mh); x.restore();
+      x.fillStyle = '#fff'; x.strokeStyle = '#14245a'; x.lineWidth = 3; pill(mx + mw * k - 5, my - 9, 10, mh + 18); x.fill(); x.stroke();
+      hudText(T('초록에서 멈추세요!', 'Stop it in the green!'), W / 2, my - 16, 16);
+    }
+  }
+  if (iAmPitching() && M.phase === 'ready' && !ctl.meter) hudText(touch ? T('드래그로 조준 · 투구 버튼', 'Drag to aim · tap PITCH') : T('마우스로 조준 · 클릭/스페이스로 투구', 'Aim with the mouse · click or Space to pitch'), W / 2, H - (H < 460 ? 92 : 128), 14);
+  // peek / time stop: where it's going to cross
+  if (M.p && (M.phase === 'pitch') && ((M.p.fx.peek && iAmBatting()) || M.frozen)) {
+    const [cx, cy] = zr(M.p.ex, M.p.ey); x.strokeStyle = '#61dafb'; x.lineWidth = 2; x.setLineDash([4, 3]); x.beginPath(); x.arc(cx, cy, 0.17 * px, 0, 7); x.stroke(); x.setLineDash([]);
+    if (M.frozen) hudText('⏸ TIME STOP', W / 2, H * 0.2, 28, '#61dafb');
+  }
+  // ball trail + glow
+  if (M.trail && M.trail.length && M.phase !== 'play' && ballMesh.visible) {
+    const fog = M.p && M.p.fx.fog, eagle = M.p && M.p.fx.eagle && iAmBatting();
+    if (!fog) { x.lineCap = 'round'; for (let i = 1; i < M.trail.length; i++) { const p0 = toScreen(...M.trail[i - 1]), p1 = toScreen(...M.trail[i]); x.strokeStyle = `rgba(255,255,255,${(i / M.trail.length) * 0.5})`; x.lineWidth = (i / M.trail.length) * 5; x.beginPath(); x.moveTo(p0[0], p0[1]); x.lineTo(p1[0], p1[1]); x.stroke(); } }
+    const bp = toScreen(...ballMesh.position.toArray()), rr = Math.max(3, (WB.BALL * 1.5 / WB.ZW) * px * 0.9);
+    if (eagle) { x.fillStyle = M.p.strike ? 'rgba(61,220,132,.55)' : 'rgba(255,77,77,.55)'; x.beginPath(); x.arc(bp[0], bp[1], rr * 2.6, 0, 7); x.fill(); }
+    if (!fog) { x.fillStyle = 'rgba(255,255,255,.95)'; x.beginPath(); x.arc(bp[0], bp[1], rr, 0, 7); x.fill(); }
+  }
+}
+
+// ---------- input ----------
+let drag = null;
+const gameArea = (e) => !e.target.closest('button, .ov, #hand, #ctlBat, #ctlPit, input');
+addEventListener('pointerdown', (e) => {
+  audio(); if (!M || M.paused || !gameArea(e)) return;
+  if (touch || e.pointerType === 'touch') { drag = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: 0 }; return; }
+  if (iAmBatting()) { pointerZone(e); pressSwing(); }
+  else if (iAmPitching()) { if (!ctl.meter) pointerZone(e); pressPitch(); }
+});
+addEventListener('pointermove', (e) => {
+  if (!M || M.paused) return;
+  if (drag && e.pointerId === drag.id) {
+    const [px, py] = zonePx(), dx = (e.clientX - drag.x) / px, dy = -(e.clientY - drag.y) / py; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
+    const sens = 1.25;
+    if (iAmBatting()) { ctl.pci.x = clamp(ctl.pci.x + dx * sens, -1.6, 1.6); ctl.pci.y = clamp(ctl.pci.y + dy * sens, -1.6, 1.6); }
+    else if (iAmPitching() && !ctl.meter) { ctl.aim.x = clamp(ctl.aim.x + dx * sens, -2, 2); ctl.aim.y = clamp(ctl.aim.y + dy * sens, -2, 2); }
+    return;
+  }
+  if (e.pointerType === 'mouse') pointerZone(e);
+});
+addEventListener('pointerup', (e) => { if (drag && e.pointerId === drag.id) { if (drag.moved < 0.05 && ctl.meter && iAmPitching()) pressPitch(); drag = null; } });
+function pointerZone(e) {
+  const z = screenToZone(e.clientX, e.clientY); if (!z) return;
+  if (iAmBatting()) { ctl.pci.x = clamp(z[0], -1.6, 1.6); ctl.pci.y = clamp(z[1], -1.6, 1.6); }
+  else if (iAmPitching() && !ctl.meter && M.phase === 'ready') { ctl.aim.x = clamp(z[0], -2, 2); ctl.aim.y = clamp(z[1], -2, 2); }
+}
+addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT') return;
+  ctl.keys[e.code] = true; if (!M) return;
+  if (M.play && M.play.pend && !M.decSent) { // 1-4 throw to a base; R / Space run, H hold
+    if (/^Digit[1-4]$/.test(e.code) && iAmPitching()) return myDecision({ to: +e.code.slice(5) });
+    if ((e.code === 'KeyR' || e.code === 'Space') && iAmBatting()) { e.preventDefault(); return myDecision({ go: 1 }); }
+    if (e.code === 'KeyH' && iAmBatting()) return myDecision({ go: 0 });
+  }
+  if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (iAmBatting()) pressSwing(); else pressPitch(); }
+  if (/^Digit[1-5]$/.test(e.code) && iAmPitching()) selType(Object.keys(WB.PITCHES)[+e.code.slice(5) - 1]);
+  if (e.code === 'Escape' && M.mode !== 'online') togglePause();
+  if (e.code.startsWith('Arrow')) e.preventDefault();
+});
+addEventListener('keyup', (e) => { ctl.keys[e.code] = false; });
+$('swingBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); $('swingBtn').classList.add('hit'); setTimeout(() => $('swingBtn').classList.remove('hit'), 120); pressSwing(); });
+$('pitchBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); pressPitch(); });
+function togglePause() { if (!M || M.mode === 'online' || M.mode === 'demo') return; M.paused = !M.paused; $('pauseOv').hidden = !M.paused; if (M.paused) M.pauseAt = performance.now(); else shiftClock(performance.now() - M.pauseAt); }
+function shiftClock(ms) { if (M.pa) M.pa.t0 += ms; if (M.playT0) M.playT0 += ms; if (M.swingT) M.swingT += ms; if (ctl.meter) ctl.meter.t0 += ms; }
+// pausing only freezes the picture between pitches for simplicity: pending timers keep their order
+$('pauseBtn').onclick = () => togglePause(); $('resumeBtn').onclick = () => togglePause();
+$('quitBtn').onclick = () => { $('pauseOv').hidden = true; quit(); };
+addEventListener('blur', () => { ctl.keys = {}; });
+
+// ---------- end of game ----------
+const lb = leaderboard($('lb'), 'trap-card-baseball', (s) => `${Math.floor(s / 1000)}${LANG === 'ko' ? '연승' : ' wins'} · +${s % 1000}`);
+const ymd = () => { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; };
+let lbD = null;
+function streakNote() { const s = store.get('tcb-streak', { n: 0, runs: 0 }); $('streakNote').textContent = s.n ? T(`현재 ${s.n}연승 중 (프로·에이스 승리만 랭킹)`, `Win streak: ${s.n} (Pro and Ace wins count for the leaderboard)`) : T('프로·에이스 연승이 랭킹에 올라가요', 'Pro and Ace win streaks go on the leaderboard'); }
+function finish() {
+  if (!M || M.done) return; M.done = true; const g = M.g;
+  if (M.host) send({ k: 'end', g });
+  showEnd(g);
+}
+function showEnd(g) {
+  M.done = true; M.phase = 'over'; msg('');
+  const me = M.me, w = g.winner, won = me >= 0 && w === me, tie = w < 0;
+  (won ? SFX.win : tie ? SFX.click : SFX.lose)(); if (won) { fireworks(); cheer(1, 3); }
+  $('endTitle').textContent = M.mode === 'demo' ? 'FINAL' : tie ? T('무승부', 'TIE GAME') : won ? T('승리!', 'YOU WIN!') : T('패배', 'YOU LOSE');
+  $('endTitle').style.color = tie ? '#fff' : won ? '#3ddc84' : '#ff6b6b';
+  const n = Math.max(g.innings, g.inn);
+  $('endLine').innerHTML = `<tr><th></th>${Array.from({ length: n }, (_, i) => `<th>${i + 1}</th>`).join('')}<th>R</th><th>H</th></tr>` + [0, 1].map((s) => `<tr><td><span style="color:${WB.TEAMS[g.teams[s]].c1}">■</span> ${WB.TEAMS[g.teams[s]].ab}${M.names[s] ? ` · ${M.names[s]}` : ''}</td>${Array.from({ length: n }, (_, i) => `<td>${g.line[s][i] ?? (s === 1 && i === n - 1 && g.winner === 1 ? 'X' : '-')}</td>`).join('')}<td class="tot">${g.score[s]}</td><td>${g.hits[s]}</td></tr>`).join('');
+  let sub = '';
+  $('lb').hidden = true; $('lbDaily').hidden = true;
+  if (M.mode === 'cpu') {
+    const st = store.get('tcb-streak', { n: 0, runs: 0 }), counts = g.diff !== 'rookie';
+    if (won && counts) { st.n += g.diff === 'ace' ? 2 : 1; st.runs = Math.min(999, st.runs + g.score[me] - g.score[1 - me]); store.set('tcb-streak', st); const sc = st.n * 1000 + st.runs; sub = T(`${st.n}연승! 랭킹 점수 ${sc.toLocaleString()}`, `Win streak ${st.n}! Leaderboard score ${sc.toLocaleString()}`); store.set('tcb-best', Math.max(store.get('tcb-best', 0), sc)); $('lb').hidden = false; lb.show(sc); }
+    else if (!won && counts && !tie) { if (st.n) sub = T(`${st.n}연승에서 멈췄어요`, `Your ${st.n}-win streak ends`); store.set('tcb-streak', { n: 0, runs: 0 }); $('lb').hidden = false; lb.show(); }
+    else sub = g.diff === 'rookie' ? T('프로 이상에서 이기면 랭킹에 올라가요', 'Win on Pro or Ace to rank') : '';
+  } else if (M.mode === 'daily') {
+    const sc = won ? Math.min(4999, 1000 + 100 * (g.score[me] - g.score[1 - me]) + 10 * g.hits[me]) : 0;
+    sub = won ? T(`오늘의 점수 ${sc}`, `Today's score: ${sc}`) : T('내일 또 도전하세요! (오늘은 몇 번이든 재도전 가능)', 'Try again — you can replay today as often as you like');
+    $('lbDaily').hidden = false; if (!lbD) lbD = leaderboard($('lbDaily'), `trap-card-baseball_d${ymd()}`); lbD.show(won ? sc : undefined);
+  } else if (M.mode === 'online') sub = won ? T('친구를 이겼어요!', 'You beat your friend!') : tie ? '' : T('리매치?', 'Rematch?');
+  $('endSub').textContent = sub; streakNote();
+  $('againBtn').textContent = M.mode === 'online' ? T('↻ 리매치', '↻ Rematch') : T('↻ 다시 하기', '↻ Play again');
+  $('againBtn').hidden = M.mode === 'demo';
+  if (window.adBanner && !$('adSlot').childElementCount) adBanner($('adSlot'));
+  setTimeout(() => { if (M && M.done) $('endOv').hidden = false; }, 900);
+}
+$('againBtn').onclick = () => { $('endOv').hidden = true; if (M.mode === 'online') return net.rematch(); if (M.mode === 'daily') return startDaily(); startCpu(); };
+$('menuBtn').onclick = () => { $('endOv').hidden = true; quit(); };
+$('shareBtn').onclick = async () => {
+  const g = M && M.g, me = M ? M.me : 0, url = 'https://rank-game.com/games/trap-card-baseball';
+  const text = g && me >= 0 ? T(`트랩카드 야구에서 ${g.score[me]}:${g.score[1 - me]}로 ${g.winner === me ? '이겼어요' : '졌어요'} ⚾🃏 너도 해 봐!`, `I ${g.winner === me ? 'won' : 'lost'} ${g.score[me]}-${g.score[1 - me]} in Trap Card Baseball ⚾🃏 Your turn!`) : T('함정 카드로 뒤집는 야구 게임 ⚾🃏', 'Baseball with trap cards ⚾🃏');
+  try { if (navigator.share) return await navigator.share({ title: 'Trap Card Baseball', text, url }); } catch { return; }
+  try { await navigator.clipboard.writeText(`${text} ${url}`); toast(T('복사했어요! 📋', 'Copied! 📋')); } catch { toast(url, 5000); }
+};
+function quit() {
+  if (net.on) leaveRoom(true);
+  endMatchTimers(); M = null; ctl.meter = null;
+  $('ui').hidden = true; $('endOv').hidden = true; $('trap').hidden = true; $('titleScr').hidden = false; $('home').hidden = top !== self; $('lang').hidden = false; $('rotate').hidden = true;
+  ballMesh.visible = false; for (const r of crew.runners) r.visible = false;
+  drawBoard(null); streakNote();
+}
+
+// ---------- menu ----------
+let myTeam = store.get('tcb-team', 0), diff = store.get('tcb-diff', 'pro');
+$('teamPick').innerHTML = WB.TEAMS.map((t, i) => `<button data-i="${i}"><i style="border-color:${t.c1};background:${t.c2};color:${t.c1}">${t.ab[0]}</i>${t.ab}</button>`).join('');
+const markTeam = () => { for (const b of $('teamPick').children) b.classList.toggle('on', +b.dataset.i === myTeam); };
+for (const b of $('teamPick').children) b.onclick = () => { myTeam = +b.dataset.i; store.set('tcb-team', myTeam); markTeam(); SFX.click(); };
+const markDiff = () => { for (const b of $('diffSeg').children) b.classList.toggle('on', b.dataset.d === diff); };
+for (const b of $('diffSeg').children) b.onclick = () => { diff = b.dataset.d; store.set('tcb-diff', diff); markDiff(); };
+markTeam(); markDiff();
+$('name').value = store.get('tcb-name', '');
+addEventListener('rg-auth', () => { if (window.rgAuth?.user?.nick && !$('name').value) $('name').value = rgAuth.user.nick.slice(0, 12); });
+const myName = () => { const n = ($('name').value.trim() || T('선수', 'Player')).slice(0, 12); const v = BAD.test(n) ? 'Player' : n; store.set('tcb-name', v); return v; };
+function startCpu() {
+  myName(); const opp = (myTeam + 1 + Math.floor(Math.random() * 5)) % 6;
+  // you bat first as the visitors
+  startMatch({ mode: 'cpu', me: 0, away: myTeam, home: opp, diff, names: [myName(), 'CPU'] });
+}
+function startDaily() {
+  myName(); const r = WB.mul(+ymd()), opp = (myTeam + 1 + Math.floor(r() * 5)) % 6;
+  startMatch({ mode: 'daily', me: 0, away: myTeam, home: opp, diff: 'pro', hands: [WB.deal(r), WB.deal(r)], names: [myName(), 'CPU'], daily: ymd() });
+}
+$('cpuBtn').onclick = startCpu; $('dailyBtn').onclick = startDaily;
+function helpHtml() {
+  return T(`<h3>게임 방법</h3><ul>
+<li><b>타격</b>: 타격 원을 공이 올 곳에 맞추고(드래그/마우스/방향키) 공이 홈플레이트에 올 때 <b>스윙</b>(버튼/클릭/스페이스). 원 중앙에 맞을수록, 타이밍이 정확할수록 강한 타구! 원 위쪽으로 맞으면 땅볼, 아래쪽이면 뜬공. 빠르면 당겨 치고, 늦으면 밀어 칩니다.</li>
+<li><b>투구</b>: 구종(1–5)을 고르고 조준한 뒤 <b>투구</b>를 눌러 미터를 시작, <b>초록</b>에서 다시 눌러 멈추세요. 빗나가면 공이 한가운데로 몰립니다(실투). 투구수가 많아지면 지쳐요.</li>
+<li><b>수비와 주루</b>: 땅볼·안타가 잡히는 순간 화면이 멈춰요. 수비 쪽은 <b>송구할 베이스</b>(1–4)를, 공격 쪽은 <b>한 베이스 더 달리기</b>(R) 또는 <b>멈춤</b>(H)을 고르세요. 상대가 던지는 곳으로 달리면 아웃!</li>
+<li><b>함정 카드</b>: 경기마다 랜덤 카드 5장(전설 10종 포함 총 50종). 투구 전 <b>카드 타임</b>에 탭해서 사용, 타석당 한 장. CPU와 친구도 카드를 씁니다!</li>
+<li>3이닝 경기 · 동점이면 연장(2루 주자 승부치기). 프로·에이스에서 이기면 연승이 랭킹에 올라갑니다.</li></ul><button class="big cta" id="helpClose">확인</button>`,
+  `<h3>How to play</h3><ul>
+<li><b>Batting</b>: move your hitting circle to where the pitch will cross (drag, mouse or arrow keys) and <b>SWING</b> as it reaches the plate (button, click or Space). Centre of the circle + perfect timing = a rocket. Ball above your circle's centre = fly ball, below = grounder. Early = pull, late = opposite field.</li>
+<li><b>Pitching</b>: pick a pitch (1–5), aim, press <b>PITCH</b> to start the meter and press again in the <b>green</b>. A bad stop leaves it over the middle. Pitchers tire as the pitch count climbs.</li>
+<li><b>Fielding and running</b>: when a grounder or a hit is fielded, the play freezes. The fielding side picks the <b>base to throw to</b> (1–4); the batting side picks <b>RUN</b> for an extra base (R) or <b>HOLD</b> (H). Run where they throw and you're out!</li>
+<li><b>Trap cards</b>: 5 random cards every game from a deck of 50 (10 legendary). Tap one during <b>CARD TIME</b> before the pitch, one per at-bat. The CPU and your friend have cards too!</li>
+<li>3 innings · ties go to extra innings with a runner on second. Pro and Ace win streaks go on the leaderboard.</li></ul><button class="big cta" id="helpClose">Got it</button>`);
+}
+function openHelp() { $('helpBox').innerHTML = helpHtml(); $('helpOv').hidden = false; $('helpClose').onclick = () => ($('helpOv').hidden = true); }
+$('helpBtn').onclick = openHelp; $('pHelpBtn').onclick = openHelp;
+$('cardsBtn').onclick = () => {
+  $('cardsBox').innerHTML = `<h3>${T('함정 카드 50장', 'All 50 trap cards')}</h3><div class="grid50">${[...WB.CARDS].sort((a, b) => b.tier - a.tier).map((c) => `<div class="mini t${c.tier}"><span style="font-size:20px">${c.i}</span> <span style="font-size:10px;letter-spacing:1px">${T(...TIERN[c.tier])} · ${T(...ROLE[c.role])}</span><b>${c[LANG][0]}</b><span>${c[LANG][1]}</span></div>`).join('')}</div><button class="big cta" id="cardsClose">${T('닫기', 'Close')}</button>`;
+  $('cardsOv').hidden = false; $('cardsClose').onclick = () => ($('cardsOv').hidden = true);
+};
+for (const id of ['helpOv', 'cardsOv', 'cardOv']) $(id).addEventListener('pointerdown', (e) => { if (e.target.id === id) $(id).hidden = true; });
+
+// =====================================================================
+// ONLINE
+// =====================================================================
+const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
+const fb = initializeApp({ apiKey: 'AIzaSyDz5J34ahi7fP48CU2cPrp1FNmqK-20D5E', authDomain: 'hatdoc-blog-1048.firebaseapp.com', projectId: 'hatdoc-blog-1048' });
+const db = getFirestore(fb);
+const ROOMS = 'trapCardBaseball';
+const net = { on: false, host: false, code: '', room: null, unsub: null, peer: null, other: null, rematchVotes: new Set() };
+const gathered = (pc) => new Promise((res) => { if (pc.iceGatheringState === 'complete') return res(); const t = setTimeout(res, 3000); pc.addEventListener('icegatheringstatechange', () => pc.iceGatheringState === 'complete' && (clearTimeout(t), res())); });
+function send(m) { if (!M || M.mode !== 'online') return; const ch = net.peer?.r; if (ch?.readyState === 'open') ch.send(JSON.stringify(m)); }
+const sendRaw = (m) => { const ch = net.peer?.r; if (ch?.readyState === 'open') ch.send(JSON.stringify(m)); };
+function wire(peer) {
+  peer.r.onmessage = (e) => { try { onNet(JSON.parse(e.data)); } catch (err) { console.warn(err); } };
+  let closed = false; const close = () => { if (!closed && net.on) { closed = true; toast(T('상대가 나갔어요', 'Your opponent left')); leaveRoom(); } };
+  peer.pc.onconnectionstatechange = () => { if (['failed', 'closed', 'disconnected'].includes(peer.pc.connectionState)) close(); };
+  peer.r.onclose = close;
+  peer.r.onopen = () => { sendRaw({ k: 'hi', name: myName(), team: myTeam }); lobbyStatus(); };
+  if (peer.r.readyState === 'open') peer.r.onopen();
+}
+async function mutate(fn) { try { await runTransaction(db, async (t) => { const ref = doc(db, ROOMS, net.code), s = await t.get(ref); if (!s.exists()) return; const r = fn(s.data()); if (r) t.set(ref, r); }); } catch (e) { console.warn(e); } }
+async function createRoom(pub) {
+  await leaveRoom(true); myName();
+  for (let i = 0; i < 5; i++) {
+    const c = rid(5), ref = doc(db, ROOMS, c);
+    try {
+      let ok = false;
+      await runTransaction(db, async (t) => { const s = await t.get(ref); if (s.exists() && Date.now() - s.data().created < 7200e3) return; t.set(ref, { code: c, pub, created: Date.now(), host: me.id, phase: 'lobby', players: { [me.id]: { n: myName() } }, sig: {} }); ok = true; });
+      if (!ok) continue;
+      Object.assign(net, { on: true, host: true, pub, code: c, other: null }); location.hash = c;
+      net.unsub = onSnapshot(ref, (s) => { net.room = s.data(); hostSignal(); lobbyStatus(); });
+      showLobby(); return true;
+    } catch (e) { console.warn(e); toast(T('방을 만들 수 없어요. 인터넷을 확인하세요.', 'Could not create a room. Check your internet.')); return false; }
+  }
+}
+let answering = false;
+async function hostSignal() {
+  const r = net.room; if (!r || net.peer || answering) return;
+  const [pid, s] = Object.entries(r.sig || {}).find(([, v]) => v.o && !v.a) || []; if (!pid) return;
+  answering = true;
+  const pc = new RTCPeerConnection(ICE), peer = { pc };
+  pc.ondatachannel = (e) => { peer[e.channel.label] = e.channel; if (peer.r) wire(peer); };
+  await pc.setRemoteDescription({ type: 'offer', sdp: s.o }); await pc.setLocalDescription(await pc.createAnswer()); await gathered(pc);
+  net.peer = peer;
+  await mutate((r) => { if (!r.sig[pid]) return null; r.sig[pid].a = pc.localDescription.sdp; r.phase = 'play'; return r; });
+  answering = false;
+}
+async function joinRoom(c) {
+  await leaveRoom(true); myName();
+  const ref = doc(db, ROOMS, c), pc = new RTCPeerConnection(ICE);
+  const peer = { pc, r: pc.createDataChannel('r') };
+  await pc.setLocalDescription(await pc.createOffer()); await gathered(pc);
+  let ok = false, why = T('방을 찾을 수 없어요', 'Room not found');
+  try {
+    await runTransaction(db, async (t) => {
+      const s = await t.get(ref), r = s.exists() ? s.data() : null;
+      if (!r || Date.now() - r.created > 7200e3) return;
+      if (Object.keys(r.players).length >= 2 || r.phase !== 'lobby') { why = T('방이 꽉 찼어요', 'That room is full'); return; }
+      r.players[me.id] = { n: myName() }; r.sig[me.id] = { o: pc.localDescription.sdp }; t.set(ref, r); ok = true;
+    });
+  } catch (e) { console.warn(e); why = T('연결할 수 없어요. 인터넷을 확인하세요.', 'Could not connect. Check your internet.'); }
+  if (!ok) { pc.close(); toast(why); return false; }
+  Object.assign(net, { on: true, host: false, pub: false, code: c, peer, other: null }); location.hash = c;
+  wire(peer);
+  net.unsub = onSnapshot(ref, async (s) => {
+    net.room = s.data(); if (!net.room) return;
+    const a = net.room.sig?.[me.id]?.a; if (a && !pc.remoteDescription) await pc.setRemoteDescription({ type: 'answer', sdp: a });
+    if (!net.room.players[net.room.host]) { toast(T('방장이 나갔어요', 'The host left')); leaveRoom(); }
+    lobbyStatus();
+  });
+  setTimeout(() => { if (net.on && net.code === c && peer.r.readyState !== 'open') { toast(T('상대와 연결하지 못했어요 (일부 네트워크는 직접 연결을 막아요). 다시 시도하거나 Wi-Fi를 써 보세요.', "Couldn't connect to that player (some networks block direct connections). Try again or use Wi-Fi."), 5000); leaveRoom(); } }, 16000);
+  showLobby(); return true;
+}
+async function quickMatch() {
+  myName();
+  try {
+    const snap = await getDocs(query(collection(db, ROOMS), where('pub', '==', true), where('phase', '==', 'lobby'), limit(15)));
+    const open = snap.docs.map((d) => d.data()).filter((r) => Date.now() - r.created < 20 * 60e3 && Object.keys(r.players).length === 1 && !r.players[me.id]);
+    for (const r of shuffle(open)) if (await joinRoom(r.code)) return;
+  } catch (e) { console.warn(e); }
+  await createRoom(true);
+}
+function showLobby() { $('titleScr').hidden = true; $('lobbyScr').hidden = false; lobbyStatus(); }
+function lobbyStatus() {
+  if (!net.on || $('lobbyScr').hidden) return;
+  const open = net.peer?.r?.readyState === 'open';
+  $('lobbyKind').textContent = (net.room?.pub ?? net.pub) ? T('빠른 매칭 · 상대를 찾는 중', 'QUICK MATCH · waiting for anyone online') : T('비공개 방 · 친구에게 코드를 보내세요', 'PRIVATE ROOM · send the code to a friend');
+  $('lobbyCode').textContent = net.code;
+  $('lobbyStatus').textContent = open ? T('상대 연결됨! 곧 시작합니다…', 'Opponent connected! Starting…') : net.host ? T('상대를 기다리는 중… (이 화면을 열어 두세요)', 'Waiting for an opponent… (keep this open)') : T('연결 중…', 'Connecting…');
+}
+// the host deals and flips for home/away once both are connected and introduced
+function hostStart() {
+  if (!net.host || !net.other) return;
+  const hostHome = Math.random() < 0.5, hostTeam = myTeam, guestTeam = net.other.team === myTeam ? (myTeam + 1) % 6 : net.other.team;
+  const away = hostHome ? guestTeam : hostTeam, home = hostHome ? hostTeam : guestTeam, hostSide = hostHome ? 1 : 0;
+  const names = hostHome ? [net.other.name, myName()] : [myName(), net.other.name];
+  const g = WB.newGame({ away, home, diff: 'pro', names, innings: 3 });
+  sendRaw({ k: 'start', g, side: 1 - hostSide, names });
+  startMatch({ mode: 'online', host: true, me: hostSide, g, names });
+}
+function onNet(m) {
+  if (m.k === 'hi') { net.other = { name: String(m.name || 'Player').slice(0, 12), team: clamp(m.team | 0, 0, 5) }; if (net.host && !M) setTimeout(hostStart, 600); return; }
+  if (m.k === 'start' && !net.host) { net.rematchVotes.clear(); startMatch({ mode: 'online', host: false, me: m.side, g: m.g, names: m.names }); return; }
+  if (m.k === 'rematch') { net.rematchVotes.add(net.host ? 'g' : 'h'); tryRematch(); return; }
+  if (!M || M.mode !== 'online') return;
+  if (net.host) { // messages from the guest
+    const gs = M.me === 0 ? 1 : 0;
+    if (m.k === 'pi' && M.phase === 'ready' && WB.fldSide(M.g) === gs) hostPitch(m.inp || {});
+    else if (m.k === 'sw' && WB.batSide(M.g) === gs && M.phase === 'pitch') { const sw = m.sw || {}; hostSwing({ sw: !!sw.sw, dt: +sw.dt || 0, cx: clamp(+sw.cx || 0, -1.6, 1.6), cy: clamp(+sw.cy || 0, -1.6, 1.6), h: 1 }); }
+    else if (m.k === 'cd') hostCard(gs, m.id, m.choice);
+    else if (m.k === 'rd' && M.phase === 'ready' && WB.batSide(M.g) === gs) M.readyAt = Math.min(performance.now(), M.readyAt + 3000); // restart the window, at most 3s later
+    else if (m.k === 'dc') hostRecord(gs, { ...(m.go !== undefined ? { go: m.go } : {}), ...(m.to !== undefined ? { to: m.to } : {}) });
+    return;
+  }
+  // messages from the host
+  M.pending.push(m); flushPending();
+}
+function flushPending() {
+  while (M && M.pending.length) {
+    const m = M.pending[0];
+    if (M.phase === 'play' && m.k !== 'cd' && m.k !== 'pd') return; // let the current play finish first
+    M.pending.shift();
+    if (m.k === 'st') { M.g = m.g; M.v = JSON.parse(JSON.stringify(m.g)); if (m.ph === 'ready') enterReady(m.cw || 0); }
+    else if (m.k === 'go') { M.g = m.g; beginPitch(m.p, m.g); }
+    else if (m.k === 'pl') { M.g = m.g; if (M.p) showPlay(m.pl, m.g); }
+    else if (m.k === 'cd') { M.g = m.g; cardShown(m.s, m.id, m.g); }
+    else if (m.k === 'pd') { M.g = m.g; if (M.play && M.play.pend) { Object.assign(M.play, m.pl); applyDecision(M.play, m.g); } }
+    else if (m.k === 'end') { M.g = m.g; M.v = JSON.parse(JSON.stringify(m.g)); refreshHUD(); showEnd(m.g); }
+  }
+}
+net.rematch = () => { net.rematchVotes.add(net.host ? 'h' : 'g'); sendRaw({ k: 'rematch' }); $('endSub').textContent = T('상대를 기다리는 중…', 'Waiting for your opponent…'); $('endOv').hidden = false; tryRematch(); };
+function tryRematch() {
+  if (!net.rematchVotes.has('h') || !net.rematchVotes.has('g')) { if (!$('endOv').hidden) $('againBtn').textContent = net.rematchVotes.size ? T('↻ 리매치 (상대가 원해요!)', '↻ Rematch (opponent wants one!)') : T('↻ 리매치', '↻ Rematch'); return; }
+  net.rematchVotes.clear(); $('endOv').hidden = true;
+  if (net.host) { endMatchTimers(); M = null; hostStart(); }
+}
+async function leaveRoom(quiet) {
+  if (!net.on) return;
+  const c = net.code, host = net.host;
+  net.on = false; net.unsub?.(); net.unsub = null;
+  try { net.peer?.pc.close(); } catch {}
+  net.peer = null; net.room = null; net.code = ''; net.other = null; net.rematchVotes.clear();
+  if (c) { net.code = c; await mutate((r) => { delete r.players[me.id]; delete r.sig[me.id]; if (host) r.phase = 'play'; return r; }); net.code = ''; }
+  history.replaceState(null, '', location.pathname + location.search);
+  if (!quiet) { if (M) { endMatchTimers(); M = null; } $('ui').hidden = true; $('endOv').hidden = true; $('lobbyScr').hidden = true; $('titleScr').hidden = false; $('home').hidden = top !== self; $('lang').hidden = false; }
+}
+$('quickBtn').onclick = () => quickMatch();
+$('createBtn').onclick = () => createRoom(false);
+$('joinBtn').onclick = () => { const c = $('codeIn').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length !== 5) return toast(T('방 코드는 5글자예요', 'Room codes have 5 characters')); joinRoom(c); };
+$('codeIn').onkeydown = (e) => { if (e.key === 'Enter') $('joinBtn').click(); };
+$('leaveBtn').onclick = () => leaveRoom();
+$('inviteBtn').onclick = async () => { const u = `https://rank-game.com/games/trap-card-baseball#${net.code}`; try { await navigator.clipboard.writeText(u); toast(T('초대 링크 복사됨! 📋', 'Invite link copied! 📋')); } catch { toast(u, 6000); } };
+addEventListener('pagehide', () => { if (net.on) leaveRoom(true); });
+if (window.TCB_OFFLINE) { $('onlineBox').hidden = true; $('onlineLink').hidden = false; }
+
+// ---------- demo (title background, preview clip) + test hooks ----------
+window.startDemo = () => { startMatch({ mode: 'demo', me: -1, away: 1, home: 0, diff: 'ace', names: ['CPU', 'CPU'] }); $('ui').hidden = false; };
+window.tcb = { WB, get M() { return M; }, ctl, CAMS, camS, crew, banner, hostReady, enterReady, refreshScene, refreshHUD, startCpu, startDaily, startMatch, hostPitch, hostSwing, hostCard, pressSwing, pressPitch, quit, net, onNet, arrivalIn: () => arrivalIn() };
+applyLang(); resize(); requestAnimationFrame(frame);
+if (location.hash === '#demo') startDemo();
+else if (/^#[A-Z0-9]{5}$/i.test(location.hash) && !window.TCB_OFFLINE) setTimeout(() => joinRoom(location.hash.slice(1).toUpperCase()), 300);
+</script>
+</body>
+</html>
