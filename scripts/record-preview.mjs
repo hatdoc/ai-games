@@ -249,6 +249,12 @@ const BOTS = {
     await page.evaluate(() => { __dwm.start(1); const { P, keys } = __dwm; Object.assign(P, { x: 5.9, z: 5.7, y: 0, yaw: .55, pitch: -.1, crouch: true }); keys.KeyW = 1; let k = 0; setInterval(() => { k++; __dwm.P.yaw = .55 + Math.min(k, 120) / 120 * .9; }, 60); });
     await page.waitForTimeout(14000);
   } },
+  'trap-card-baseball': { skip: 2.4, len: 12, poster: 7.5, async play(page) { // CPU vs CPU demo with two runners on and every swing squared up: hit, follow cam, a throw
+    await page.evaluate(() => {
+      const cs = WB.cpuSwing; WB.cpuSwing = (g, p) => ({ ...cs(g, p), sw: true, dt: 0.01, cx: p.ex, cy: p.ey + 0.1 });
+      startDemo(); setInterval(() => { const M = tcb.M; if (M && M.phase === 'ready' && !M.g.bases[0]) M.g.bases = [1, 1, 0]; }, 100);
+    });
+  } },
   'line-mafia': { skip: 1.5, len: 9, poster: 7, async play(page) { // multiplayer: play the built-in demo room (bots draw a cat, one is the mafia)
     await page.evaluate(() => startDemo());
   } },
