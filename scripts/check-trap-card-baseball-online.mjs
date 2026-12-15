@@ -26,13 +26,18 @@ const pages = await Promise.all([0, 1].map(async (i) => {
 await Promise.all(pages.map((p, i) => p.exposeFunction('__send', (s) => pages[1 - i].evaluate((s) => tcb.onNet(JSON.parse(s)), s).catch(() => {}))));
 await Promise.all(pages.map((p, i) => p.evaluate((host) => {
   Object.assign(tcb.net, { on: true, host, code: 'TEST1', peer: { r: { readyState: 'open', send: (s) => window.__send(s) } } });
-  window.__log = { mine: [], cw: [], plays: [] };
+  window.__log = { mine: [], cw: [], plays: [], base: [] };
   const W = tcb.WB;
   setInterval(() => { // the bot: pitch, swing, play a card in card time, answer the throw / run question
     const M = tcb.M; if (!M || M.mode !== 'online') return;
     if (host && M.phase === 'ready' && !M.g.bases[0] && !M.__seed) { M.__seed = 1; M.g.bases = [1, 1, 0]; } // runners on so decisions come up often
     if (M.phase !== 'ready') M.__seed = 0;
     const bat = W.batSide(M.g) === M.me;
+    const pd = (q) => { const x = document.querySelector(q); if (x) { x.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); window.__log.base.push(q); } };
+    if (M.phase === 'ready' && bat && !M.__stl) { M.__stl = 1; M.__ks = (M.__ks || 0) + 1; if (M.__ks % 2) pd('#baseCtl [data-steal]'); } // every other at-bat, send a runner
+    if (M.phase !== 'ready') M.__stl = 0;
+    if (M.phase === 'ready' && !bat && !M.__pp && !M.__pko) { M.__pko = 1; M.__kp = (M.__kp || 0) + 1; if (M.__kp % 3 === 1) { pd('#baseCtl [data-pk]'); return; } } // every third pitch, check a base first
+    if (M.phase === 'pitch') M.__pko = 0;
     if (M.phase === 'ready' && !bat && !M.__pp) { M.__pp = 1; tcb.ctl.aim.x = 0; tcb.ctl.aim.y = 0; tcb.pressPitch(); setTimeout(() => { tcb.pressPitch(); }, 450); setTimeout(() => (M.__pp = 0), 1500); }
     if (M.phase === 'ready' && bat && M.cw && !M.__cwSeen) { M.__cwSeen = 1; window.__log.cw.push({ cw: M.cw, at: performance.now() }); }
     if (M.phase === 'pitch') M.__cwSeen = 0;
@@ -65,5 +70,7 @@ ok(compared >= 8 && mismatch === 0, `guest state matches the host at ${compared}
 ok(logs[1].mine.length > 0, `the guest made ${logs[1].mine.length} throw/run choices (host ${logs[0].mine.length}); balls in play ${hostDecs}`);
 const cw = logs.flatMap((l) => l.cw).filter((c) => c.go);
 ok(cw.length > 0 && cw.every((c) => c.go - c.at >= c.cw * 1000 - 400 /* the guest hears 'ready' a relay hop late */), `pitches wait out the batter's card time: ${cw.map((c) => ((c.go - c.at) / 1000).toFixed(1) + '/' + c.cw + 's').join(' ')}`);
+const base = logs.map((l) => l.base), hostLog = await pages[0].evaluate(() => tcb.M.g.log);
+ok(base.flat().some((q) => /steal/.test(q)) && hostLog.some((r) => /^pk$/i.test(r)), `steals and pickoffs were played online (host ${base[0].length}, guest ${base[1].length} presses; pickoffs in the log ${hostLog.filter((r) => /^pk$/i.test(r)).length})`);
 ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors[0] : ''));
 await browser.close(); server.close(); process.exit(fails.length ? 1 : 0);
