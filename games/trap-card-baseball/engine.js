@@ -85,12 +85,12 @@ function walk(g) {
   g.bases[0] = 1; addRuns(g, runs); return runs;
 }
 function endAB(g) {
-  const b = batSide(g); g.ord[b] = (g.ord[b] + 1) % 9; g.balls = g.strikes = 0; g.used = [0, 0]; clearFx(g, 'ab');
+  const b = batSide(g); g.ord[b] = (g.ord[b] + 1) % 9; g.balls = g.strikes = 0; g.used = [0, 0]; g.steal = 0; g.pk = 0; clearFx(g, 'ab');
   if (g.outs >= 3 && !g.over) endHalf(g);
 }
 function endHalf(g) {
   clearFx(g, 'ab'); clearFx(g, 'inn'); clearFx(g, 'pitch');
-  g.outs = g.balls = g.strikes = 0; g.bases = [0, 0, 0]; g.halfRuns = 0; g.used = [0, 0];
+  g.outs = g.balls = g.strikes = 0; g.bases = [0, 0, 0]; g.halfRuns = 0; g.used = [0, 0]; g.steal = 0; g.pk = 0;
   if (g.half === 0) {
     if (g.inn >= g.innings && g.score[1] > g.score[0]) { g.over = 1; g.winner = 1; return; }
     g.half = 1; g.line[1][g.inn - 1] = 0;
@@ -223,6 +223,32 @@ function playCard(g, s, id, choice, r = Math.random) {
   return true;
 }
 
+// ---------- steals and pickoffs ----------
+// the batting side secretly sends the runner on `from` (1 or 2) on the next pitch; the next base must be empty
+const canSteal = (g, from) => (from === 1 || from === 2) && !!g.bases[from - 1] && !g.bases[from] && !g.steal && !g.pend && !g.over;
+function setSteal(g, from) { if (!canSteal(g, from)) return false; g.steal = from; return true; }
+// the pitcher throws over to `base` (1-3) instead of pitching, at most 3 times an at-bat. A runner who is going is
+// usually caught leaning; one who isn't almost never is. A runner who beats the throw while going takes the base.
+const canPickoff = (g, base) => base >= 1 && base <= 3 && !!g.bases[base - 1] && (g.pk || 0) < 3 && !g.pend && !g.over;
+function pickoff(g, base, r = Math.random) {
+  if (!canPickoff(g, base)) return null;
+  g.pk = (g.pk || 0) + 1; g.ev++;
+  const going = g.steal === base, out = r() < (going ? 0.75 : 0.04) * (has(g, 'speedy') ? 0.6 : 1);
+  const res = { base, going: going ? 1 : 0, out: out ? 1 : 0, adv: 0 };
+  if (going) g.steal = 0;
+  if (out) { g.bases[base - 1] = 0; g.outs++; if (g.outs >= 3) endHalf(g); }
+  else if (going && !g.bases[base]) { g.bases[base - 1] = 0; g.bases[base] = 1; res.adv = 1; }
+  g.log.push(out ? 'PK' : 'pk');
+  return res;
+}
+// the catcher's throw on a steal, after a pitch that wasn't put in play (a foul sends the runner back)
+function runSteal(g, play, from, r) {
+  if (!from || play.res === 'BB' || g.over || !g.bases[from - 1] || g.bases[from]) return;
+  const p = play.p, safe = clamp(0.74 - (p.v - 135) * 0.007 - (from === 2 ? 0.1 : 0) + (Math.abs(p.ey) > 1.3 ? 0.08 : 0) + (has(g, 'speedy') ? 0.15 : 0) - (has(g, 'arm') ? 0.15 : 0), 0.3, 0.9);
+  g.bases[from - 1] = 0;
+  if (r() < safe) { g.bases[from] = 1; play.steal = { from, ok: 1 }; }
+  else { g.outs++; play.outs++; play.steal = { from, ok: 0 }; if (g.outs >= 3 && !g.over) endHalf(g); }
+}
 // ---------- the pitch ----------
 function pitch(g, inp, r = Math.random) {
   const f = fldSide(g), P = PITCHES[inp.type] ? inp.type : 'FB', T = PITCHES[P], pit = pitcher(g);
@@ -305,8 +331,10 @@ function fielders(g) {
 function resolve(g, p, sw, r = Math.random) {
   g.prev = snap(g);
   const b = batSide(g), bt = batter(g), d = DIFF[g.diff], runs0 = g.score[b];
-  const play = { res: '', kind: 'pitch', p, sw: !!(sw && sw.sw), runs: 0, outs: 0 };
-  const fin = () => { clearFx(g, 'pitch'); play.runs = g.score[b] - runs0; g.last = { bat: b, res: play.res, runs: play.runs }; g.ev++; g.log.push(play.res); return play; };
+  const play = { res: '', kind: 'pitch', p, sw: !!(sw && sw.sw), runs: 0, outs: 0 }, st = g.steal || 0, half = g.inn * 2 + g.half;
+  g.steal = 0;
+  // a foul or a ball in play sends a stealing runner back
+  const fin = () => { if (play.kind === 'pitch' && half === g.inn * 2 + g.half) runSteal(g, play, st, r); clearFx(g, 'pitch'); play.runs = g.score[b] - runs0; g.last = { bat: b, res: play.res, runs: play.runs }; g.ev++; g.log.push(play.res); return play; };
   const strike = (swinging) => {
     if (g.strikes < 2) { g.strikes++; play.res = swinging ? 'SW' : 'S'; return; }
     if (swinging && has(g, 'second')) { delete g.fx.second; play.res = 'F'; play.saved = 1; return; }
@@ -491,6 +519,18 @@ function cpuPitch(g, r = Math.random) {
   else { ax = sg * (0.55 + r() * 0.9); ay = -1.3 + r() * 2.5; }
   return { type, ax, ay, q: clamp(d.q + gauss(r) * 0.12, 0.05, 1) };
 }
+// CPU baserunning: now and then it sends the runner on 1st (rarely the one on 2nd); with two outs less often
+function cpuSteal(g, r = Math.random) {
+  const k = g.outs === 2 ? 0.5 : 1;
+  if (canSteal(g, 1) && r() < 0.13 * k) return 1;
+  if (canSteal(g, 2) && r() < 0.05 * k) return 2;
+  return 0;
+}
+// CPU pitcher: sometimes checks the lead runner before pitching (it can't see whether the runner is going)
+function cpuPickoff(g, r = Math.random) {
+  const base = g.bases[1] && !g.bases[2] ? 2 : g.bases[0] && !g.bases[1] ? 1 : 0;
+  return base && canPickoff(g, base) && r() < 0.14 ? base : 0;
+}
 function cpuSwing(g, p, r = Math.random) {
   const d = DIFF[g.diff], f = p.fx, read = f.peek || f.eagle;
   const sl = d.loc * (f.fog ? 1.5 : 1) * (f.blind ? 1.6 : 1) * (read ? 0.35 : 1) * (f.tstop ? 0.4 : 1);
@@ -533,6 +573,6 @@ function cpuCard(g, s, r = Math.random) {
 
 const WB = { ZW, ZB, ZT, ZH, ZC, BALL, BASE, WALL, BASES, TEAMS, ROSTERS, PITCHES, DIFF, CARDS, CARD, RELEASE, POS, OF, IF,
   clamp, mul, gauss, newGame, deal, canPlay, playCard, pitch, pitchPos, resolve, flight, fenceR, fielders, cpuPitch, cpuSwing, cpuCard,
-  batSide, fldSide, batter, pitcher, has, runners, endHalf, snap, decide, plan, outcome, cpuThrow, cpuGo };
+  batSide, fldSide, batter, pitcher, has, runners, endHalf, snap, decide, plan, outcome, cpuThrow, cpuGo, canSteal, setSteal, canPickoff, pickoff, cpuSteal, cpuPickoff };
 if (typeof module !== 'undefined') module.exports = WB; else window.WB = WB;
 })();

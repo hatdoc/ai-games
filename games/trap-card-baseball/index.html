@@ -92,6 +92,8 @@
   #pitStrip { left: max(8px, env(safe-area-inset-left)); top: calc(max(8px, env(safe-area-inset-top)) + 100px); }
   #pinfo { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: var(--panel); box-shadow: 0 0 0 2px #fff, 0 4px 0 2px #0b1640; border-radius: 99px; padding: 2px 16px; font-size: 16px; font-weight: 800; pointer-events: none; white-space: nowrap; text-shadow: 0 2px 0 #0b1640; }
   #pinfo b { color: var(--gold); }
+  #baseCtl { position: absolute; right: max(10px, env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + 62px); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; z-index: 11; }
+  #baseCtl button { padding: 8px 16px; font-size: 16px; border-radius: 99px; } #baseCtl button small { opacity: .75; margin-left: 6px; font-size: 13px; } #baseCtl button[disabled] { opacity: .85; }
   #fxList { position: absolute; left: max(8px, env(safe-area-inset-left)); top: calc(max(8px, env(safe-area-inset-top)) + 136px); display: flex; flex-direction: column; gap: 5px; pointer-events: none; }
   #fxList div { font-size: 12px; font-weight: 800; background: linear-gradient(180deg, #ffe680, #ffc21a); color: #4a3000; border-radius: 99px; padding: 1px 10px; box-shadow: 0 0 0 2px #fff, 0 3px 0 1px #a06a00; }
   #fxList div.opp { background: linear-gradient(180deg, #ff8a95, #f0303e); color: #fff; text-shadow: 0 1px 0 #7a0e1a; box-shadow: 0 0 0 2px #fff, 0 3px 0 1px #7a0e1a; }
@@ -201,6 +203,7 @@
   <div id="msg" hidden></div>
   <div id="banner"></div>
   <div id="meterWrap" hidden></div>
+  <div id="baseCtl" hidden></div>
   <div id="ctlBat" hidden><button class="round" id="swingBtn">SWING</button></div>
   <div id="ctlPit" hidden><div class="types" id="types"></div><button class="round" id="pitchBtn">PITCH</button></div>
   <div id="hand"></div>
@@ -837,8 +840,9 @@ function hostReady() {
   send({ k: 'st', g, ph: 'ready', cw: M.cw });
   enterReady(M.cw);
   const pit = WB.fldSide(g), bat = WB.batSide(g);
-  // the CPU (vs CPU and demo) thinks, maybe plays a card, then pitches
-  if (!isHumanSide(pit)) later(0.9 + Math.random() * 0.9, () => { if (M.phase !== 'ready') return; cpuCardTry(pit); cpuCardTry(bat); later(0.6, () => M.phase === 'ready' && hostPitch(WB.cpuPitch(M.g))); });
+  if (!isHumanSide(bat)) { const st = WB.cpuSteal(g); if (st) WB.setSteal(g, st); } // the CPU may send a runner (secretly)
+  // the CPU (vs CPU and demo) thinks, maybe plays a card or checks a runner, then pitches
+  if (!isHumanSide(pit)) later(0.9 + Math.random() * 0.9, () => { if (M.phase !== 'ready') return; cpuCardTry(pit); cpuCardTry(bat); const pk = WB.cpuPickoff(M.g); if (pk) return hostPickoff(pk); later(0.6, () => M.phase === 'ready' && hostPitch(WB.cpuPitch(M.g))); });
   else if (!isHumanSide(bat)) later(0.5 + Math.random(), () => M.phase === 'ready' && cpuCardTry(bat));
 }
 // seconds a human batter gets to play a card before the pitch can come (0 if there's nothing to wait for)
@@ -889,10 +893,20 @@ function enterReady(cw = 0) {
   else if (iAmBatting()) msg(T('타격 원을 맞추고 타이밍에 스윙!', 'Line up your circle and swing on time!'));
   else msg('');
 }
+// the runner going on the pitch: about half way by the time the ball reaches the plate, then in (or tagged short)
+function stealRunner(now) {
+  const s = M.stl, m = crew.runners[s.from - 1], a = WB.BASES[s.from], b = WB.BASES[s.from + 1];
+  let k = M.pa && M.p ? 0.55 * clamp(((now - M.pa.t0) / 1000 - WIND) / Math.max(0.2, arrivalIn() - WIND), 0, 1) : 0;
+  if (M.phase === 'play' && M.play && M.play.steal) k = 0.55 + 0.45 * clamp((now - M.playT0) / 1000 / 0.95, 0, M.play.steal.ok ? 1 : 0.8);
+  if (k <= 0) return;
+  m.position.set(lerp(a[0], b[0], k), 0, lerp(a[1], b[1], k)); m.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]);
+  m.userData.moving = k < 1; if (k < 1) poseRun(m, clock * 12); else poseIdle(m, clock);
+}
 function viewMode() { return iAmPitching() ? 'pit' : 'bat'; }
 function arrivalIn() { return WIND + M.p.T + (M.p.fx.tstop ? TSTOP : 0); } // seconds from the start of the pitch animation
 function beginPitch(p, g) {
   $('cardTime').hidden = true;
+  M.stl = g.steal ? { from: g.steal } : null; M.myStl = null;
   M.p = p; M.phase = 'pitch'; M.pa = { t0: performance.now() }; M.swung = false; M.trail = []; M.v.pc = g.pc; M.v.stam = g.stam;
   msg(''); refreshHUD(); renderHand(); camTo(viewMode());
   const hintType = (p.fx.hint || p.fx.peek) && iAmBatting();
@@ -925,6 +939,8 @@ function finishSwing(sw) {
 // a resolved pitch: act it out, then show the new state
 function showPlay(pl, g) {
   M.phase = 'play'; M.play = pl; M.playT0 = performance.now(); M.ng = g;
+  if (M.stl && !pl.steal) { const m = crew.runners[M.stl.from - 1], [bx, bz] = WB.BASES[M.stl.from]; m.position.set(bx, 0, bz); m.userData.moving = false; M.stl = null; } // foul or in play: back to the bag
+  if (pl.steal) M.thr = { from: [0.05, 1.4, 1.2], to: pl.steal.from + 1, t0: M.playT0 + 120, dur: 0.75 };
   $('ctlPit').hidden = true;
   if (pl.sw && !M.swingT) startSwing();
   if (pl.sw && M.swingT && performance.now() - M.swingT > 600) M.swingT = performance.now() - 120; // a remote batter's swing: show it now
@@ -936,29 +952,35 @@ function showPlay(pl, g) {
   if (pl.pend) startDecision(pl); else playResult(pl, g);
 }
 // banner + hand-off to the next pitch, timed on the play clock (it holds still while a decision is pending)
+// after the view state changes: a banner if a new half-inning started (returns whether it did)
+function halfBanner() {
+  const v = M.v, ch = v.half !== (M.lastHalf ?? v.half) || v.inn !== (M.lastInn ?? v.inn);
+  M.lastHalf = v.half; M.lastInn = v.inn;
+  if (ch && !v.over) banner(`${v.half ? T('말', 'BOTTOM') : T('초', 'TOP')} ${v.inn}`, `${teamName(v.teams[WB.batSide(v)])} ${T('공격', 'at bat')}${v.inn > v.innings ? T(' · 승부치기: 2루 주자', ' · extras: runner on 2nd') : ''}`, '#ffd23f', 1500);
+  return ch;
+}
 function playResult(pl, g) {
   const tNow = (performance.now() - M.playT0) / 1000, r = pl.res, good = (bat) => (M.me < 0 ? true : bat === M.me);
   const mineBat = good(WB.batSide(M.v)), live = pl.kind === 'inplay' || pl.kind === 'foul';
-  const dur = live ? playDuration(pl) : 1.1;
+  const dur = live ? playDuration(pl) : pl.steal ? 1.9 : 1.1;
   const col = ['1B', '2B', '3B', 'HR', 'IPHR', 'BB', 'SF'].includes(r) ? (mineBat ? '#3ddc84' : '#ff6b6b') : ['K', 'GO', 'FO', 'LO', 'PO', 'DP', 'TP', 'FC', 'TO'].includes(r) ? (mineBat ? '#ff6b6b' : '#3ddc84') : '#fff';
-  const at = pl.kind === 'inplay' ? (pl.dec ? Math.max(pl.f.t + 0.25, ...pl.thr.map((th) => th.t1 + 0.1)) : Math.min(dur - 0.3, (pl.f ? pl.f.t : 1) + 0.25)) : pl.kind === 'foul' ? 0.6 : 0.35;
+  const at = pl.kind === 'inplay' ? (pl.dec ? Math.max(pl.f.t + 0.25, ...pl.thr.map((th) => th.t1 + 0.1)) : Math.min(dur - 0.3, (pl.f ? pl.f.t : 1) + 0.25)) : pl.kind === 'foul' ? 0.6 : pl.steal ? 1.0 : 0.35;
   later(Math.max(0, at - tNow), () => {
-    const sub = pl.runs ? T(`${pl.runs}점!`, `${pl.runs} run${pl.runs > 1 ? 's' : ''} score${pl.runs > 1 ? '' : 's'}!`) : pl.xout ? T(`${BASEN[pl.xout][0]}에서 주자 아웃!`, `Runner out at ${BASEN[pl.xout][1]}!`) : pl.saved ? T('두 번째 기회가 살렸다!', 'Second Life saves you!') : pl.trap ? T('함정 발동!', 'The trap springs!') : pl.glove ? T('골든 글러브!', 'Golden Glove!') : pl.lucky ? T('행운의 바운드!', 'Lucky Bounce!') : '';
+    const sub = pl.steal ? (pl.steal.ok ? T(`${BASEN[pl.steal.from + 1][0]} 도루 성공!`, `Stolen base: ${BASEN[pl.steal.from + 1][1]}!`) : T('도루 실패!', 'Caught stealing!')) : pl.runs ? T(`${pl.runs}점!`, `${pl.runs} run${pl.runs > 1 ? 's' : ''} score${pl.runs > 1 ? '' : 's'}!`) : pl.xout ? T(`${BASEN[pl.xout][0]}에서 주자 아웃!`, `Runner out at ${BASEN[pl.xout][1]}!`) : pl.saved ? T('두 번째 기회가 살렸다!', 'Second Life saves you!') : pl.trap ? T('함정 발동!', 'The trap springs!') : pl.glove ? T('골든 글러브!', 'Golden Glove!') : pl.lucky ? T('행운의 바운드!', 'Lucky Bounce!') : '';
     banner(resText(r), sub, col, r === 'HR' ? 2200 : 1300);
     if (r === 'HR' || r === 'IPHR') { SFX.hr(); fireworks(); cheer(1, 4); }
     else if (['1B', '2B', '3B'].includes(r)) cheer(0.7, 2);
-    else if (['K', 'DP', 'TP', 'TO'].includes(r) || pl.xout) { SFX.out(); cheer(0.5, 1.5); }
+    else if (['K', 'DP', 'TP', 'TO'].includes(r) || pl.xout || (pl.steal && !pl.steal.ok)) { SFX.out(); cheer(0.5, 1.5); }
     if (!['B', 'S', 'SW', 'F'].includes(r)) pinfo(`${speedTxt(M.p.v)} · ${T(WB.PITCHES[M.p.type].ko, WB.PITCHES[M.p.type].en)}${pl.ev ? ` · ${T('타구', 'exit')} ${speedTxt(pl.ev)}` : ''}`);
     else pinfo(`${speedTxt(M.p.v)} · ${T(WB.PITCHES[M.p.type].ko, WB.PITCHES[M.p.type].en)}`);
   });
   later(Math.max(0.2, dur - tNow) + (r === 'HR' ? 0.8 : 0.2), () => {
     M.swingT = 0; M.play = null; ballMesh.visible = false; ballShadow.visible = false;
     M.v = JSON.parse(JSON.stringify(g));
-    const halfChanged = M.v.half !== (M.lastHalf ?? M.v.half) || M.v.inn !== (M.lastInn ?? M.v.inn);
-    M.lastHalf = M.v.half; M.lastInn = M.v.inn;
+    M.stl = null; M.thr = null;
     refreshScene(); refreshHUD(); renderHand();
     if (g.over) { later(0.6, () => (M.host ? finish() : null)); return; }
-    if (halfChanged) { banner(`${M.v.half ? T('말', 'BOTTOM') : T('초', 'TOP')} ${M.v.inn}`, `${teamName(M.v.teams[WB.batSide(M.v)])} ${T('공격', 'at bat')}${M.v.inn > M.v.innings ? T(' · 승부치기: 2루 주자', ' · extras: runner on 2nd') : ''}`, '#ffd23f', 1500); }
+    const halfChanged = halfBanner();
     if (M.host) later(halfChanged ? 1.7 : 0.35, hostReady);
     else { M.phase = 'between'; flushPending(); }
   });
@@ -1107,6 +1129,7 @@ function refreshHUD() {
   $('ctlBat').hidden = !(iAmBatting() && M.phase !== 'idle') || !touch;
   $('ctlPit').hidden = !iAmPitching() || M.phase === 'play';
   $('pauseBtn').hidden = M.mode === 'online';
+  renderBaseCtl();
   drawBoard(v);
 }
 function renderHand() {
@@ -1114,6 +1137,59 @@ function renderHand() {
   const v = M.v, h = v.hands[M.me];
   $('hand').innerHTML = h.map((id) => { const c = WB.CARD[id], why = M.phase !== 'ready' ? 'wait' : WB.canPlay(v, M.me, id); return `<button class="card t${c.tier} ${why ? 'off' : ''}" data-id="${id}"><span class="tr">${T(...TIERN[c.tier])}</span><span class="ic">${c.i}</span><span>${cardName(id)}</span></button>`; }).join('');
   for (const b of $('hand').children) b.onclick = (e) => { e.stopPropagation(); openCard(b.dataset.id); };
+}
+// STEAL (batting, secret until the pitch) and CHECK (pitching: a pickoff throw, 3 per at-bat) buttons
+const abKey = (g) => `${g.inn}.${g.half}.${g.ord[WB.batSide(g)]}`;
+function renderBaseCtl() {
+  const el = $('baseCtl'), v = M && M.v;
+  if (!M || M.me < 0 || M.phase !== 'ready' || v.over) { el.hidden = true; return; }
+  const B = ['', '1B', '2B', '3B'], going = M.g.steal || (M.myStl && M.myStl.ab === abKey(M.g) ? M.myStl.f : 0);
+  let h = '';
+  if (iAmBatting()) {
+    if (going) h = `<button class="gold" disabled>🏃 ${T(`${BASEN[going + 1][0]} 도루 준비!`, `Going for ${B[going + 1]}!`)}</button>`;
+    else for (const f of [1, 2]) if (WB.canSteal(v, f)) h += `<button class="gold" data-steal="${f}">🏃 ${T(`${BASEN[f + 1][0]} 도루`, `STEAL ${B[f + 1]}`)}</button>`;
+  } else if (iAmPitching()) {
+    const left = 3 - (v.pk || 0);
+    for (const b of [1, 2, 3]) if (v.bases[b - 1]) h += `<button data-pk="${b}" ${left > 0 ? '' : 'disabled'}>👀 ${T(`${BASEN[b][0]} 견제`, `CHECK ${B[b]}`)}<small>${left}</small></button>`;
+  }
+  el.innerHTML = h; el.hidden = !h;
+}
+$('baseCtl').addEventListener('pointerdown', (e) => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  e.preventDefault(); e.stopPropagation();
+  if (b.dataset.steal) mySteal(+b.dataset.steal); else if (b.dataset.pk) myPickoff(+b.dataset.pk);
+});
+function mySteal(f) {
+  if (!M || M.phase !== 'ready' || !iAmBatting() || !WB.canSteal(M.g, f)) return;
+  M.myStl = { f, ab: abKey(M.g) }; SFX.click();
+  if (M.host) WB.setSteal(M.g, f); else send({ k: 'stl', from: f });
+  msg(T('투구와 동시에 주자가 뜁니다!', 'Your runner goes on the pitch!')); renderBaseCtl();
+}
+function myPickoff(b) {
+  if (!M || M.phase !== 'ready' || !iAmPitching()) return;
+  SFX.click(); if (M.host) hostPickoff(b); else send({ k: 'pko', base: b });
+}
+function hostPickoff(base) {
+  if (!M || M.phase !== 'ready') return;
+  const r = WB.pickoff(M.g, base); if (!r) return;
+  send({ k: 'po', r, g: M.g }); showPickoff(r, M.g);
+  later(r.out && M.g.half !== M.v.half ? 2.6 : 1.7, hostReady);
+}
+function showPickoff(r, g) {
+  M.phase = 'pko'; $('cardTime').hidden = true; msg(''); renderBaseCtl();
+  if (r.going) M.myStl = null;
+  const mineBat = M.me < 0 || WB.batSide(M.v) === M.me;
+  M.thr = { from: [0.3, 1.8, -18.1], to: r.base, t0: performance.now(), dur: 0.5 };
+  later(0.55, () => {
+    SFX.pop();
+    if (r.out) { SFX.out(); cheer(0.5, 1.5); }
+    banner(r.out ? T('견제사!', 'PICKED OFF!') : r.adv ? T('도루 성공!', 'STOLEN BASE!') : T('세이프', 'SAFE'),
+      r.out ? (r.going ? T('뛰려다 걸렸다!', 'Caught leaning: he was going!') : T('리드가 너무 컸다!', 'Too big a lead!')) : r.adv ? T('견제를 뚫고 다음 베이스로!', 'He was going and beat the throw!') : T('주자 귀루', 'Back in time'),
+      r.out ? (mineBat ? '#ff6b6b' : '#3ddc84') : r.adv ? (mineBat ? '#3ddc84' : '#ff6b6b') : '#fff', 1300);
+    M.v = JSON.parse(JSON.stringify(g)); M.thr = null;
+    refreshScene(); refreshHUD();
+    if (!g.over) later(1.2, halfBanner);
+  });
 }
 function openCard(id) {
   const v = M.v, why = M.phase !== 'ready' ? 'wait' : WB.canPlay(v, M.me, id), c = WB.CARD[id];
@@ -1138,7 +1214,7 @@ function hostRead(on) {
 function myCard(id, choice) {
   if (M.phase !== 'ready') return;
   if (M.host) hostCard(M.me, id, choice);
-  else send({ k: 'cd', id, choice });
+  else { send({ k: 'cd', id, choice }); M.cdWait = id; later(1.5, () => { if (M.cdWait === id) { M.cdWait = 0; toast(T('카드가 늦었어요: 이미 투구가 시작됐어요', 'Too late: the pitch was already on its way')); } }); }
 }
 
 // pitch type buttons
@@ -1232,6 +1308,11 @@ function step(now, dt) {
   if (M.phase === 'play' && M.play && M.play.pend && M.play.f && now - M.playT0 > M.play.f.t * 1000) M.playT0 = now - M.play.f.t * 1000; // freeze-frame for the decision
   if (M.phase === 'play' && M.play && M.play.pts) bpos = animatePlay(M.play, (now - M.playT0) / 1000, dt);
   else if (M.phase === 'play' && M.play && M.play.res === 'K' && !M.play.sw) { /* called third strike */ }
+  if (M.thr) { // a quick throw: the pickoff, or the catcher on a steal
+    const k = (now - M.thr.t0) / 1000 / M.thr.dur, [tx, tz] = WB.BASES[M.thr.to % 4], f = M.thr.from;
+    if (k >= 0 && k <= 1) bpos = [lerp(f[0], tx, k), lerp(f[1], 1.3, k) + Math.sin(k * Math.PI) * 1.2, lerp(f[2], tz, k)];
+  }
+  if (M.stl) stealRunner(now);
   if (bpos) {
     ballMesh.visible = true; ballMesh.position.set(...bpos);
     const fog = M.p && M.p.fx.fog && M.phase !== 'play'; ballMesh.material.opacity = 1; ballMesh.material.transparent = fog;
@@ -1501,12 +1582,14 @@ function helpHtml() {
 <li><b>타격</b>: 타격 원을 공이 올 곳에 맞추고(드래그/마우스/방향키) 공이 홈플레이트에 올 때 <b>스윙</b>(버튼/클릭/스페이스). 원 중앙에 맞을수록, 타이밍이 정확할수록 강한 타구! 원 위쪽으로 맞으면 땅볼, 아래쪽이면 뜬공. 빠르면 당겨 치고, 늦으면 밀어 칩니다.</li>
 <li><b>투구</b>: 구종(1–5)을 고르고 조준한 뒤 <b>투구</b>를 눌러 미터를 시작, <b>초록</b>에서 다시 눌러 멈추세요. 빗나가면 공이 한가운데로 몰립니다(실투). 투구수가 많아지면 지쳐요.</li>
 <li><b>수비와 주루</b>: 땅볼·안타가 잡히는 순간 화면이 멈춰요. 수비 쪽은 <b>송구할 베이스</b>(1–4)를, 공격 쪽은 <b>한 베이스 더 달리기</b>(R) 또는 <b>멈춤</b>(H)을 고르세요. 상대가 던지는 곳으로 달리면 아웃!</li>
+<li><b>도루와 견제</b>: 주자가 있으면 공격 쪽은 <b>도루</b>를 눌러 다음 투구 때 주자를 보낼 수 있어요. 공을 치지 않으면 포수가 송구합니다. 투수는 도루를 미리 알 수 없지만 타석당 3번 <b>견제</b>할 수 있고, 뛰려던 주자는 대부분 잡혀요.</li>
 <li><b>함정 카드</b>: 경기마다 랜덤 카드 5장(전설 10종 포함 총 50종). 투구 전 <b>카드 타임</b>에 탭해서 사용, 타석당 한 장. CPU와 친구도 카드를 씁니다!</li>
 <li>3이닝 경기 · 동점이면 연장(2루 주자 승부치기). 프로·에이스에서 이기면 연승이 랭킹에 올라갑니다.</li></ul><button class="big cta" id="helpClose">확인</button>`,
   `<h3>How to play</h3><ul>
 <li><b>Batting</b>: move your hitting circle to where the pitch will cross (drag, mouse or arrow keys) and <b>SWING</b> as it reaches the plate (button, click or Space). Centre of the circle + perfect timing = a rocket. Ball above your circle's centre = fly ball, below = grounder. Early = pull, late = opposite field.</li>
 <li><b>Pitching</b>: pick a pitch (1–5), aim, press <b>PITCH</b> to start the meter and press again in the <b>green</b>. A bad stop leaves it over the middle. Pitchers tire as the pitch count climbs.</li>
 <li><b>Fielding and running</b>: when a grounder or a hit is fielded, the play freezes. The fielding side picks the <b>base to throw to</b> (1–4); the batting side picks <b>RUN</b> for an extra base (R) or <b>HOLD</b> (H). Run where they throw and you're out!</li>
+<li><b>Steals and pickoffs</b>: with a runner on, the batting side can press <b>STEAL</b>: the runner goes on the next pitch, and the catcher throws if it isn't hit. The pitcher can't see it coming but can <b>CHECK</b> a base (3 times an at-bat): a runner caught going is usually out.</li>
 <li><b>Trap cards</b>: 5 random cards every game from a deck of 50 (10 legendary). Tap one during <b>CARD TIME</b> before the pitch, one per at-bat. The CPU and your friend have cards too!</li>
 <li>3 innings · ties go to extra innings with a runner on second. Pro and Ace win streaks go on the leaderboard.</li></ul><button class="big cta" id="helpClose">Got it</button>`);
 }
@@ -1629,6 +1712,8 @@ function onNet(m) {
     else if (m.k === 'cd') hostCard(gs, m.id, m.choice);
     else if (m.k === 'rd' && M.phase === 'ready' && WB.batSide(M.g) === gs) M.readyAt = Math.min(performance.now(), M.readyAt + 3000); // restart the window, at most 3s later
     else if (m.k === 'rk' && WB.batSide(M.g) === gs) hostRead(!!m.on);
+    else if (m.k === 'stl' && M.phase === 'ready' && WB.batSide(M.g) === gs) WB.setSteal(M.g, m.from | 0);
+    else if (m.k === 'pko' && WB.fldSide(M.g) === gs) hostPickoff(clamp(m.base | 0, 1, 3));
     else if (m.k === 'dc') hostRecord(gs, { ...(m.go !== undefined ? { go: m.go } : {}), ...(m.to !== undefined ? { to: m.to } : {}) });
     return;
   }
@@ -1640,10 +1725,12 @@ function flushPending() {
     const m = M.pending[0];
     if (M.phase === 'play' && m.k !== 'cd' && m.k !== 'pd') return; // let the current play finish first
     M.pending.shift();
+    if (m.k === 'go') M.cdWait = 0; // a card that didn't make it before the pitch: the pitch itself says so soon enough
     if (m.k === 'st') { M.g = m.g; M.v = JSON.parse(JSON.stringify(m.g)); if (m.ph === 'ready') enterReady(m.cw || 0); }
     else if (m.k === 'go') { M.g = m.g; beginPitch(m.p, m.g); }
     else if (m.k === 'pl') { M.g = m.g; if (M.p) showPlay(m.pl, m.g); }
-    else if (m.k === 'cd') { M.g = m.g; cardShown(m.s, m.id, m.g); }
+    else if (m.k === 'cd') { M.g = m.g; if (m.id === M.cdWait) M.cdWait = 0; cardShown(m.s, m.id, m.g); }
+    else if (m.k === 'po') { M.g = m.g; showPickoff(m.r, m.g); }
     else if (m.k === 'pd') { M.g = m.g; if (M.play && M.play.pend) { Object.assign(M.play, m.pl); applyDecision(M.play, m.g); } }
     else if (m.k === 'end') { M.g = m.g; M.v = JSON.parse(JSON.stringify(m.g)); refreshHUD(); showEnd(m.g); }
   }
