@@ -74,6 +74,20 @@ await wait(() => tcb.M.phase === 'pitch');
 const waited = await page.evaluate((t) => performance.now() - t, ct.t);
 ok(waited >= ct.cw * 1000 - 300, `the CPU pitch came after the card time (${(waited / 1000).toFixed(1)}s)`);
 
+// reading a card and the pause screen both stop the game: the CPU must not pitch meanwhile
+const still = async (label, open, close) => {
+  await page.evaluate(() => { tcb.quit(); tcb.startCpu(); });
+  await wait(() => tcb.M.phase === 'ready');
+  await page.evaluate(open);
+  await page.waitForTimeout(6500);
+  const s = await page.evaluate(() => ({ ph: tcb.M.phase, paused: tcb.M.paused }));
+  ok(s.ph === 'ready' && s.paused, `${label}: nothing is pitched while it is open (6.5s, phase ${s.ph}, paused ${s.paused})`);
+  await page.evaluate(close);
+  ok(await wait(() => tcb.M.phase === 'pitch', 12000), `${label}: the game goes on after closing it`);
+};
+await still('reading a card', () => document.querySelector('#hand .card').click(), () => document.getElementById('cardClose').click());
+await still('the pause screen', () => document.getElementById('pauseBtn').click(), () => document.getElementById('resumeBtn').click());
+
 // fielding vs CPU: runners on 1st and 2nd; when a grounder is fielded the base diamond appears and the click decides the play
 await page.evaluate(() => {
   tcb.quit(); const g = tcb.WB.newGame({ away: 2, home: 0, diff: 'ace', names: ['CPU', 'Me'], innings: 3 });
@@ -83,6 +97,8 @@ await page.evaluate(() => {
 const sawThrow = await wait(() => tcb.M.play && tcb.M.play.pend && !document.getElementById('decThrow').hidden, 120000);
 ok(sawThrow, 'a fielded grounder shows the throw-to-base diamond');
 if (sawThrow) {
+  const dots = await page.evaluate(() => document.querySelectorAll('#decMap circle[fill="#3d8bff"]').length);
+  ok(dots === 3, `the choice shows a map with the batter and both runners (${dots} runner dots) and the ball`);
   await page.evaluate(() => document.querySelector('#decThrow [data-to="2"]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
   ok(await wait(() => tcb.M.play && !tcb.M.play.pend), 'clicking 2B decides the play');
   const d = await page.evaluate(() => ({ dec: tcb.M.play.dec, res: tcb.M.play.res }));

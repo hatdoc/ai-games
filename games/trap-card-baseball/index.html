@@ -129,6 +129,7 @@
   #cardTime { position: absolute; left: max(10px, env(safe-area-inset-left)); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 98px); width: 240px; pointer-events: none; font-size: 20px; -webkit-text-stroke: 5px #14245a; paint-order: stroke fill; text-shadow: 0 3px 0 #0b1640; }
   #cardTime .dt { height: 12px; margin-top: 2px; }
   #decide { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 12; display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(340px, 90vw); }
+  #decMap { height: 150px; padding: 6px 10px; border-radius: 16px; background: rgba(11, 22, 64, .78); box-shadow: 0 0 0 2px #fff, 0 4px 0 #0b1640; } #decMap svg { height: 100%; display: block; }
   #decide .dq { font: 800 24px var(--font); -webkit-text-stroke: 6px #14245a; paint-order: stroke fill; text-shadow: 0 4px 0 #0b1640; white-space: nowrap; }
   .dt { width: 100%; height: 10px; border-radius: 99px; background: #0b1640; box-shadow: 0 0 0 2px #fff; overflow: hidden; }
   .dt i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ff4f5e, #ffd33d 40%, #3ee08f); border-radius: 99px; }
@@ -170,7 +171,7 @@
     .types { grid-template-columns: repeat(5, 46px); gap: 8px; } .types button { width: 46px; height: 46px; } .types button b { font-size: 14px; }
     .card { width: 50px; height: 70px; font-size: 8.5px; } .card .ic { font-size: 18px; width: 28px; height: 28px; }
     #batStrip, #pitStrip { display: none; } #fxList { top: 66px; }
-    #decide .diamond { grid-template-columns: 54px 54px 54px; grid-template-rows: 40px 40px 40px; } #decide .diamond button { width: 54px; height: 54px; font-size: 16px; } #decide .dq { font-size: 19px; } #cardTime { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 80px); }
+    #decide .diamond { grid-template-columns: 54px 54px 54px; grid-template-rows: 40px 40px 40px; } #decide .diamond button { width: 54px; height: 54px; font-size: 16px; } #decide .dq { font-size: 19px; } #decMap { height: 96px; } #cardTime { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 80px); }
   }
 </style>
 </head>
@@ -205,6 +206,7 @@
   <div id="hand"></div>
   <div id="cardTime" hidden><b id="ctLab"></b><div class="dt"><i id="ctBar"></i></div></div>
   <div id="decide" hidden>
+    <div id="decMap" aria-hidden="true"></div>
     <div class="dq" id="decQ"></div>
     <div class="dt"><i id="decBar"></i></div>
     <div id="decRun" class="two"><button class="gold big" data-go="1">🏃 <span class="o">RUN!</span></button><button class="blue big" data-go="0">✋ <span class="o">HOLD</span></button></div>
@@ -806,13 +808,31 @@ function startMatch(o) {
   later(0.6, () => { banner(T(`${M.v.innings}이닝 경기 시작!`, `PLAY BALL!`), T(`${teamName(g.teams[0])} vs ${teamName(g.teams[1])}`, `${teamName(g.teams[0])} at ${teamName(g.teams[1])}`), '#fff', 1600); cheer(0.6, 2); });
   if (M.host) later(2.2, hostReady);
 }
-function later(s, fn) { const m = M; const id = setTimeout(() => { if (M === m) fn(); }, s * 1000); M.timers.push(id); return id; }
-function endMatchTimers() { if (M) for (const t of M.timers) clearTimeout(t); }
+// match timers: they hold still while the game is paused or a card is being read (see freeze)
+function later(s, fn) {
+  const m = M, t = { at: performance.now() + s * 1000, run: () => { t.done = 1; if (M === m) fn(); } };
+  M.timers = M.timers.filter((x) => !x.done); M.timers.push(t);
+  if (!M.holdAt) t.id = setTimeout(t.run, s * 1000); else t.left = s * 1000;
+  return t;
+}
+const unlater = (t) => { if (t) { clearTimeout(t.id); t.done = 1; } };
+function endMatchTimers() { if (M) for (const t of M.timers) clearTimeout(t.id); }
+// stop or restart the whole game clock: timers, the pitch/play clocks and the countdown bars
+function freeze(on) {
+  const now = performance.now();
+  if (on === !!M.holdAt) return;
+  if (on) { M.holdAt = now; for (const t of M.timers) if (!t.done) { clearTimeout(t.id); t.left = t.at - now; } }
+  else {
+    const ms = now - M.holdAt; M.holdAt = 0; shiftClock(ms); M.readyAt += ms;
+    for (const t of M.timers) if (!t.done) { t.at = now + t.left; t.id = setTimeout(t.run, Math.max(0, t.left)); }
+  }
+  for (const id of ['ctBar', 'decBar']) for (const a of $(id).getAnimations()) on ? a.pause() : a.play();
+}
 
 // ---------- host side ----------
 function hostReady() {
   const g = M.g; if (g.over) return finish();
-  M.phase = 'ready'; M.p = null; M.sw = null; M.pq = 0; M.cw = cardWin();
+  M.phase = 'ready'; M.p = null; M.sw = null; M.pq = 0; M.readU = 0; M.cw = cardWin();
   M.v = JSON.parse(JSON.stringify(g)); refreshScene(); refreshHUD(); renderHand();
   send({ k: 'st', g, ph: 'ready', cw: M.cw });
   enterReady(M.cw);
@@ -827,12 +847,12 @@ function cardWin() {
   if (!isHumanSide(bat) || g.used[bat] || (M.mode !== 'online' && WB.fldSide(g) === M.me)) return 0;
   return g.hands[bat].some((id) => !WB.canPlay(g, bat, id)) ? (M.mode === 'online' ? 3 : 4) : 0;
 }
-const cardWait = () => (M.cw && !M.g.used[WB.batSide(M.g)] ? M.readyAt + M.cw * 1000 - performance.now() : 0);
+const cardWait = () => Math.max(M.readU ? M.readU - performance.now() : 0, M.cw && !M.g.used[WB.batSide(M.g)] ? M.readyAt + M.cw * 1000 - performance.now() : 0);
 function isHumanSide(s) { if (!M) return false; if (M.mode === 'demo') return false; if (M.mode === 'online') return true; return s === M.me; }
 function cpuCardTry(s) { if (isHumanSide(s) || M.phase !== 'ready') return; const c = WB.cpuCard(M.g, s); if (c) hostCard(s, c.id, c.choice); }
 function hostPitch(inp) {
   if (M.phase !== 'ready') return;
-  const wait = cardWait(); if (wait > 30) { if (!M.pq) { M.pq = 1; later(wait / 1000, () => { M.pq = 0; hostPitch(inp); }); } return; }
+  const wait = cardWait(); if (wait > 30) { if (!M.pq) { M.pq = 1; later(Math.min(wait / 1000, 0.25), () => { M.pq = 0; hostPitch(inp); }); } return; }
   const g = M.g, p = WB.pitch(g, inp); M.phase = 'pitch';
   send({ k: 'go', p, g });
   beginPitch(p, g);
@@ -885,7 +905,7 @@ function showCardTime(cw) {
   const el = $('cardTime'), mine = M.me >= 0 && (iAmBatting() || M.mode === 'online');
   if (!cw || !mine) { el.hidden = true; return; }
   $('ctLab').textContent = iAmBatting() ? T('🃏 카드 타임!', '🃏 CARD TIME!') : T('🃏 상대 카드 타임', "🃏 Batter's card time");
-  el.hidden = false; countdown($('ctBar'), cw); clearTimeout(M.ctTo); M.ctTo = setTimeout(() => (el.hidden = true), cw * 1000);
+  el.hidden = false; countdown($('ctBar'), cw); unlater(M.ctTo); M.ctTo = later(cw, () => (el.hidden = true));
 }
 function startSwing() { M.swingT = performance.now(); SFX.swish(); }
 function pressSwing() {
@@ -978,13 +998,32 @@ function hostFinalize() {
   applyDecision(pl, M.g);
 }
 function applyDecision(pl, g) { closeDecide(); M.ng = g; playResult(pl, g); }
+// a small map for the choice: each runner now (blue), where HOLD leaves them (white line) and RUN takes them (gold dashes), and the ball
+function decMap(pl) {
+  const t = pl.f.t, ball = pl.f.at, go = WB.plan(M.g, 1), B = WB.BASES;
+  const xs = [...B.map((q) => q[0]), ball[0]], zs = [...B.map((q) => q[1]), ball[1]];
+  const x0 = Math.min(...xs) - 6, x1 = Math.max(...xs) + 6, z0 = Math.min(...zs) - 6, z1 = Math.max(...zs) + 6;
+  const P = (q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`;
+  const path = (cur, from, to) => [cur, ...Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => B[(from + i) % 4])].map(P).join(' ');
+  let out = `<polygon points="${B.map(P).join(' ')}" fill="rgba(214,160,100,.35)" stroke="#fff" stroke-width=".8"/>`;
+  out += B.map((q) => `<rect x="${q[0] - 1.6}" y="${q[1] - 1.6}" width="3.2" height="3.2" fill="#fff" transform="rotate(45 ${P(q)})"/>`).join('');
+  out += `<circle cx="${ball[0]}" cy="${ball[1]}" r="4.2" fill="rgba(255,79,94,.25)" stroke="#ff4f5e" stroke-width=".9"/><circle cx="${ball[0]}" cy="${ball[1]}" r="1.9" fill="#fff" stroke="#ff4f5e" stroke-width=".7"/>`;
+  for (const r of pl.run0) {
+    const c = runnerAt(r, t), cur = [c.x, c.z], gr = go.find((q) => q.from === r.from);
+    if (gr && gr.to > r.to) out += `<polyline points="${path(cur, Math.min(c.next, r.to + 1), gr.to)}" fill="none" stroke="#ffd33d" stroke-width="1.6" stroke-dasharray="2.6 1.8" stroke-linecap="round"/>`;
+    if (c.next <= r.to) out += `<polyline points="${path(cur, c.next, r.to)}" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>`;
+    out += `<circle cx="${c.x.toFixed(1)}" cy="${c.z.toFixed(1)}" r="2.6" fill="#3d8bff" stroke="#fff" stroke-width=".9"/>`;
+  }
+  return `<svg viewBox="${x0.toFixed(1)} ${z0.toFixed(1)} ${(x1 - x0).toFixed(1)} ${(z1 - z0).toFixed(1)}" xmlns="http://www.w3.org/2000/svg">${out}</svg>`;
+}
 function openDecide(role, secs) {
+  $('decMap').innerHTML = decMap(M.play);
   $('decRun').hidden = role !== 'run'; $('decThrow').hidden = role !== 'throw';
   $('decQ').textContent = role === 'run' ? T('한 베이스 더 뛸까?', 'Take the extra base?') : T('어디로 던질까?', 'Throw to which base?');
   $('decide').hidden = false; $('hand').style.visibility = 'hidden'; countdown($('decBar'), secs);
 }
 // a bar that empties over `secs` (the element must already be visible for the transition to run)
-function countdown(bar, secs) { bar.style.transition = 'none'; bar.style.width = '100%'; void bar.offsetWidth; bar.style.transition = `width ${secs}s linear`; bar.style.width = '0%'; }
+function countdown(bar, secs) { for (const a of bar.getAnimations()) a.cancel(); bar.animate([{ width: '100%' }, { width: '0%' }], { duration: secs * 1000, fill: 'forwards' }); if (M.holdAt) for (const a of bar.getAnimations()) a.pause(); }
 function closeDecide(d) {
   $('hand').style.visibility = '';
   if (!d) { $('decide').hidden = true; return; }
@@ -1004,6 +1043,12 @@ function playDuration(pl) {
   return t;
 }
 const runStart = (r) => (r.t0 ?? (r.from === 0 ? 0.25 : 0.05));
+// where a runner is t seconds after contact: x, z, the base path leg (a -> b) and the next base number
+function runnerAt(r, t, sp = 8) {
+  const legs = r.to - r.from, total = legs * WB.BASE, d = clamp((t - runStart(r)) * sp, 0, total);
+  const seg = Math.min(legs - 1, Math.floor(d / WB.BASE)), k = clamp((d - seg * WB.BASE) / WB.BASE, 0, 1), a = WB.BASES[(r.from + seg) % 4], b = WB.BASES[(r.from + seg + 1) % 4];
+  return { x: lerp(a[0], b[0], k), z: lerp(a[1], b[1], k), a, b, d, total, next: d >= total ? r.to + 1 : r.from + seg + 1 };
+}
 function runTime(r) { return runStart(r) + ((r.to - r.from) * WB.BASE) / 8 + 0.1; }
 function cardShown(s, id, g) {
   if (M && s === WB.batSide(g)) $('cardTime').hidden = true;
@@ -1074,8 +1119,21 @@ function openCard(id) {
   const v = M.v, why = M.phase !== 'ready' ? 'wait' : WB.canPlay(v, M.me, id), c = WB.CARD[id];
   const use = why ? `<div class="note">${T(...REASON[why])}</div>` : c.choice ? `<div class="row"><button class="big gold" data-c="L">◀ ${T('왼쪽 비우기', 'Empty left')}</button><button class="big gold" data-c="R">${T('오른쪽 비우기', 'Empty right')} ▶</button></div>` : `<button class="big gold" data-c="">${T('카드 사용!', 'PLAY CARD!')}</button>`;
   $('cardBox').innerHTML = bigCard(id) + use + `<button id="cardClose">${T('닫기', 'Close')}</button>`;
-  $('cardOv').hidden = false; $('cardClose').onclick = () => ($('cardOv').hidden = true);
-  for (const b of $('cardBox').querySelectorAll('[data-c]')) b.onclick = () => { $('cardOv').hidden = true; myCard(id, b.dataset.c); };
+  $('cardOv').hidden = false; $('cardClose').onclick = closeCard; reading(1);
+  for (const b of $('cardBox').querySelectorAll('[data-c]')) b.onclick = () => { closeCard(); myCard(id, b.dataset.c); };
+}
+function closeCard() { $('cardOv').hidden = true; reading(0); }
+function reading(on) {
+  if (!M) return;
+  if (M.mode !== 'online') return M.paused !== 'menu' && hold(on ? 'card' : 0);
+  if (!iAmBatting() || M.phase !== 'ready') return;
+  for (const a of $('ctBar').getAnimations()) on ? a.pause() : a.play();
+  if (M.host) hostRead(on); else send({ k: 'rk', on: on ? 1 : 0 });
+}
+// the host holds the pitch while the batter reads a card, then gives back the card time that was left
+function hostRead(on) {
+  const now = performance.now();
+  if (on) { M.readU = now + 15000; M.readT = now; } else if (M.readU) { M.readyAt += Math.min(now, M.readU) - M.readT; M.readU = 0; }
 }
 function myCard(id, choice) {
   if (M.phase !== 'ready') return;
@@ -1186,6 +1244,10 @@ function step(now, dt) {
     const tgt = v3.set(b[0], Math.max(0.5, b[1] * 0.6), b[2]);
     const d = Math.hypot(b[0], b[2]);
     const want = new THREE.Vector3(b[0] * 0.35, 9 + d * 0.16, 16 + b[2] * 0.25);
+    if (M.play.pend) { // the run/throw choice: high and wide, so the runners and the ball are all in view
+      const cx = b[0] * 0.5, cz = (b[2] - 19.4) * 0.5, span = Math.max(34, Math.hypot(b[0], b[2] + 19.4));
+      want.set(cx, 24 + span * 0.95, cz + 26 + span * 0.5); tgt.set(cx, 0, cz + 14);
+    }
     const k = 1 - Math.pow(0.02, dt);
     camS.pos.lerp(want, k); camS.look.lerp(tgt, 1 - Math.pow(0.001, dt)); camS.fov = lerp(camS.fov, 44, k);
   }
@@ -1226,9 +1288,7 @@ function animatePlay(pl, t, dt) {
   const runs = pl.pend ? pl.run0 : pl.run;
   if (runs && pl._rs !== runs) { pl._rs = runs; pl._r = runs.map((r) => ({ ...r, m: r.from === 0 ? crew.runners[3] : crew.runners[r.from - 1] })); for (const r of pl._r) r.m.visible = true; }
   for (const r of pl._r || []) {
-    const sp = pl.hr ? 14 : 8, t0 = runStart(r), legs = r.to - r.from, total = legs * WB.BASE, d = clamp((t - t0) * sp, 0, total);
-    const seg = Math.min(legs - 1, Math.floor(d / WB.BASE)), k = (d - seg * WB.BASE) / WB.BASE, a = WB.BASES[(r.from + seg) % 4], b = WB.BASES[(r.from + seg + 1) % 4];
-    const x = lerp(a[0], b[0], clamp(k, 0, 1)), z = lerp(a[1], b[1], clamp(k, 0, 1));
+    const { x, z, a, b, d, total } = runnerAt(r, t, pl.hr ? 14 : 8);
     r.m.position.set(x, 0, z); r.m.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]); r.m.userData.moving = d < total;
     if (d < total) poseRun(r.m, t * 12); else poseIdle(r.m, t);
     if (r.out && d >= total * 0.85) r.m.visible = false;
@@ -1351,7 +1411,12 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => { ctl.keys[e.code] = false; });
 $('swingBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); $('swingBtn').classList.add('hit'); setTimeout(() => $('swingBtn').classList.remove('hit'), 120); pressSwing(); });
 $('pitchBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); pressPitch(); });
-function togglePause() { if (!M || M.mode === 'online' || M.mode === 'demo') return; M.paused = !M.paused; $('pauseOv').hidden = !M.paused; if (M.paused) M.pauseAt = performance.now(); else shiftClock(performance.now() - M.pauseAt); }
+// M.paused: 'menu' (pause screen) or 'card' (reading a card) — the picture and the game clock both stop
+function hold(why) {
+  if (!M || M.mode === 'online' || M.mode === 'demo' || (M.paused || 0) === why) return;
+  M.paused = why; $('pauseOv').hidden = why !== 'menu'; freeze(!!why);
+}
+function togglePause() { if (M) hold(M.paused === 'menu' ? ($('cardOv').hidden ? 0 : 'card') : 'menu'); }
 function shiftClock(ms) { if (M.pa) M.pa.t0 += ms; if (M.playT0) M.playT0 += ms; if (M.swingT) M.swingT += ms; if (ctl.meter) ctl.meter.t0 += ms; }
 // pausing only freezes the picture between pitches for simplicity: pending timers keep their order
 $('pauseBtn').onclick = () => togglePause(); $('resumeBtn').onclick = () => togglePause();
@@ -1451,7 +1516,7 @@ $('cardsBtn').onclick = () => {
   $('cardsBox').innerHTML = `<h3>${T('함정 카드 50장', 'All 50 trap cards')}</h3><div class="grid50">${[...WB.CARDS].sort((a, b) => b.tier - a.tier).map((c) => `<div class="mini t${c.tier}"><span style="font-size:20px">${c.i}</span> <span style="font-size:10px;letter-spacing:1px">${T(...TIERN[c.tier])} · ${T(...ROLE[c.role])}</span><b>${c[LANG][0]}</b><span>${c[LANG][1]}</span></div>`).join('')}</div><button class="big cta" id="cardsClose">${T('닫기', 'Close')}</button>`;
   $('cardsOv').hidden = false; $('cardsClose').onclick = () => ($('cardsOv').hidden = true);
 };
-for (const id of ['helpOv', 'cardsOv', 'cardOv']) $(id).addEventListener('pointerdown', (e) => { if (e.target.id === id) $(id).hidden = true; });
+for (const id of ['helpOv', 'cardsOv', 'cardOv']) $(id).addEventListener('pointerdown', (e) => { if (e.target.id === id) id === 'cardOv' ? closeCard() : ($(id).hidden = true); });
 
 // =====================================================================
 // ONLINE
@@ -1563,6 +1628,7 @@ function onNet(m) {
     else if (m.k === 'sw' && WB.batSide(M.g) === gs && M.phase === 'pitch') { const sw = m.sw || {}; hostSwing({ sw: !!sw.sw, dt: +sw.dt || 0, cx: clamp(+sw.cx || 0, -1.6, 1.6), cy: clamp(+sw.cy || 0, -1.6, 1.6), h: 1 }); }
     else if (m.k === 'cd') hostCard(gs, m.id, m.choice);
     else if (m.k === 'rd' && M.phase === 'ready' && WB.batSide(M.g) === gs) M.readyAt = Math.min(performance.now(), M.readyAt + 3000); // restart the window, at most 3s later
+    else if (m.k === 'rk' && WB.batSide(M.g) === gs) hostRead(!!m.on);
     else if (m.k === 'dc') hostRecord(gs, { ...(m.go !== undefined ? { go: m.go } : {}), ...(m.to !== undefined ? { to: m.to } : {}) });
     return;
   }
