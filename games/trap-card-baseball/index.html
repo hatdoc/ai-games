@@ -136,7 +136,7 @@
   .dt { width: 100%; height: 10px; border-radius: 99px; background: #0b1640; box-shadow: 0 0 0 2px #fff; overflow: hidden; }
   .dt i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ff4f5e, #ffd33d 40%, #3ee08f); border-radius: 99px; }
   #decide .two { display: flex; gap: 12px; width: 100%; } #decide .two button { flex: 1; font-size: 26px; line-height: 1.1; padding: 8px 6px; -webkit-text-stroke: 0; }
-  body.choosing :is(#ctlBat, #ctlPit, #baseCtl, #cardTime, #msg, #pinfo, #rotate) { display: none !important; } #decide button small { display: block; white-space: nowrap; font-size: 14px; font-weight: 800; }
+  body.choosing :is(#ctlBat, #ctlPit, #baseCtl, #cardTime, #msg, #pinfo) { display: none !important; } body.choosing #rotate, #ui:has(#ctlPit:not([hidden]) ~ #cardTime:not([hidden])) ~ #rotate { visibility: hidden; } #decide button small { display: block; white-space: nowrap; font-size: 14px; font-weight: 800; }
   #decide .hint { font-weight: 800; font-size: 14px; text-align: center; text-shadow: 0 0 4px #0b1640, 0 2px 0 #0b1640; }
   #decide .diamond button small { font-size: 11px; line-height: 1; } #decide .diamond button.sure { background: radial-gradient(circle at 50% 30%, #c9ffdf, #3ee08f 55%, #12a35c); } #decide .diamond button.may { background: radial-gradient(circle at 50% 30%, #fff6b0, #ffd33d 55%, #f09a00); } #decide .diamond button.none { opacity: .6; }
   #decide .diamond { display: grid; grid-template-areas: ". b2 ." "b3 . b1" ". hm ."; grid-template-columns: 64px 64px 64px; grid-template-rows: 52px 52px 52px; gap: 0 10px; transform: rotate(0deg); }
@@ -170,16 +170,23 @@
   .mini b { display: block; font-size: 15px; margin: 2px 0; line-height: 1.1; } .mini span { opacity: .95; font-weight: 600; line-height: 1.2; display: block; }
   #helpBox ul { margin: 0; padding-left: 20px; line-height: 1.4; font-size: 15px; }
   #helpBox h3, #cardsBox h3 { margin: 0; font-size: 24px; text-shadow: 0 3px 0 #0b1640; }
-  #rotate { position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%); z-index: 35; font-size: 13px; font-weight: 800; color: #14245a; background: #fff; padding: 2px 12px; border-radius: 99px; pointer-events: none; animation: tipout .5s 6s forwards; }
+  #rotate { position: fixed; top: 51%; left: 50%; white-space: nowrap; transform: translateX(-50%); z-index: 35; font-size: 13px; font-weight: 800; color: #14245a; background: #fff; padding: 2px 12px; border-radius: 99px; pointer-events: none; animation: tipout .5s 6s forwards; }
   @keyframes tipout { to { opacity: 0; } }
-  #meterWrap { position: absolute; left: 50%; bottom: max(110px, calc(env(safe-area-inset-bottom) + 100px)); transform: translateX(-50%); pointer-events: none; }
   /* narrow (upright phone): no room beside the scoreboard, so the rival's cards go on their own row under the pause button */
   @media (max-width: 540px) {
     #oppCards { top: calc(max(8px, env(safe-area-inset-top)) + 70px); right: max(10px, env(safe-area-inset-right)); gap: 0; } #oppCards .cb + .cb { margin-left: -6px; }
     #baseCtl { top: calc(max(8px, env(safe-area-inset-top)) + 114px); gap: 7px; } #baseCtl button { font-size: 15px; padding: 5px 12px; }
     #msg { top: calc(max(8px, env(safe-area-inset-top)) + 236px); }
   }
-  @media (max-width: 350px) { #oppCards .lab { display: none; } #baseCtl button { font-size: 13px; padding: 5px 9px; } }
+  /* upright: SWING / PITCH sit in their own row above your cards (a hand is 5 cards, as wide as the phone); the meter is drawn above them, see meterY */
+  @media (max-width: 600px) and (orientation: portrait) {
+    #ctlBat, #ctlPit { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 102px); }
+    #ctlPit { flex-direction: row; align-items: center; gap: 14px; }
+    #cardTime { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 102px); width: min(240px, calc(100vw - 154px)); white-space: nowrap; }
+    #ctlPit:not([hidden]) ~ #cardTime { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 280px); width: 240px; }
+  }
+  @media (max-width: 350px) and (orientation: portrait) { #ctlPit:not([hidden]) ~ #cardTime { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 265px); width: 132px; font-size: 13px; } }
+  @media (max-width: 350px) { #msg { top: calc(max(8px, env(safe-area-inset-top)) + 194px); } #hand { gap: 5px; } .card { width: 56px; } .types { grid-template-columns: repeat(3, 52px); gap: 8px; } .types button { width: 52px; height: 52px; } #oppCards .lab { display: none; } #baseCtl button { font-size: 13px; padding: 5px 9px; } }
   @media (max-height: 460px) {
     .round { width: 72px; height: 72px; font-size: 15px; } #swingBtn { width: 88px; height: 88px; font-size: 18px; }
     .types { grid-template-columns: repeat(5, 46px); gap: 8px; } .types button { width: 46px; height: 46px; } .types button b { font-size: 14px; }
@@ -217,7 +224,6 @@
   <div id="fxList"></div>
   <div id="msg" hidden></div>
   <div id="banner"></div>
-  <div id="meterWrap" hidden></div>
   <div id="baseCtl" hidden></div>
   <div id="ctlBat" hidden><button class="round" id="swingBtn">SWING</button></div>
   <div id="ctlPit" hidden><div class="types" id="types"></div><button class="round" id="pitchBtn">PITCH</button></div>
@@ -1450,9 +1456,12 @@ function hudText(t, cx, cy, size, col = '#fff') {
   const x = hx; x.font = `800 ${size}px "Baloo 2", "Jua", system-ui`; x.textAlign = 'center'; x.lineJoin = 'round';
   x.strokeStyle = '#14245a'; x.lineWidth = size * 0.32; x.strokeText(t, cx, cy); x.fillStyle = col; x.fillText(t, cx, cy);
 }
+// the pitch meter and its hint: near the bottom, or above the buttons when they have their own row (upright phone)
+const meterY = () => (W <= 600 && H >= W ? $('ctlPit').getBoundingClientRect().top - 34 : H - (H < 460 ? 92 : 128));
 function drawHud(now) {
   const x = hx; x.setTransform(DPR, 0, 0, DPR, 0, 0); x.clearRect(0, 0, W, H);
   if (!M || M.paused || camS.mode === 'follow') return;
+  const ctBar = W <= 600 && H >= W && !$('cardTime').hidden; // upright: the batter's card-time bar takes the hint's place
   const v = M.v, zs = WB.has(v, 'shrink') ? 0.75 : WB.has(v, 'wide') ? 1.25 : 1;
   const zr = (ux, uy) => toScreen(ux * WB.ZW, WB.ZC + uy * WB.ZH, 0);
   const [px, py] = zonePx();
@@ -1484,17 +1493,17 @@ function drawHud(now) {
     x.lineCap = 'round'; aimPath(); x.strokeStyle = '#fff'; x.lineWidth = 6; x.stroke(); x.strokeStyle = '#ff4f5e'; x.lineWidth = 3; x.stroke();
     // meter
     if (ctl.meter) {
-      const mw = Math.min(300, W * 0.5), mh = 16, mx = (W - mw) / 2, my = H - (H < 460 ? 92 : 128), k = meterPos();
+      const mw = Math.min(300, W * 0.5), mh = 16, mx = (W - mw) / 2, my = meterY(), k = meterPos();
       const pill = (x0, y0, w, h) => { x.beginPath(); x.roundRect ? x.roundRect(x0, y0, w, h, h / 2) : x.rect(x0, y0, w, h); };
       pill(mx - 5, my - 5, mw + 10, mh + 10); x.fillStyle = '#14245a'; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 3; x.stroke();
       const gr = x.createLinearGradient(mx, 0, mx + mw, 0); gr.addColorStop(0, '#ff4f5e'); gr.addColorStop(0.4, '#ffd33d'); gr.addColorStop(0.5, '#3ee08f'); gr.addColorStop(0.6, '#ffd33d'); gr.addColorStop(1, '#ff4f5e');
       x.save(); pill(mx, my, mw, mh); x.clip(); x.fillStyle = gr; x.fillRect(mx, my, mw, mh); x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(mx, my, mw, mh * 0.4);
       x.strokeStyle = '#fff'; x.lineWidth = 2; x.strokeRect(mx + mw * (0.5 - 0.035), my, mw * 0.07, mh); x.restore();
       x.fillStyle = '#fff'; x.strokeStyle = '#14245a'; x.lineWidth = 3; pill(mx + mw * k - 5, my - 9, 10, mh + 18); x.fill(); x.stroke();
-      hudText(T('초록에서 멈추세요!', 'Stop it in the green!'), W / 2, my - 16, 16);
+      if (!ctBar) hudText(T('초록에서 멈추세요!', 'Stop it in the green!'), W / 2, my - 16, 16);
     }
   }
-  if (iAmPitching() && M.phase === 'ready' && !ctl.meter) hudText(touch ? T('드래그로 조준 · 투구 버튼', 'Drag to aim · tap PITCH') : T('마우스로 조준 · 클릭/스페이스로 투구', 'Aim with the mouse · click or Space to pitch'), W / 2, H - (H < 460 ? 92 : 128), 14);
+  if (iAmPitching() && M.phase === 'ready' && !ctl.meter && !ctBar) hudText(touch ? T('드래그로 조준 · 투구 버튼', 'Drag to aim · tap PITCH') : T('마우스로 조준 · 클릭/스페이스로 투구', 'Aim with the mouse · click or Space to pitch'), W / 2, meterY(), 14);
   // peek / time stop: where it's going to cross
   if (M.p && (M.phase === 'pitch') && ((M.p.fx.peek && iAmBatting()) || M.frozen)) {
     const [cx, cy] = zr(M.p.ex, M.p.ey); x.strokeStyle = '#61dafb'; x.lineWidth = 2; x.setLineDash([4, 3]); x.beginPath(); x.arc(cx, cy, 0.17 * px, 0, 7); x.stroke(); x.setLineDash([]);
