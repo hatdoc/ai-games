@@ -190,5 +190,26 @@ ok(await wait(() => tcb.M.phase === 'pko', 2000), 'pressing it throws over');
 ok(await wait(() => tcb.M.phase === 'ready', 6000), 'then the at-bat goes on');
 const pkLeft = await page.evaluate(() => ({ pk: tcb.M.g.pk, btn: document.querySelector('#baseCtl [data-pk="1"] small')?.textContent, outs: tcb.M.g.outs }));
 ok(pkLeft.pk === 1 && (pkLeft.btn === '2' || pkLeft.outs === 1), `one check used, two left: ${JSON.stringify(pkLeft)}`);
+// phones: your cards, SWING / PITCH, the pitch types and the card-time bar never sit on each other or leave the screen, held upright or sideways
+const hits = []; await page.close();
+const p = await (await browser.newContext({ hasTouch: true })).newPage(); p.on('pageerror', (e) => errors.push(e.message)); p.setDefaultTimeout(120000);
+await p.route('**/*firestore.googleapis.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[{}]' }));
+for (const lang of ['en', 'ko']) { await p.goto(`http://localhost:${server.address().port}/trap-card-baseball/?lang=${lang}`); await p.waitForFunction(() => window.tcb);
+for (const [w, h] of [[320, 568], [360, 640], [375, 667], [390, 664], [390, 844], [430, 932], [600, 960], [568, 320], [667, 375], [844, 390]]) for (const me of [0, 1]) {
+  await p.setViewportSize({ width: w, height: h });
+  await p.evaluate((me) => { if (tcb.M) tcb.quit(); const g = tcb.WB.newGame({ away: 0, home: 2, diff: 'pro', names: ['A', 'B'], innings: 3 }); tcb.startMatch({ mode: 'cpu', me, g, names: ['A', 'B'] }); }, me);
+  await p.waitForFunction(() => tcb.M.phase === 'ready');
+  const bad = await p.evaluate(() => {
+    const ct = document.getElementById('cardTime'); ct.hidden = false; if (tcb.M.me) document.getElementById('ctLab').textContent = "🃏 Batter's card time"; // online the pitcher sees it too
+    const els = [...document.querySelectorAll('#hand .card, #swingBtn, #pitchBtn, #types button, #cardTime, #rotate')].filter((e) => getComputedStyle(e).visibility !== 'hidden').map((e) => [e.id || e.dataset.id || e.dataset.t, e.getBoundingClientRect()]).filter(([, r]) => r.width), out = [];
+    els.forEach(([n, a], i) => { if (a.left < 0 || a.top < 0 || a.right > innerWidth || a.bottom > innerHeight) out.push(n + ' off screen');
+      for (const [m, b] of els.slice(i + 1)) if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) out.push(n + ' x ' + m); });
+    return els.length < 7 ? ['controls missing'] : out;
+  });
+  if (process.env.SHOTS && lang === 'en') { if (me) await p.evaluate(() => tcb.pressPitch()); await p.waitForTimeout(250); await p.screenshot({ path: `${process.env.SHOTS}/bt-${w}x${h}-${me}.png` }); }
+  if (bad.length) hits.push(`${w}x${h} ${me ? 'pitching' : 'batting'} ${lang}: ${bad.join(', ')}`);
+} }
+ok(!hits.length, `cards and buttons keep clear of each other on ten phone sizes${hits.length ? ':\n  ' + hits.join('\n  ') : ''}`);
+
 ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors[0] : ''));
 await browser.close(); server.close(); process.exit(fails.length ? 1 : 0);
