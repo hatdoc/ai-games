@@ -34,6 +34,10 @@ ok(await until(host, () => tcb.M && tcb.M.mode === 'online', undefined, 30000) &
 const hostMe = await host.evaluate(() => tcb.M.me);
 const ids = await host.evaluate(() => tcb.WB.CARDS.map((c) => c.id));
 
+// each page writes down every card popup as it opens, so a slow computer can't make us miss one that has already closed
+await Promise.all(pages.map((p) => p.evaluate(() => { window.__pops = []; const el = document.getElementById('trap');
+  new MutationObserver(() => { if (!el.hidden) window.__pops.push({ text: el.textContent, stopped: tcb.M.paused === 'trap' && !!tcb.M.holdAt }); }).observe(el, { attributes: true, attributeFilter: ['hidden'], childList: true }); })));
+
 let played = 0;
 for (const [n, id] of ids.entries()) {
   const actor = n % 2 ? guest : host, other = actor === host ? guest : host, s = actor === host ? hostMe : 1 - hostMe;
@@ -56,19 +60,19 @@ for (const [n, id] of ids.entries()) {
   const synced = await until(guest, (k) => tcb.M.phase === 'ready' && JSON.stringify(tcb.M.g.hands) === k, JSON.stringify(await host.evaluate(() => tcb.M.g.hands)));
   if (!synced) { ok(false, `${id}: the guest never got the new at-bat`); continue; }
   // play it through the UI on the actor's page
+  await Promise.all(pages.map((p) => p.evaluate(() => { window.__pops = []; })));
   const clicked = await actor.evaluate((id) => {
     const b = document.querySelector(`#hand .card[data-id="${id}"]`); if (!b) return 'no card in hand';
     b.click(); const c = document.querySelector('#cardBox [data-c]'); if (!c) return 'card shows: ' + document.getElementById('cardBox').textContent.slice(-60);
     c.click(); return '';
   }, id);
   if (clicked) { ok(false, `${id} (${actor === host ? 'host' : 'guest'}): ${clicked}`); continue; }
-  const stopping = Promise.all(pages.map((p) => until(p, () => tcb.M.paused === 'trap' && tcb.M.phase === 'ready', null, 2700))); // the card stops the game on both screens: watch from the moment it's played
   const name = await host.evaluate((id) => tcb.WB.CARD[id].en[0], id);
   const took = await until(host, (id) => tcb.M.g.lastCard && tcb.M.g.lastCard.id === id && !tcb.M.g.hands[tcb.M.g.lastCard.s].includes(id) && tcb.M.g.used[tcb.M.g.lastCard.s], id, 4000)
     || await until(host, (id) => tcb.M.g.lastCard && tcb.M.g.lastCard.id === id, id, 100); // some cards (Rewind) reset the at-bat
-  const seen = await until(other, (name) => !document.getElementById('trap').hidden && document.getElementById('trap').textContent.includes(name), name, 4000);
-  const stopped = (await stopping).every(Boolean);
-  const mineLabel = await until(actor, () => /You played it/.test(document.getElementById('trap').textContent), null, 2000);
+  const seen = await until(other, (name) => __pops.some((q) => q.text.includes(name)), name);
+  const mineLabel = await until(actor, (name) => __pops.some((q) => q.text.includes(name) && /You played it/.test(q.text)), name);
+  const stopped = (await Promise.all(pages.map((p) => p.evaluate((name) => __pops.some((q) => q.text.includes(name)) && __pops.every((q) => q.stopped), name)))).every(Boolean); // the game stops on both screens
   await until(guest, (id) => tcb.M.g.lastCard && tcb.M.g.lastCard.id === id, id, 4000);
   const [a, b] = [await state(host), await state(guest)];
   // the next pitch: same effects on both screens, and the same state after it
