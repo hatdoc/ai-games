@@ -173,6 +173,13 @@
   #rotate { position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%); z-index: 35; font-size: 13px; font-weight: 800; color: #14245a; background: #fff; padding: 2px 12px; border-radius: 99px; pointer-events: none; animation: tipout .5s 6s forwards; }
   @keyframes tipout { to { opacity: 0; } }
   #meterWrap { position: absolute; left: 50%; bottom: max(110px, calc(env(safe-area-inset-bottom) + 100px)); transform: translateX(-50%); pointer-events: none; }
+  /* narrow (upright phone): no room beside the scoreboard, so the rival's cards go on their own row under the pause button */
+  @media (max-width: 540px) {
+    #oppCards { top: calc(max(8px, env(safe-area-inset-top)) + 70px); right: max(10px, env(safe-area-inset-right)); gap: 0; } #oppCards .cb + .cb { margin-left: -6px; }
+    #baseCtl { top: calc(max(8px, env(safe-area-inset-top)) + 114px); gap: 7px; } #baseCtl button { font-size: 15px; padding: 5px 12px; }
+    #msg { top: calc(max(8px, env(safe-area-inset-top)) + 236px); }
+  }
+  @media (max-width: 350px) { #oppCards .lab { display: none; } #baseCtl button { font-size: 13px; padding: 5px 9px; } }
   @media (max-height: 460px) {
     .round { width: 72px; height: 72px; font-size: 15px; } #swingBtn { width: 88px; height: 88px; font-size: 18px; }
     .types { grid-template-columns: repeat(5, 46px); gap: 8px; } .types button { width: 46px; height: 46px; } .types button b { font-size: 14px; }
