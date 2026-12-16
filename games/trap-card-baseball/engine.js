@@ -444,7 +444,10 @@ function runnerT(P, from, to) {
   return from === 0 ? 1.0 + (n * BASE) / (8 * P.sp) + 0.2 * (n - 1) : (n * BASE - 4) / (8 * P.sp) + 0.1 * (n - 1); // runners take a lead
 }
 function throwT(P, base) { return P.t + (P.of ? 1.0 : 0.45) + dist(P.at, BX[base - 1]) / P.thr; }
-// where everyone heads: hold = the base you can safely make, go = one more. Lead runner first, batter last.
+// the odds of making one base more than the safe one when the throw goes there: the closer the race, the better
+function stretch(P, from, to) { return clamp(0.85 + (throwT(P, to) - runnerT(P, from, to)) * 0.33, 0, 0.9); }
+const MIN_RUN = 0.2; // below this nobody tries it, so RUN is only offered when it's a real choice
+// where everyone heads: hold = the base you can safely make, go = one more (x) if there's a chance. Lead runner first, batter last.
 function plan(g, go) {
   const P = g.pend, occ = [1, ...g.bases], rs = [];
   let ahead = 5;
@@ -458,16 +461,24 @@ function plan(g, go) {
     let to = go ? Math.min(4, safe + 1) : safe;
     if (b === 0 && (has(g, 'nodbl') || P.inf)) to = 1; // no stretching a grounder
     if (ahead < 5) to = Math.min(to, ahead - 1);
+    if (to > safe && stretch(P, b, to) < MIN_RUN) to = safe;
     to = Math.max(to, min);
-    rs.push({ from: b, to, forced });
+    rs.push({ from: b, to, forced, x: to > safe && to > min });
     ahead = to === 4 ? 5 : to;
   }
   return rs;
 }
-// what a throw to `base` does to the runners in plan rs (no state change)
-function outcome(g, rs, base) {
-  const P = g.pend, tb = throwT(P, base), o = { base, tb, out: null, relay: null, outs: 0, runs: 0, adv: 0 };
-  for (const r of rs) if (r.from < base && r.to >= base && runnerT(P, r.from, base) > tb) { o.out = r; o.outs = 1; break; } // the lead runner the ball beats
+// the chance that a throw to `base` gets runner r: certain either way, except for a runner stretching for that base
+function risk(P, r, base) {
+  if (r.from >= base || r.to < base) return 0;
+  if (r.x && r.to === base) return 1 - stretch(P, r.from, base);
+  return runnerT(P, r.from, base) > throwT(P, base) ? 1 : 0;
+}
+// what a throw to `base` does to the runners in plan rs (no state change); roll 0..1 settles a close race (0: out if it can be)
+function outcome(g, rs, base, roll) {
+  const P = g.pend, tb = throwT(P, base), o = { base, tb, p: 0, out: null, relay: null, outs: 0, runs: 0, adv: 0 };
+  let hit = null; for (const r of rs) { const p = risk(P, r, base); if (p > o.p) { o.p = p; hit = r; } } // the runner the throw is most likely to get
+  if (o.p > roll) { o.out = hit; o.outs = 1; }
   const force = o.out && (o.out.from === 0 || (o.out.forced && o.out.from + 1 === base));
   if (o.out && force && P.inf && o.out.from !== 0 && g.outs < 2) { // turn two
     const t1 = tb + 0.65 + dist(BX[base - 1], BX[0]) / P.thr;
@@ -481,11 +492,28 @@ function outcome(g, rs, base) {
   }
   return o;
 }
-function decide(g, play, d = {}) {
+const SURE = 0.9999; // a roll that only certain outs beat
+const expect = (g, rs, base, val) => { const a = outcome(g, rs, base, 0); return a.p * val(a) + (1 - a.p) * val(outcome(g, rs, base, SURE)); };
+// what the choice screen shows. run: who can try for one more base and the odds if the throw goes there;
+// out[base]: outs a throw there gets for sure, and the chance of one if they run
+function choices(g) {
+  const P = g.pend, h = plan(g, 0), q = plan(g, 1);
+  return {
+    run: q.map((r, i) => ({ from: r.from, hold: h[i].to, to: r.to, safe: 1 - risk(P, r, r.to) })).filter((r) => r.to > r.hold),
+    out: [1, 2, 3, 4].reduce((o, b) => { o[b] = { sure: outcome(g, h, b, SURE).outs, run: outcome(g, q, b, 0).p }; return o; }, {}),
+  };
+}
+function decide(g, play, d = {}, rnd = Math.random) {
   const P = g.pend; if (!P) return play;
-  const b = batSide(g), rs = plan(g, !!d.go), base = d.to >= 1 && d.to <= 4 ? d.to | 0 : cpuThrow(g), o = outcome(g, rs, base);
+  const b = batSide(g), rs = plan(g, !!d.go), base = d.to >= 1 && d.to <= 4 ? d.to | 0 : cpuThrow(g), o = outcome(g, rs, base, rnd());
   play.pend = 0; play.dec = { go: d.go ? 1 : 0, to: base };
   play.thr = [{ to: base, t0: +(P.t + (P.of ? 1.0 : 0.45)).toFixed(2), t1: +o.tb.toFixed(2) }];
+  const race = rs.find((r) => r.x && r.to === base);
+  if (race) { // make the picture agree with the call: the ball gets there just before a runner who's out, just after one who's safe
+    const th = play.thr[0], arr = (race.from ? 0.05 : 0.25) + ((race.to - race.from) * BASE) / 8;
+    th.t1 = +(race === o.out ? Math.max(th.t0 + 0.35, Math.min(o.tb, arr - 0.15)) : Math.max(o.tb, arr + 0.2)).toFixed(2);
+    if (race !== o.out) play.safe = base;
+  }
   if (o.relay) play.thr.push({ to: 1, from: BX[base - 1], t0: +o.relay.t0.toFixed(2), t1: +o.relay.t1.toFixed(2) });
   const nb = [0, 0, 0], bat = rs[rs.length - 1], batOut = o.out === bat || !!o.relay;
   play.run = rs.map((r) => {
@@ -551,7 +579,7 @@ function cpuThrow(g, r = Math.random) {
   const noise = (1 - DIFF[g.diff].q) * 1.6, plans = [plan(g, 0), plan(g, 1)];
   let best = 1, bv = -1e9;
   for (let base = 1; base <= 4; base++) {
-    let v = 0; for (const rs of plans) { const o = outcome(g, rs, base); v += o.outs - o.runs * 1.2; }
+    let v = 0; for (const rs of plans) v += expect(g, rs, base, (o) => o.outs - o.runs * 1.2);
     v += (r() - 0.5) * noise; if (v > bv) { bv = v; best = base; }
   }
   return best;
@@ -559,7 +587,7 @@ function cpuThrow(g, r = Math.random) {
 // the CPU on the bases: run for it when it pays off against a mostly smart throw
 function cpuGo(g, r = Math.random) {
   if (!g.pend) return 0;
-  const val = (go) => { const rs = plan(g, go), vs = [1, 2, 3, 4].map((base) => { const o = outcome(g, rs, base); return o.runs - o.outs * 0.9 + o.adv * 0.12; }); return 0.6 * Math.min(...vs) + 0.4 * vs.reduce((a, b) => a + b) / 4; };
+  const val = (go) => { const rs = plan(g, go), vs = [1, 2, 3, 4].map((base) => expect(g, rs, base, (o) => o.runs - o.outs * 0.9 + o.adv * 0.12)); return 0.6 * Math.min(...vs) + 0.4 * vs.reduce((a, b) => a + b) / 4; };
   return val(1) + (r() - 0.5) * 0.3 > val(0) ? 1 : 0;
 }
 // the CPU's card for this moment (or null); call once per pitch while it's waiting
@@ -573,6 +601,6 @@ function cpuCard(g, s, r = Math.random) {
 
 const WB = { ZW, ZB, ZT, ZH, ZC, BALL, BASE, WALL, BASES, TEAMS, ROSTERS, PITCHES, DIFF, CARDS, CARD, RELEASE, POS, OF, IF,
   clamp, mul, gauss, newGame, deal, canPlay, playCard, pitch, pitchPos, resolve, flight, fenceR, fielders, cpuPitch, cpuSwing, cpuCard,
-  batSide, fldSide, batter, pitcher, has, runners, endHalf, snap, decide, plan, outcome, cpuThrow, cpuGo, canSteal, setSteal, canPickoff, pickoff, cpuSteal, cpuPickoff };
+  batSide, fldSide, batter, pitcher, has, runners, endHalf, snap, decide, plan, outcome, choices, cpuThrow, cpuGo, canSteal, setSteal, canPickoff, pickoff, cpuSteal, cpuPickoff };
 if (typeof module !== 'undefined') module.exports = WB; else window.WB = WB;
 })();

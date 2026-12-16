@@ -131,14 +131,17 @@
   #cardTime { position: absolute; left: max(10px, env(safe-area-inset-left)); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 98px); width: 240px; pointer-events: none; font-size: 20px; -webkit-text-stroke: 5px #14245a; paint-order: stroke fill; text-shadow: 0 3px 0 #0b1640; }
   #cardTime .dt { height: 12px; margin-top: 2px; }
   #decide { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 12; display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(340px, 90vw); }
-  #decMap { height: 150px; padding: 6px 10px; border-radius: 16px; background: rgba(11, 22, 64, .78); box-shadow: 0 0 0 2px #fff, 0 4px 0 #0b1640; } #decMap svg { height: 100%; display: block; }
+  #decMap { height: 200px; padding: 6px 10px; border-radius: 16px; background: rgba(11, 22, 64, .78); box-shadow: 0 0 0 2px #fff, 0 4px 0 #0b1640; } #decMap svg { height: 100%; display: block; }
   #decide .dq { font: 800 24px var(--font); -webkit-text-stroke: 6px #14245a; paint-order: stroke fill; text-shadow: 0 4px 0 #0b1640; white-space: nowrap; }
   .dt { width: 100%; height: 10px; border-radius: 99px; background: #0b1640; box-shadow: 0 0 0 2px #fff; overflow: hidden; }
   .dt i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ff4f5e, #ffd33d 40%, #3ee08f); border-radius: 99px; }
-  #decide .two { display: flex; gap: 12px; width: 100%; } #decide .two button { flex: 1; font-size: 24px; }
+  #decide .two { display: flex; gap: 12px; width: 100%; } #decide .two button { flex: 1; font-size: 26px; line-height: 1.1; padding: 8px 6px; -webkit-text-stroke: 0; }
+  body.choosing :is(#ctlBat, #ctlPit, #baseCtl, #cardTime, #msg, #pinfo, #rotate) { display: none !important; } #decide button small { display: block; white-space: nowrap; font-size: 14px; font-weight: 800; }
+  #decide .hint { font-weight: 800; font-size: 14px; text-align: center; text-shadow: 0 0 4px #0b1640, 0 2px 0 #0b1640; }
+  #decide .diamond button small { font-size: 11px; line-height: 1; } #decide .diamond button.sure { background: radial-gradient(circle at 50% 30%, #c9ffdf, #3ee08f 55%, #12a35c); } #decide .diamond button.may { background: radial-gradient(circle at 50% 30%, #fff6b0, #ffd33d 55%, #f09a00); } #decide .diamond button.none { opacity: .6; }
   #decide .diamond { display: grid; grid-template-areas: ". b2 ." "b3 . b1" ". hm ."; grid-template-columns: 64px 64px 64px; grid-template-rows: 52px 52px 52px; gap: 0 10px; transform: rotate(0deg); }
   #decide .diamond button { width: 64px; height: 64px; border-radius: 50%; padding: 0; font-size: 19px; align-self: center; justify-self: center; background: radial-gradient(circle at 50% 30%, #ffffff, #dfe8ff 60%, #b8c8f0); color: #14245a; text-shadow: none; box-shadow: 0 0 0 3px #14245a, 0 5px 0 3px #0b1640, 0 10px 18px #0006; }
-  #decide .diamond button.hm { font-size: 15px; background: radial-gradient(circle at 50% 30%, #fff6b0, #ffd33d 55%, #f09a00); }
+  #decide .diamond button.hm { font-size: 15px; }
   #decide .diamond button:hover { transform: scale(1.08); }
   /* overlays */
   .ov { position: fixed; inset: 0; z-index: 50; background: rgba(8, 20, 60, .72); display: flex; align-items: center; justify-content: center; padding: 14px; touch-action: pan-y; }
@@ -149,10 +152,11 @@
   .bigcard h3 { margin: 0; font: 800 25px/1.05 var(--font); }
   .bigcard p { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.25; }
   .bigcard .tag { font-size: 11px; font-weight: 800; letter-spacing: 1px; padding: 1px 10px 0; border-radius: 99px; background: #0004; }
-  #trap { position: fixed; inset: 0; z-index: 45; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; background: radial-gradient(circle, rgba(255, 210, 60, .25), rgba(10, 20, 60, .8) 70%); }
+  #trap { position: fixed; inset: 0; z-index: 45; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; background: radial-gradient(circle, rgba(255, 210, 60, .25), rgba(10, 20, 60, .8) 70%); }
   #trap .head { font: 800 46px var(--font); letter-spacing: 1px; margin-bottom: 14px; -webkit-text-stroke: 10px #14245a; paint-order: stroke fill; text-shadow: 0 6px 0 #0b1640; animation: pop .45s cubic-bezier(.2, 1.8, .4, 1); transform: rotate(-4deg); }
   #trap .bigcard { animation: flip .6s cubic-bezier(.2, 1.4, .4, 1); }
   @keyframes flip { from { transform: perspective(600px) rotateY(160deg) scale(.3); opacity: 0; } }
+  #trap .dt { width: 170px; margin-top: 12px; } #trap .tap { margin-top: 6px; font-weight: 800; font-size: 14px; min-height: 20px; }
   #trap .who { margin-top: 16px; font-weight: 800; font-size: 15px; color: #14245a; background: #fff; border-radius: 99px; padding: 1px 14px; }
   .linescore { width: 100%; border-collapse: separate; border-spacing: 0; font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; background: #0b164088; border-radius: 14px; overflow: hidden; }
   .linescore td, .linescore th { padding: 4px 6px; text-align: center; border-bottom: 2px solid #ffffff14; }
@@ -166,14 +170,18 @@
   .mini b { display: block; font-size: 15px; margin: 2px 0; line-height: 1.1; } .mini span { opacity: .95; font-weight: 600; line-height: 1.2; display: block; }
   #helpBox ul { margin: 0; padding-left: 20px; line-height: 1.4; font-size: 15px; }
   #helpBox h3, #cardsBox h3 { margin: 0; font-size: 24px; text-shadow: 0 3px 0 #0b1640; }
-  #rotate { position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%); z-index: 35; font-size: 13px; font-weight: 800; color: #14245a; background: #fff; padding: 2px 12px; border-radius: 99px; pointer-events: none; }
+  #rotate { position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%); z-index: 35; font-size: 13px; font-weight: 800; color: #14245a; background: #fff; padding: 2px 12px; border-radius: 99px; pointer-events: none; animation: tipout .5s 6s forwards; }
+  @keyframes tipout { to { opacity: 0; } }
   #meterWrap { position: absolute; left: 50%; bottom: max(110px, calc(env(safe-area-inset-bottom) + 100px)); transform: translateX(-50%); pointer-events: none; }
   @media (max-height: 460px) {
     .round { width: 72px; height: 72px; font-size: 15px; } #swingBtn { width: 88px; height: 88px; font-size: 18px; }
     .types { grid-template-columns: repeat(5, 46px); gap: 8px; } .types button { width: 46px; height: 46px; } .types button b { font-size: 14px; }
     .card { width: 50px; height: 70px; font-size: 8.5px; } .card .ic { font-size: 18px; width: 28px; height: 28px; }
     #batStrip, #pitStrip { display: none; } #fxList { top: 66px; }
-    #decide .diamond { grid-template-columns: 54px 54px 54px; grid-template-rows: 40px 40px 40px; } #decide .diamond button { width: 54px; height: 54px; font-size: 16px; } #decide .dq { font-size: 19px; } #decMap { height: 96px; } #cardTime { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 80px); }
+    #decide .diamond { grid-template-columns: 54px 54px 54px; grid-template-rows: 40px 40px 40px; } #decide .diamond button { width: 54px; height: 54px; font-size: 16px; } #decide .dq { font-size: 21px; }
+    #decide { display: grid; grid-template-columns: auto auto; width: auto; gap: 4px 16px; justify-items: center; align-items: center; } #decide > * { grid-column: 2; } #decMap { grid-column: 1 !important; grid-row: 1 / span 5; height: 160px; } #decRun { width: 350px !important; }
+    #trap .head { font-size: 30px; margin-bottom: 8px; } #trap .bigcard { width: 330px; height: auto; padding: 10px 12px; gap: 4px; } #trap .bigcard .ic { width: 64px; height: 64px; font-size: 40px; margin: 0; } #trap .who { margin-top: 12px; } #trap .dt { margin-top: 8px; }
+    #cardTime { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 80px); }
   }
 </style>
 </head>
@@ -210,10 +218,10 @@
   <div id="cardTime" hidden><b id="ctLab"></b><div class="dt"><i id="ctBar"></i></div></div>
   <div id="decide" hidden>
     <div id="decMap" aria-hidden="true"></div>
-    <div class="dq" id="decQ"></div>
-    <div class="dt"><i id="decBar"></i></div>
-    <div id="decRun" class="two"><button class="gold big" data-go="1">🏃 <span class="o">RUN!</span></button><button class="blue big" data-go="0">✋ <span class="o">HOLD</span></button></div>
-    <div id="decThrow" class="diamond"><button data-to="2" style="grid-area:b2">2B</button><button data-to="3" style="grid-area:b3">3B</button><button data-to="1" style="grid-area:b1">1B</button><button data-to="4" class="hm" style="grid-area:hm">HOME</button></div>
+    <div class="dq" id="decQ"></div><div class="hint" id="decHint"></div>
+    <div class="dt" id="decTime"><i id="decBar"></i></div>
+    <div id="decRun" class="two"><button class="gold big" data-go="1"></button><button class="blue big" data-go="0"></button></div>
+    <div id="decThrow" class="diamond"><button data-to="2" style="grid-area:b2"></button><button data-to="3" style="grid-area:b3"></button><button data-to="1" style="grid-area:b1"></button><button data-to="4" class="hm" style="grid-area:hm"></button></div>
   </div>
 </div>
 
@@ -276,7 +284,7 @@
 <div id="toast" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="engine.js"></script>
+<script src="engine.js?v=20261216"></script>
 <script src="../leaderboard.js"></script>
 <script src="../ad.js"></script>
 <script src="../rgroom.js"></script>
@@ -804,6 +812,7 @@ function startMatch(o) {
   // o: { mode: 'cpu'|'daily'|'online'|'demo', host, me, away, home, diff, hands, names, seed }
   audio();
   const g = o.g || WB.newGame({ away: o.away, home: o.home, diff: o.diff || 'pro', hands: o.hands, names: o.names, innings: 3 });
+  clearTimeout(trapT); $('trap').hidden = true; closeDecide();
   M = { mode: o.mode, host: o.host !== false, me: o.me ?? 0, g, v: JSON.parse(JSON.stringify(g)), phase: 'idle', p: null, pa: null, sw: null, play: null, timers: [], wait: null, pending: [], names: o.names || ['', ''], daily: o.daily };
   for (const s of ['titleScr', 'lobbyScr']) $(s).hidden = true;
   $('ui').hidden = false; $('endOv').hidden = true; $('home').hidden = true; $('lang').hidden = true;
@@ -829,7 +838,7 @@ function freeze(on) {
     const ms = now - M.holdAt; M.holdAt = 0; shiftClock(ms); M.readyAt += ms;
     for (const t of M.timers) if (!t.done) { t.at = now + t.left; t.id = setTimeout(t.run, Math.max(0, t.left)); }
   }
-  for (const id of ['ctBar', 'decBar']) for (const a of $(id).getAnimations()) on ? a.pause() : a.play();
+  for (const id of ['ctBar', 'decBar']) for (const a of $(id).getAnimations()) on || (id === 'ctBar' && !$('cardOv').hidden) ? a.pause() : a.play();
 }
 
 // ---------- host side ----------
@@ -842,8 +851,13 @@ function hostReady() {
   const pit = WB.fldSide(g), bat = WB.batSide(g);
   if (!isHumanSide(bat)) { const st = WB.cpuSteal(g); if (st) WB.setSteal(g, st); } // the CPU may send a runner (secretly)
   // the CPU (vs CPU and demo) thinks, maybe plays a card or checks a runner, then pitches
-  if (!isHumanSide(pit)) later(0.9 + Math.random() * 0.9, () => { if (M.phase !== 'ready') return; cpuCardTry(pit); cpuCardTry(bat); const pk = WB.cpuPickoff(M.g); if (pk) return hostPickoff(pk); later(0.6, () => M.phase === 'ready' && hostPitch(WB.cpuPitch(M.g))); });
-  else if (!isHumanSide(bat)) later(0.5 + Math.random(), () => M.phase === 'ready' && cpuCardTry(bat));
+  unlater(M.cpuT);
+  const cpu = (t, fn) => { M.cpuT = later(t, () => M.phase === 'ready' && fn()); };
+  if (!isHumanSide(pit)) cpu(0.9 + Math.random() * 0.9, () => {
+    cpuCardTry(pit); cpuCardTry(bat); // a card stops the clock, so the rest waits until it's off the screen
+    cpu(0.1, () => { const pk = WB.cpuPickoff(M.g); if (pk) hostPickoff(pk); else cpu(0.6, () => hostPitch(WB.cpuPitch(M.g))); });
+  });
+  else if (!isHumanSide(bat)) cpu(0.5 + Math.random(), () => cpuCardTry(bat));
 }
 // seconds a human batter gets to play a card before the pitch can come (0 if there's nothing to wait for)
 function cardWin() {
@@ -856,6 +870,7 @@ function isHumanSide(s) { if (!M) return false; if (M.mode === 'demo') return fa
 function cpuCardTry(s) { if (isHumanSide(s) || M.phase !== 'ready') return; const c = WB.cpuCard(M.g, s); if (c) hostCard(s, c.id, c.choice); }
 function hostPitch(inp) {
   if (M.phase !== 'ready') return;
+  if (M.holdAt) { if (!M.pq) { M.pq = 1; later(0.05, () => { M.pq = 0; hostPitch(inp); }); } return; } // sent just as a card came up
   const wait = cardWait(); if (wait > 30) { if (!M.pq) { M.pq = 1; later(Math.min(wait / 1000, 0.25), () => { M.pq = 0; hostPitch(inp); }); } return; }
   const g = M.g, p = WB.pitch(g, inp); M.phase = 'pitch';
   send({ k: 'go', p, g });
@@ -874,17 +889,21 @@ function hostSwing(sw) {
   showPlay(pl, g);
 }
 function hostCard(s, id, choice) {
+  if (M.holdAt) { later(0.05, () => hostCard(s, id, choice)); return false; } // another card is on screen: this one comes right after it
   if (M.phase !== 'ready' || WB.canPlay(M.g, s, id)) return false;
+  const half = () => M.g.inn * 2 + M.g.half, h0 = half();
   WB.playCard(M.g, s, id, choice);
   send({ k: 'cd', s, id, choice, g: M.g });
   cardShown(s, id, M.g);
+  if (half() !== h0 && !M.g.over) { unlater(M.cpuT); later(0.3, hostReady); } // rewound into the other half-inning: the sides have swapped
   return true;
 }
 
 // ---------- both sides ----------
 function enterReady(cw = 0) {
   M.phase = 'ready'; M.readyAt = performance.now(); M.cw = cw; showCardTime(cw);
-  if (!M.host && cw && iAmBatting()) send({ k: 'rd' }); // the guest may still have been finishing the last play: its card time starts now ctl.meter = null; M.swung = false; ballMesh.visible = false; ballShadow.visible = false; M.trail = [];
+  if (!M.host && cw && iAmBatting()) send({ k: 'rd' }); // the guest may still have been finishing the last play: its card time starts now
+  ctl.meter = null; M.swung = false; ballMesh.visible = false; ballShadow.visible = false; M.trail = [];
   camTo(viewMode());
   const v = M.v;
   setBatterNo(WB.ROSTERS[v.teams[WB.batSide(v)]].bat[v.ord[WB.batSide(v)]].no);
@@ -923,7 +942,7 @@ function showCardTime(cw) {
 }
 function startSwing() { M.swingT = performance.now(); SFX.swish(); }
 function pressSwing() {
-  if (!M || !iAmBatting() || M.phase !== 'pitch' || M.swung) return;
+  if (!M || M.paused || !iAmBatting() || M.phase !== 'pitch' || M.swung) return;
   const now = performance.now(), arr = M.pa.t0 + arrivalIn() * 1000;
   if (now < M.pa.t0 + WIND * 1000 * 0.6) return; // too early: ignore taps during the windup
   M.swung = true; startSwing();
@@ -966,7 +985,7 @@ function playResult(pl, g) {
   const col = ['1B', '2B', '3B', 'HR', 'IPHR', 'BB', 'SF'].includes(r) ? (mineBat ? '#3ddc84' : '#ff6b6b') : ['K', 'GO', 'FO', 'LO', 'PO', 'DP', 'TP', 'FC', 'TO'].includes(r) ? (mineBat ? '#ff6b6b' : '#3ddc84') : '#fff';
   const at = pl.kind === 'inplay' ? (pl.dec ? Math.max(pl.f.t + 0.25, ...pl.thr.map((th) => th.t1 + 0.1)) : Math.min(dur - 0.3, (pl.f ? pl.f.t : 1) + 0.25)) : pl.kind === 'foul' ? 0.6 : pl.steal ? 1.0 : 0.35;
   later(Math.max(0, at - tNow), () => {
-    const sub = pl.steal ? (pl.steal.ok ? T(`${BASEN[pl.steal.from + 1][0]} 도루 성공!`, `Stolen base: ${BASEN[pl.steal.from + 1][1]}!`) : T('도루 실패!', 'Caught stealing!')) : pl.runs ? T(`${pl.runs}점!`, `${pl.runs} run${pl.runs > 1 ? 's' : ''} score${pl.runs > 1 ? '' : 's'}!`) : pl.xout ? T(`${BASEN[pl.xout][0]}에서 주자 아웃!`, `Runner out at ${BASEN[pl.xout][1]}!`) : pl.saved ? T('두 번째 기회가 살렸다!', 'Second Life saves you!') : pl.trap ? T('함정 발동!', 'The trap springs!') : pl.glove ? T('골든 글러브!', 'Golden Glove!') : pl.lucky ? T('행운의 바운드!', 'Lucky Bounce!') : '';
+    const sub = pl.steal ? (pl.steal.ok ? T(`${BASEN[pl.steal.from + 1][0]} 도루 성공!`, `Stolen base: ${BASEN[pl.steal.from + 1][1]}!`) : T('도루 실패!', 'Caught stealing!')) : pl.runs ? T(`${pl.runs}점!`, `${pl.runs} run${pl.runs > 1 ? 's' : ''} score${pl.runs > 1 ? '' : 's'}!`) : pl.xout ? T(`${BASEN[pl.xout][0]}에서 주자 아웃!`, `Runner out at ${BASEN[pl.xout][1]}!`) : pl.safe ? T(`${BASEN[pl.safe][0]}에서 세이프!`, `Safe at ${BASEN[pl.safe][1]}!`) : pl.saved ? T('두 번째 기회가 살렸다!', 'Second Life saves you!') : pl.trap ? T('함정 발동!', 'The trap springs!') : pl.glove ? T('골든 글러브!', 'Golden Glove!') : pl.lucky ? T('행운의 바운드!', 'Lucky Bounce!') : '';
     banner(resText(r), sub, col, r === 'HR' ? 2200 : 1300);
     if (r === 'HR' || r === 'IPHR') { SFX.hr(); fireworks(); cheer(1, 4); }
     else if (['1B', '2B', '3B'].includes(r)) cheer(0.7, 2);
@@ -987,20 +1006,21 @@ function playResult(pl, g) {
 }
 
 // ---------- the decision on a fielded ball: the fielder picks a base, the batting side runs or holds ----------
-const DEC_T = 3; // seconds a human gets once the ball is in the glove (the play freezes meanwhile)
+const DEC_T = 6; // online: seconds to choose once the ball is in the glove. vs CPU the play just waits for you
 const BASEN = { 1: ['1루', '1st'], 2: ['2루', '2nd'], 3: ['3루', '3rd'], 4: ['홈', 'home'] };
 const decDone = () => M.dec.go !== undefined && M.dec.to !== undefined;
 function startDecision(pl) {
   M.dec = {}; M.decSent = 0;
-  const bat = WB.batSide(M.g), fld = 1 - bat;
+  const bat = WB.batSide(M.g), fld = 1 - bat, c = WB.choices(M.g);
+  const canRun = c.run.length > 0, canGet = Object.values(c.out).some((o) => o.sure || o.run); // nothing to choose: nobody is asked
   if (M.host) {
-    if (!isHumanSide(bat) || JSON.stringify(WB.plan(M.g, 0)) === JSON.stringify(WB.plan(M.g, 1))) M.dec.go = isHumanSide(bat) ? 0 : WB.cpuGo(M.g);
-    if (!isHumanSide(fld)) M.dec.to = WB.cpuThrow(M.g);
+    if (!isHumanSide(bat) || !canRun) M.dec.go = canRun ? WB.cpuGo(M.g) : 0;
+    if (!isHumanSide(fld) || !canGet) M.dec.to = WB.cpuThrow(M.g);
     if (decDone()) return hostFinalize();
-    later(pl.f.t + DEC_T, hostFinalize); // whoever hasn't chosen by then: hold / the smart throw
+    if (M.mode === 'online') later(pl.f.t + DEC_T, hostFinalize); // whoever hasn't chosen by then: stop / the smart throw
   }
-  const noRun = JSON.stringify(WB.plan(M.g, 0)) === JSON.stringify(WB.plan(M.g, 1));
-  if (iAmPitching() || (iAmBatting() && !noRun)) openDecide(iAmBatting() ? 'run' : 'throw', pl.f.t + DEC_T);
+  const role = iAmBatting() && canRun ? 'run' : iAmPitching() && canGet ? 'throw' : '';
+  if (role) later(pl.f.t, () => M.play === pl && pl.pend && openDecide(role, c)); // watch the hit first, then choose
 }
 function myDecision(d) {
   if (!M || !M.play || !M.play.pend || M.decSent) return;
@@ -1016,41 +1036,63 @@ function hostRecord(s, d) {
 function hostFinalize() {
   const pl = M.play; if (!pl || !pl.pend) return;
   WB.decide(M.g, pl, { go: M.dec.go || 0, to: M.dec.to });
-  send({ k: 'pd', pl: { pend: 0, res: pl.res, run: pl.run, thr: pl.thr, outs: pl.outs, runs: pl.runs, xout: pl.xout || 0, dec: pl.dec }, g: M.g });
+  send({ k: 'pd', pl: { pend: 0, res: pl.res, run: pl.run, thr: pl.thr, outs: pl.outs, runs: pl.runs, xout: pl.xout || 0, safe: pl.safe || 0, dec: pl.dec }, g: M.g });
   applyDecision(pl, M.g);
 }
 function applyDecision(pl, g) { closeDecide(); M.ng = g; playResult(pl, g); }
-// a small map for the choice: each runner now (blue), where HOLD leaves them (white line) and RUN takes them (gold dashes), and the ball
-function decMap(pl) {
-  const t = pl.f.t, ball = pl.f.at, go = WB.plan(M.g, 1), B = WB.BASES;
-  const xs = [...B.map((q) => q[0]), ball[0]], zs = [...B.map((q) => q[1]), ball[1]];
-  const x0 = Math.min(...xs) - 6, x1 = Math.max(...xs) + 6, z0 = Math.min(...zs) - 6, z1 = Math.max(...zs) + 6;
-  const P = (q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`;
-  const path = (cur, from, to) => [cur, ...Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => B[(from + i) % 4])].map(P).join(' ');
-  let out = `<polygon points="${B.map(P).join(' ')}" fill="rgba(214,160,100,.35)" stroke="#fff" stroke-width=".8"/>`;
-  out += B.map((q) => `<rect x="${q[0] - 1.6}" y="${q[1] - 1.6}" width="3.2" height="3.2" fill="#fff" transform="rotate(45 ${P(q)})"/>`).join('');
-  out += `<circle cx="${ball[0]}" cy="${ball[1]}" r="4.2" fill="rgba(255,79,94,.25)" stroke="#ff4f5e" stroke-width=".9"/><circle cx="${ball[0]}" cy="${ball[1]}" r="1.9" fill="#fff" stroke="#ff4f5e" stroke-width=".7"/>`;
+// a small map for the choice: runners (blue) where they are now, the ball, and for each runner who could take one more base
+// a gold arrow there with the odds. Sizes are in screen px (u = field units per px), so it reads the same for short and deep hits.
+function decMap(pl, c) {
+  const t = pl.f.t, B = WB.BASES, far = Math.hypot(...pl.f.at), bk = Math.min(1, 58 / far), ball = pl.f.at.map((q) => q * bk); // deep balls are drawn closer in
+  const xs = [...B.map((q) => q[0]), ball[0]], zs = [...B.map((q) => q[1]), ball[1]], MAP = 150;
+  const u = (Math.max(...zs) - Math.min(...zs)) / (MAP - 44), z0 = Math.min(...zs) - 20 * u, z1 = Math.max(...zs) + 24 * u, x0 = Math.min(...xs) - 38 * u, x1 = Math.max(...xs) + 38 * u;
+  const n = (v) => v.toFixed(2), P = (q) => `${n(q[0])},${n(q[1])}`;
+  const text = (x, y, str, size, fill) => `<text x="${n(x)}" y="${n(y + size * 0.36 * u)}" font-size="${n(size * u)}" font-weight="800" text-anchor="middle" fill="${fill}">${str}</text>`;
+  let out = `<polygon points="${B.map(P).join(' ')}" fill="rgba(214,160,100,.35)" stroke="#fff" stroke-width="${n(1.5 * u)}"/>`;
+  const lab = [[0, 14], [22, 0], [0, -13], [-22, 0]], name = [T('홈', 'HOME'), '1B', '2B', '3B'];
+  B.forEach((q, i) => { out += `<rect x="${n(q[0] - 4 * u)}" y="${n(q[1] - 4 * u)}" width="${n(8 * u)}" height="${n(8 * u)}" fill="#fff" transform="rotate(45 ${P(q)})"/>`; });
+  out += `<circle cx="${n(ball[0])}" cy="${n(ball[1])}" r="${n(6 * u)}" fill="#fff" stroke="#ff4f5e" stroke-width="${n(3 * u)}"/>`;
   for (const r of pl.run0) {
-    const c = runnerAt(r, t), cur = [c.x, c.z], gr = go.find((q) => q.from === r.from);
-    if (gr && gr.to > r.to) out += `<polyline points="${path(cur, Math.min(c.next, r.to + 1), gr.to)}" fill="none" stroke="#ffd33d" stroke-width="1.6" stroke-dasharray="2.6 1.8" stroke-linecap="round"/>`;
-    if (c.next <= r.to) out += `<polyline points="${path(cur, c.next, r.to)}" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>`;
-    out += `<circle cx="${c.x.toFixed(1)}" cy="${c.z.toFixed(1)}" r="2.6" fill="#3d8bff" stroke="#fff" stroke-width=".9"/>`;
+    const w = runnerAt(r, t), g = c.run.find((q) => q.from === r.from);
+    if (g) { const pts = [[w.x, w.z]]; for (let b = w.next; b <= g.to; b++) pts.push(B[b % 4]); out += `<polyline points="${pts.map(P).join(' ')}" fill="none" stroke="#ffd33d" stroke-width="${n(4 * u)}" stroke-linecap="round" stroke-linejoin="round"/>`; }
+    out += `<circle cx="${n(w.x)}" cy="${n(w.z)}" r="${n(6.5 * u)}" fill="#3d8bff" stroke="#fff" stroke-width="${n(2 * u)}"/>`;
   }
-  return `<svg viewBox="${x0.toFixed(1)} ${z0.toFixed(1)} ${(x1 - x0).toFixed(1)} ${(z1 - z0).toFixed(1)}" xmlns="http://www.w3.org/2000/svg">${out}</svg>`;
+  B.forEach((q, i) => {
+    const g = c.run.find((r) => r.to % 4 === i), x = q[0] + lab[i][0] * u, y = q[1] + lab[i][1] * u;
+    if (!g) { out += text(x, y, name[i], 11, '#cfe0ff'); return; }
+    out += `<rect x="${n(x - 17 * u)}" y="${n(y - 9 * u)}" width="${n(34 * u)}" height="${n(18 * u)}" rx="${n(9 * u)}" fill="${g.safe >= 0.575 ? '#3ee08f' : g.safe >= 0.375 ? '#ffd33d' : '#ff6b6b'}" stroke="#0b1640" stroke-width="${n(1.5 * u)}"/>` + text(x, y, pct(g.safe), 12, '#0b1640');
+  });
+  return `<svg viewBox="${n(x0)} ${n(z0)} ${n(x1 - x0)} ${n(z1 - z0)}" xmlns="http://www.w3.org/2000/svg">${out}</svg>`;
 }
-function openDecide(role, secs) {
-  $('decMap').innerHTML = decMap(M.play);
+const pct = (k) => `${Math.round(k * 20) * 5}%`;
+function openDecide(role, c) {
+  $('decMap').innerHTML = decMap(M.play, c); $('decMap').hidden = false;
   $('decRun').hidden = role !== 'run'; $('decThrow').hidden = role !== 'throw';
-  $('decQ').textContent = role === 'run' ? T('한 베이스 더 뛸까?', 'Take the extra base?') : T('어디로 던질까?', 'Throw to which base?');
-  $('decide').hidden = false; $('hand').style.visibility = 'hidden'; countdown($('decBar'), secs);
+  const online = M.mode === 'online', base = (b) => T(...BASEN[b]);
+  if (role === 'run') {
+    const one = c.run.length === 1 && c.run[0], [go, stop] = $('decRun').children;
+    $('decQ').textContent = one ? T(`${base(one.to)}까지 뛸까?`, `Run for ${base(one.to)}?`) : T('모두 한 베이스 더 뛸까?', 'Everyone run one more base?');
+    $('decHint').textContent = T('% = 거기로 던졌을 때 세이프 확률', '% = chance to be safe if they throw there');
+    go.innerHTML = `🏃 <span class="o">${T('뛰기', 'RUN')}</span><small>${c.run.map((r) => `${base(r.to)} ${pct(r.safe)}`).join(' · ')}</small>`;
+    stop.innerHTML = `✋ <span class="o">${T('멈추기', 'STOP')}</span><small>${one ? T(`${base(one.hold)}에서 멈춤`, `stay at ${base(one.hold)}`) : T('무리하지 않기', 'no extra base')}</small>`;
+  } else {
+    $('decQ').textContent = T('어디로 던질까?', 'Throw where?');
+    $('decHint').textContent = c.run.length ? T('초록 = 확실한 아웃 · 노랑 = 주자가 뛰면 잡을 확률', 'Green = sure out · Gold = chance if they run') : T('초록 = 확실한 아웃', 'Green = sure out');
+    for (const b of $('decThrow').children) {
+      const n = +b.dataset.to, o = c.out[n], k = o.sure ? 'sure' : o.run ? 'may' : 'none';
+      b.className = k; b.innerHTML = `${['', '1B', '2B', '3B', T('홈', 'HOME')][n]}<small>${o.sure > 1 ? T('2아웃!', '2 OUTS') : o.sure ? T('아웃', 'OUT') : o.run ? pct(o.run) : '–'}</small>`;
+    }
+  }
+  $('decTime').hidden = !online; $('decide').hidden = false; document.body.classList.add('choosing'); $('hand').style.visibility = 'hidden'; if (online) countdown($('decBar'), DEC_T);
 }
 // a bar that empties over `secs` (the element must already be visible for the transition to run)
 function countdown(bar, secs) { for (const a of bar.getAnimations()) a.cancel(); bar.animate([{ width: '100%' }, { width: '0%' }], { duration: secs * 1000, fill: 'forwards' }); if (M.holdAt) for (const a of bar.getAnimations()) a.pause(); }
 function closeDecide(d) {
+  document.body.classList.remove('choosing');
   $('hand').style.visibility = '';
   if (!d) { $('decide').hidden = true; return; }
-  $('decRun').hidden = $('decThrow').hidden = true;
-  $('decQ').textContent = 'go' in d ? (d.go ? T('달려!', 'GO GO GO!') : T('멈춰!', 'Hold up!')) : T(`${BASEN[d.to][0]}로 송구!`, `Throwing ${d.to === 4 ? 'home' : 'to ' + BASEN[d.to][1]}!`);
+  $('decRun').hidden = $('decThrow').hidden = $('decTime').hidden = $('decMap').hidden = true; $('decHint').textContent = '';
+  $('decQ').textContent = 'go' in d ? (d.go ? T('달려!', 'GO GO GO!') : T('멈춰!', 'Stop!')) : T(`${BASEN[d.to][0]}로 송구!`, `Throwing ${d.to === 4 ? 'home' : 'to ' + BASEN[d.to][1]}!`);
   setTimeout(() => { if (!M || !M.play || !M.play.pend) $('decide').hidden = true; }, 700);
 }
 for (const b of document.querySelectorAll('#decide [data-go], #decide [data-to]')) b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); myDecision(b.dataset.go !== undefined ? { go: +b.dataset.go } : { to: +b.dataset.to }); });
@@ -1077,7 +1119,7 @@ function cardShown(s, id, g) {
   M.v = JSON.parse(JSON.stringify(g)); M.g = M.host ? M.g : g;
   trapAnim(s, id);
   refreshScene(); refreshHUD(); renderHand();
-  if (g.over && M.host) later(1.8, finish);
+  if (g.over && M.host) later(0.4, finish);
   else if (M.host && M.v.balls === 0 && M.v.strikes === 0 && ['walk', 'bunt', 'ball'].includes(id)) { M.phase = 'ready'; } // the at-bat ended: same ready phase, new batter
   if (M.host && M.phase === 'ready' && !g.over) { const pit = WB.fldSide(g); if (!isHumanSide(pit)) { /* the CPU still pitches on its own timer */ } }
 }
@@ -1087,13 +1129,24 @@ function bigCard(id) {
   const c = WB.CARD[id];
   return `<div class="bigcard t${c.tier}"><span class="tag">${T(...TIERN[c.tier])} · ${T(...ROLE[c.role])}</span><div class="ic">${c.i}</div><h3>${cardName(id)}</h3><p>${cardDesc(id)}</p></div>`;
 }
-let trapT = 0;
+const TRAP_MS = 2800;
+let trapT = 0, trapAt = 0;
 function trapAnim(s, id) {
   const mine = M.me >= 0 ? s === M.me : s === 0;
   SFX.card(mine);
   $('trap').innerHTML = `<div class="head" style="color:${mine ? '#ffd23f' : '#ff5252'}">${T('함정 카드 발동!', 'TRAP CARD!')}</div>${bigCard(id)}<div class="who">${s === M.me ? T('내가 사용', 'You played it') : T(`${(M.me >= 0 && M.names[s]) || teamName(M.v.teams[s])} 사용`, `${(M.me >= 0 && M.names[s]) || teamName(M.v.teams[s])} played it`)}</div>`;
-  $('trap').hidden = false; clearTimeout(trapT); trapT = setTimeout(() => ($('trap').hidden = true), 1700);
+  $('trap').innerHTML += `<div class="dt"><i id="trapBar"></i></div><div class="tap">${M.mode === 'online' ? T('게임이 잠시 멈췄어요', 'Game paused') : T('게임 멈춤 · 탭하면 계속', 'Game paused · tap to continue')}</div>`;
+  $('trap').hidden = false; clearTimeout(trapT); trapT = setTimeout(trapDone, TRAP_MS); trapAt = performance.now();
+  $('trapBar').animate([{ width: '100%' }, { width: '0%' }], { duration: TRAP_MS, fill: 'forwards' });
+  M.paused = 'trap'; freeze(true); // nothing moves while a card covers the field (online: both screens stop for the same time)
 }
+function trapDone() {
+  clearTimeout(trapT); $('trap').hidden = true;
+  if (M && M.paused === 'trap') { M.paused = 0; freeze(false); if (!M.host) flushPending(); }
+}
+// tap or key: go on early (not online, where both players wait together)
+function trapSkip() { if (M && M.mode !== 'online' && performance.now() - trapAt > 500) trapDone(); }
+$('trap').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); trapSkip(); });
 
 // ---------- HUD ----------
 let msgN = 0, msgTo = 0;
@@ -1224,7 +1277,7 @@ function buildTypes() {
 }
 function selType(t) { ctl.type = t; for (const b of $('types').children) b.classList.toggle('on', b.dataset.t === t); SFX.click(); }
 function pressPitch() {
-  if (!M || !iAmPitching() || M.phase !== 'ready') return;
+  if (!M || M.paused || !iAmPitching() || M.phase !== 'ready') return;
   if (!ctl.meter) { ctl.meter = { t0: performance.now(), speed: 1 }; SFX.click(); return; }
   const k = meterPos(), q = clamp(1 - Math.max(0, Math.abs(k - 0.5) - 0.035) * 2.6, 0, 1);
   ctl.meter = null;
@@ -1479,10 +1532,11 @@ function pointerZone(e) {
 addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT') return;
   ctl.keys[e.code] = true; if (!M) return;
-  if (M.play && M.play.pend && !M.decSent) { // 1-4 throw to a base; R / Space run, H hold
+  if (M.paused === 'trap') { if (['Space', 'Enter', 'Escape'].includes(e.code)) { e.preventDefault(); if (!e.repeat) trapSkip(); } return; }
+  if (M.play && M.play.pend && !M.decSent && !M.paused && !$('decide').hidden) { // 1-4 throw to a base; R run, S stop
     if (/^Digit[1-4]$/.test(e.code) && iAmPitching()) return myDecision({ to: +e.code.slice(5) });
-    if ((e.code === 'KeyR' || e.code === 'Space') && iAmBatting()) { e.preventDefault(); return myDecision({ go: 1 }); }
-    if (e.code === 'KeyH' && iAmBatting()) return myDecision({ go: 0 });
+    if (e.code === 'KeyR' && iAmBatting()) { e.preventDefault(); return myDecision({ go: 1 }); }
+    if (e.code === 'KeyS' && iAmBatting()) return myDecision({ go: 0 });
   }
   if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (iAmBatting()) pressSwing(); else pressPitch(); }
   if (/^Digit[1-5]$/.test(e.code) && iAmPitching()) selType(Object.keys(WB.PITCHES)[+e.code.slice(5) - 1]);
@@ -1492,13 +1546,13 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => { ctl.keys[e.code] = false; });
 $('swingBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); $('swingBtn').classList.add('hit'); setTimeout(() => $('swingBtn').classList.remove('hit'), 120); pressSwing(); });
 $('pitchBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); pressPitch(); });
-// M.paused: 'menu' (pause screen) or 'card' (reading a card) — the picture and the game clock both stop
+// M.paused: 'menu' (pause screen), 'card' (reading a card) or 'trap' (a played card is on screen, see trapAnim) — the picture and the game clock both stop
 function hold(why) {
   if (!M || M.mode === 'online' || M.mode === 'demo' || (M.paused || 0) === why) return;
   M.paused = why; $('pauseOv').hidden = why !== 'menu'; freeze(!!why);
 }
 function togglePause() { if (M) hold(M.paused === 'menu' ? ($('cardOv').hidden ? 0 : 'card') : 'menu'); }
-function shiftClock(ms) { if (M.pa) M.pa.t0 += ms; if (M.playT0) M.playT0 += ms; if (M.swingT) M.swingT += ms; if (ctl.meter) ctl.meter.t0 += ms; }
+function shiftClock(ms) { if (M.pa) M.pa.t0 += ms; if (M.playT0) M.playT0 += ms; if (M.swingT) M.swingT += ms; if (ctl.meter) ctl.meter.t0 += ms; if (M.thr) M.thr.t0 += ms; if (M.readU) { M.readU += ms; M.readT += ms; } }
 // pausing only freezes the picture between pitches for simplicity: pending timers keep their order
 $('pauseBtn').onclick = () => togglePause(); $('resumeBtn').onclick = () => togglePause();
 $('quitBtn').onclick = () => { $('pauseOv').hidden = true; quit(); };
@@ -1581,14 +1635,16 @@ function helpHtml() {
   return T(`<h3>게임 방법</h3><ul>
 <li><b>타격</b>: 타격 원을 공이 올 곳에 맞추고(드래그/마우스/방향키) 공이 홈플레이트에 올 때 <b>스윙</b>(버튼/클릭/스페이스). 원 중앙에 맞을수록, 타이밍이 정확할수록 강한 타구! 원 위쪽으로 맞으면 땅볼, 아래쪽이면 뜬공. 빠르면 당겨 치고, 늦으면 밀어 칩니다.</li>
 <li><b>투구</b>: 구종(1–5)을 고르고 조준한 뒤 <b>투구</b>를 눌러 미터를 시작, <b>초록</b>에서 다시 눌러 멈추세요. 빗나가면 공이 한가운데로 몰립니다(실투). 투구수가 많아지면 지쳐요.</li>
-<li><b>수비와 주루</b>: 땅볼·안타가 잡히는 순간 화면이 멈춰요. 수비 쪽은 <b>송구할 베이스</b>(1–4)를, 공격 쪽은 <b>한 베이스 더 달리기</b>(R) 또는 <b>멈춤</b>(H)을 고르세요. 상대가 던지는 곳으로 달리면 아웃!</li>
+<li><b>수비와 주루</b>: 타구를 잡으면 화면이 멈추고 고를 시간을 줘요(온라인은 6초). 공격: <b>뛰기</b>(R)는 한 베이스 더, <b>멈추기</b>(S)는 그대로. 지도의 %는 그 베이스로 던졌을 때 세이프 확률이고, 다른 곳으로 던지면 세이프예요. 수비: <b>던질 베이스</b>(1–4)를 고르세요. 초록은 확실한 아웃, 노랑은 주자가 뛰면 잡을 확률이에요. 고를 것이 있을 때만 물어봐요.</li>
+<li><b>카드가 나오면 게임이 멈춰요</b>: 누가 카드를 쓰든 화면에 보이는 동안 모두 멈춰요. CPU전에서는 탭하면 바로 이어져요.</li>
 <li><b>도루와 견제</b>: 주자가 있으면 공격 쪽은 <b>도루</b>를 눌러 다음 투구 때 주자를 보낼 수 있어요. 공을 치지 않으면 포수가 송구합니다. 투수는 도루를 미리 알 수 없지만 타석당 3번 <b>견제</b>할 수 있고, 뛰려던 주자는 대부분 잡혀요.</li>
 <li><b>함정 카드</b>: 경기마다 랜덤 카드 5장(전설 10종 포함 총 50종). 투구 전 <b>카드 타임</b>에 탭해서 사용, 타석당 한 장. CPU와 친구도 카드를 씁니다!</li>
 <li>3이닝 경기 · 동점이면 연장(2루 주자 승부치기). 프로·에이스에서 이기면 연승이 랭킹에 올라갑니다.</li></ul><button class="big cta" id="helpClose">확인</button>`,
   `<h3>How to play</h3><ul>
 <li><b>Batting</b>: move your hitting circle to where the pitch will cross (drag, mouse or arrow keys) and <b>SWING</b> as it reaches the plate (button, click or Space). Centre of the circle + perfect timing = a rocket. Ball above your circle's centre = fly ball, below = grounder. Early = pull, late = opposite field.</li>
 <li><b>Pitching</b>: pick a pitch (1–5), aim, press <b>PITCH</b> to start the meter and press again in the <b>green</b>. A bad stop leaves it over the middle. Pitchers tire as the pitch count climbs.</li>
-<li><b>Fielding and running</b>: when a grounder or a hit is fielded, the play freezes. The fielding side picks the <b>base to throw to</b> (1–4); the batting side picks <b>RUN</b> for an extra base (R) or <b>HOLD</b> (H). Run where they throw and you're out!</li>
+<li><b>Fielding and running</b>: when the ball is fielded, the play stops so you can choose (online you have 6 seconds). Batting: <b>RUN</b> (R) tries for one more base, <b>STOP</b> (S) stays. The map shows the chance to be safe if they throw to that base; if they throw somewhere else, you make it. Fielding: pick the <b>base to throw to</b> (1–4). Green is a sure out, gold is your chance if they run. You're only asked when there's a real choice.</li>
+<li><b>Cards stop the game</b>: whenever anyone plays a card, everything pauses while it's on screen. Against the CPU, tap to go on.</li>
 <li><b>Steals and pickoffs</b>: with a runner on, the batting side can press <b>STEAL</b>: the runner goes on the next pitch, and the catcher throws if it isn't hit. The pitcher can't see it coming but can <b>CHECK</b> a base (3 times an at-bat): a runner caught going is usually out.</li>
 <li><b>Trap cards</b>: 5 random cards every game from a deck of 50 (10 legendary). Tap one during <b>CARD TIME</b> before the pitch, one per at-bat. The CPU and your friend have cards too!</li>
 <li>3 innings · ties go to extra innings with a runner on second. Pro and Ace win streaks go on the leaderboard.</li></ul><button class="big cta" id="helpClose">Got it</button>`);
@@ -1713,7 +1769,7 @@ function onNet(m) {
     else if (m.k === 'rd' && M.phase === 'ready' && WB.batSide(M.g) === gs) M.readyAt = Math.min(performance.now(), M.readyAt + 3000); // restart the window, at most 3s later
     else if (m.k === 'rk' && WB.batSide(M.g) === gs) hostRead(!!m.on);
     else if (m.k === 'stl' && M.phase === 'ready' && WB.batSide(M.g) === gs) WB.setSteal(M.g, m.from | 0);
-    else if (m.k === 'pko' && WB.fldSide(M.g) === gs) hostPickoff(clamp(m.base | 0, 1, 3));
+    else if (m.k === 'pko' && !M.holdAt && WB.fldSide(M.g) === gs) hostPickoff(clamp(m.base | 0, 1, 3));
     else if (m.k === 'dc') hostRecord(gs, { ...(m.go !== undefined ? { go: m.go } : {}), ...(m.to !== undefined ? { to: m.to } : {}) });
     return;
   }
@@ -1724,6 +1780,7 @@ function flushPending() {
   while (M && M.pending.length) {
     const m = M.pending[0];
     if (M.phase === 'play' && m.k !== 'cd' && m.k !== 'pd') return; // let the current play finish first
+    if (M.holdAt && m.k !== 'cd') return; // a card is on screen: trapDone() picks this up
     M.pending.shift();
     if (m.k === 'go') M.cdWait = 0; // a card that didn't make it before the pitch: the pitch itself says so soon enough
     if (m.k === 'st') { M.g = m.g; M.v = JSON.parse(JSON.stringify(m.g)); if (m.ph === 'ready') enterReady(m.cw || 0); }
