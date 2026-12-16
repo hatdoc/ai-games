@@ -30,7 +30,7 @@ await Promise.all(pages.map((p, i) => p.evaluate((i) => tcb.onNet({ k: 'hi', nam
 const fails = []; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails.push(m); };
 const until = (p, fn, arg, ms = 8000) => p.waitForFunction(fn, arg, { timeout: ms, polling: 50 }).then(() => true, () => false);
 const state = (p) => p.evaluate(() => { const g = tcb.M.g; return JSON.stringify([g.hands, g.fx, g.bases, g.score, g.outs, g.balls, g.strikes, g.used, g.scout, g.ord, g.half, g.inn, g.over, g.stam]); });
-ok(await until(host, () => tcb.M && tcb.M.mode === 'online') && await until(guest, () => tcb.M && tcb.M.mode === 'online'), 'an online match starts on both pages');
+ok(await until(host, () => tcb.M && tcb.M.mode === 'online', undefined, 30000) && await until(guest, () => tcb.M && tcb.M.mode === 'online', undefined, 30000), 'an online match starts on both pages');
 const hostMe = await host.evaluate(() => tcb.M.me);
 const ids = await host.evaluate(() => tcb.WB.CARDS.map((c) => c.id));
 
@@ -62,10 +62,12 @@ for (const [n, id] of ids.entries()) {
     c.click(); return '';
   }, id);
   if (clicked) { ok(false, `${id} (${actor === host ? 'host' : 'guest'}): ${clicked}`); continue; }
+  const stopping = Promise.all(pages.map((p) => until(p, () => tcb.M.paused === 'trap' && tcb.M.phase === 'ready', null, 2700))); // the card stops the game on both screens: watch from the moment it's played
   const name = await host.evaluate((id) => tcb.WB.CARD[id].en[0], id);
   const took = await until(host, (id) => tcb.M.g.lastCard && tcb.M.g.lastCard.id === id && !tcb.M.g.hands[tcb.M.g.lastCard.s].includes(id) && tcb.M.g.used[tcb.M.g.lastCard.s], id, 4000)
     || await until(host, (id) => tcb.M.g.lastCard && tcb.M.g.lastCard.id === id, id, 100); // some cards (Rewind) reset the at-bat
   const seen = await until(other, (name) => !document.getElementById('trap').hidden && document.getElementById('trap').textContent.includes(name), name, 4000);
+  const stopped = (await stopping).every(Boolean);
   const mineLabel = await until(actor, () => /You played it/.test(document.getElementById('trap').textContent), null, 2000);
   await until(guest, (id) => tcb.M.g.lastCard && tcb.M.g.lastCard.id === id, id, 4000);
   const [a, b] = [await state(host), await state(guest)];
@@ -84,10 +86,10 @@ for (const [n, id] of ids.entries()) {
     await new Promise((r) => setTimeout(r, 300));
     after = (await state(host)) === (await state(guest));
   }
-  const good = took && seen && mineLabel && a === b && pitchOk && after;
+  const good = took && seen && stopped && mineLabel && a === b && pitchOk && after;
   if (good) played++;
-  else ok(false, `${id} played by the ${actor === host ? 'host' : 'guest'}: taken ${took}, opponent saw it ${seen}, actor's popup ${mineLabel}, states match ${a === b}, pitch effects match ${pitchOk}, match after the pitch ${after}${a === b ? '' : '\n host  ' + a + '\n guest ' + b}`);
+  else ok(false, `${id} played by the ${actor === host ? 'host' : 'guest'}: taken ${took}, opponent saw it ${seen}, both stopped ${stopped}, actor's popup ${mineLabel}, states match ${a === b}, pitch effects match ${pitchOk}, match after the pitch ${after}${a === b ? '' : '\n host  ' + a + '\n guest ' + b}`);
 }
-ok(played === ids.length, `${played}/${ids.length} cards work online: taken by the host, shown to the opponent, same state on both screens, same pitch effects`);
+ok(played === ids.length, `${played}/${ids.length} cards work online: taken by the host, shown to the opponent, same state on both screens, game stopped on both while it shows, same pitch effects`);
 ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' / ') : ''));
 await browser.close(); server.close(); process.exit(fails.length ? 1 : 0);

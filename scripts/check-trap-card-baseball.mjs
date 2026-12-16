@@ -1,6 +1,6 @@
 // Headless check for Trap Card Baseball: `node scripts/check-trap-card-baseball.mjs`. Exits non-zero on failure.
 // Engine: the deck, whole CPU-vs-CPU games with cards, the fielder's throw / runner's run-or-hold choice. Page: a match starts with no
-// errors, a human batter gets card time before the pitch, the throw diamond and RUN/HOLD buttons show up and decide the play.
+// errors, a human batter gets card time before the pitch, the throw diamond and RUN/STOP buttons show up and decide the play.
 // The online path has its own check: scripts/check-trap-card-baseball-online.mjs.
 import { chromium } from 'playwright';
 import { createRequire } from 'node:module';
@@ -31,7 +31,7 @@ try {
       const p = WB.pitch(g, WB.cpuPitch(g)), pl = WB.resolve(g, p, WB.cpuSwing(g, p));
       if (pl.steal) steals++;
       if (pl.pend) { WB.decide(g, pl, { go: WB.cpuGo(g), to: WB.cpuThrow(g) }); decided++; if (pl.pend || !pl.res) outs3 = false; }
-      if (g.outs > 2) outs3 = false;
+      if (g.outs > 2 && !g.over) outs3 = false; // a walk-off run can score before the third out on the same play
       res[pl.res] = (res[pl.res] || 0) + 1;
     }
     games += g.over ? 1 : 0; runs += g.score[0] + g.score[1];
@@ -55,6 +55,13 @@ const hold = WB.plan(single(), 0), go = WB.plan(single(), 1);
 ok(JSON.stringify(hold) !== JSON.stringify(go) && go.some((r, i) => r.to > hold[i].to), `RUN takes an extra base over HOLD: hold ${hold.map((r) => r.from + '>' + r.to)} go ${go.map((r) => r.from + '>' + r.to)}`);
 g = single(); pl = { run: [], thr: [] }; WB.decide(g, pl, { go: 0, to: 3 });
 ok(g.outs === 0 && pl.res === '1B', `holding on a single: ${pl.res}, ${g.outs} outs`);
+
+// the odds on the RUN button are the real ones: thrown at, the runner is safe that often; thrown elsewhere, always. And RUN isn't a trap vs the CPU
+const ch = WB.choices(single()).run[0];
+const tryRun = (to) => { const g = single(), pl = { run: [], thr: [] }; WB.decide(g, pl, { go: 1, to: to || WB.cpuThrow(g) }); return !pl.outs; };
+const rate = (to) => { let k = 0; for (let i = 0; i < 6000; i++) k += tryRun(to) ? 1 : 0; return k / 6000; };
+const at3 = rate(ch.to), at4 = rate(4), cpuT = rate(0);
+ok(ch.safe >= 0.2 && ch.safe <= 0.9 && Math.abs(at3 - ch.safe) < 0.03 && at4 === 1 && cpuT >= ch.safe - 0.03, `RUN odds shown ${(ch.safe * 100).toFixed(0)}%: safe ${(at3 * 100).toFixed(0)}% when thrown at, ${at4 * 100}% when not, ${(cpuT * 100).toFixed(0)}% vs the CPU`);
 
 // steals and pickoffs
 const odds = (n, fn) => { let k = 0; for (let i = 0; i < n; i++) k += fn() ? 1 : 0; return k / n; };
@@ -85,13 +92,13 @@ await page.waitForFunction(() => window.tcb);
 const wait = (fn, ms = 20000) => page.waitForFunction(fn, null, { timeout: ms, polling: 50 }).then(() => true, () => false);
 
 // batting vs CPU: card time first, and the pitch waits for it
-await page.evaluate(() => tcb.startCpu());
+await page.evaluate(() => { for (let i = 0; i < 50; i++) { tcb.startCpu(); const M = tcb.M; if (WB.batSide(M.g) === M.me && M.g.hands[M.me].some((id) => !WB.canPlay(M.g, M.me, id))) return; tcb.quit(); } }); // a hand with something to play at bat
 ok(await wait(() => tcb.M.phase === 'ready'), 'a CPU match reaches the first pitch');
 const ct = await page.evaluate(() => ({ cw: tcb.M.cw, shown: !document.getElementById('cardTime').hidden, t: performance.now() }));
 ok(ct.cw >= 3 && ct.shown, `a human batter with cards gets ${ct.cw}s of CARD TIME on screen`);
 await wait(() => tcb.M.phase === 'pitch');
-const waited = await page.evaluate((t) => performance.now() - t, ct.t);
-ok(waited >= ct.cw * 1000 - 300, `the CPU pitch came after the card time (${(waited / 1000).toFixed(1)}s)`);
+const waited = await page.evaluate(() => tcb.M.pa.t0 - tcb.M.readyAt); // on the game's own clock
+ok(waited >= ct.cw * 1000 - 60, `the CPU pitch came after the card time (${(waited / 1000).toFixed(1)}s)`);
 
 // reading a card and the pause screen both stop the game: the CPU must not pitch meanwhile
 const still = async (label, open, close) => {
@@ -107,11 +114,45 @@ const still = async (label, open, close) => {
 await still('reading a card', () => document.querySelector('#hand .card').click(), () => document.getElementById('cardClose').click());
 await still('the pause screen', () => document.getElementById('pauseBtn').click(), () => document.getElementById('resumeBtn').click());
 
+// a card played by the CPU stops everything while it covers the field; a tap goes on, and only then does the pitch come
+await page.evaluate(() => { tcb.quit(); const g = tcb.WB.newGame({ away: 0, home: 2, diff: 'pro', names: ['Me', 'CPU'], innings: 3 }); g.hands = [[], ['heater', 'fog']]; g.hands[1] = g.hands[1].filter((id) => tcb.WB.CARD[id]); tcb.startMatch({ mode: 'cpu', me: 0, g, names: ['Me', 'CPU'] }); });
+await wait(() => tcb.M.phase === 'ready');
+const card = await page.evaluate(() => new Promise((done) => { // watched from inside the page: it stays up on its own, and nothing moves meanwhile
+  const M = tcb.M, el = document.getElementById('trap'), t0 = performance.now(); let moved = 0;
+  tcb.hostCard(1, M.g.hands[1].find((id) => !tcb.WB.canPlay(M.g, 1, id)));
+  const iv = setInterval(() => { const t = performance.now() - t0; if (!el.hidden && (M.phase !== 'ready' || M.paused !== 'trap')) moved++; if (el.hidden || t > 2000) { clearInterval(iv); done({ up: !el.hidden, t: Math.round(t), moved }); } }, 50);
+}));
+ok(card.up && !card.moved, `the CPU's card stops the game while it's on screen (${JSON.stringify(card)})`);
+await page.evaluate(() => document.getElementById('trap').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+ok(await page.evaluate(() => document.getElementById('trap').hidden && !tcb.M.paused), 'a tap closes it and the game goes on');
+ok(await wait(() => tcb.M.phase === 'pitch', 8000) && await page.evaluate(() => document.getElementById('trap').hidden), 'the pitch comes with nothing over the field');
+
+// RUN / STOP: no time limit vs the CPU, the odds are on the button, and RUN decides the play
+const runSetup = () => page.evaluate(() => {
+  tcb.quit(); const W = tcb.WB, g = W.newGame({ away: 0, home: 2, diff: 'pro', names: ['Me', 'CPU'], innings: 3, hands: [[], []] });
+  tcb.startMatch({ mode: 'cpu', me: 0, g, names: ['Me', 'CPU'] });
+  window.__bot = setInterval(() => { const M = tcb.M; if (!M) return; if (M.phase === 'ready') { M.g.outs = 0; M.g.bases = [1, 0, 0]; } if (M.phase === 'pitch' && M.p && M.__d !== M.p) { M.__d = M.p; setTimeout(() => tcb.M === M && M.phase === 'pitch' && tcb.hostSwing({ sw: true, dt: 0.012, cx: M.p.ex, cy: M.p.ey + 0.05, h: 1 }), 300); } }, 60);
+});
+await runSetup();
+const sawRun = await wait(() => tcb.M.play && tcb.M.play.pend && !document.getElementById('decide').hidden && !document.getElementById('decRun').hidden, 150000);
+ok(sawRun, 'a hit with a real chance asks RUN or STOP');
+if (sawRun) {
+  const b = await page.evaluate(() => [...document.querySelectorAll('#decRun button')].map((x) => x.textContent));
+  ok(/RUN.*\d+%/.test(b[0]) && /STOP/.test(b[1]), `the buttons say what happens: ${b.join(' | ')}`);
+  await page.waitForTimeout(7000);
+  ok(await page.evaluate(() => !!tcb.M.play?.pend && !document.getElementById('decRun').hidden), 'vs the CPU it waits for you (7s later it still asks)');
+  await page.evaluate(() => { window.__pl = tcb.M.play; }); // keep this play: the match may move on before we look
+  await page.keyboard.press('r');
+  const dec = await page.evaluate(() => ({ dec: __pl.dec, res: __pl.res, pend: __pl.pend, paused: tcb.M.paused, focus: document.activeElement?.tagName }));
+  ok(dec.dec?.go === 1 && !dec.pend, `R runs: ${JSON.stringify(dec)}`);
+}
+await page.evaluate(() => clearInterval(window.__bot));
+
 // fielding vs CPU: runners on 1st and 2nd; when a grounder is fielded the base diamond appears and the click decides the play
 await page.evaluate(() => {
   tcb.quit(); const g = tcb.WB.newGame({ away: 2, home: 0, diff: 'ace', names: ['CPU', 'Me'], innings: 3 });
   tcb.startMatch({ mode: 'cpu', me: 1, g, names: ['CPU', 'Me'] });
-  window.__bot = setInterval(() => { const M = tcb.M; if (M.phase === 'ready' && !M.__pp) { M.g.bases = [1, 1, 0]; M.__pp = 1; tcb.ctl.aim.x = 0; tcb.ctl.aim.y = 0; tcb.pressPitch(); setTimeout(() => { tcb.pressPitch(); M.__pp = 0; }, 450); } }, 100);
+  window.__bot = setInterval(() => { const M = tcb.M; if (M.phase === 'ready' && !M.__pp) { M.g.bases = [1, 1, 0]; M.g.outs = 0; M.__pp = 1; tcb.ctl.aim.x = 0; tcb.ctl.aim.y = 0; tcb.pressPitch(); setTimeout(() => { tcb.pressPitch(); M.__pp = 0; }, 450); } }, 100);
 });
 const sawThrow = await wait(() => tcb.M.play && tcb.M.play.pend && !document.getElementById('decThrow').hidden, 120000);
 ok(sawThrow, 'a fielded grounder shows the throw-to-base diamond');
@@ -127,7 +168,7 @@ await page.evaluate(() => clearInterval(window.__bot));
 
 // STEAL: batting with a runner on 1st, the button sends him on the pitch and the catcher throws when it's taken
 const pd = (sel) => page.evaluate((q) => document.querySelector(q).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })), sel);
-await page.evaluate(() => { tcb.quit(); const g = tcb.WB.newGame({ away: 0, home: 2, diff: 'pro', names: ['Me', 'CPU'], innings: 3 }); g.bases = [1, 0, 0]; tcb.startMatch({ mode: 'cpu', me: 0, g, names: ['Me', 'CPU'] }); });
+await page.evaluate(() => { tcb.quit(); const g = tcb.WB.newGame({ away: 0, home: 2, diff: 'pro', names: ['Me', 'CPU'], innings: 3 }); g.bases = [1, 0, 0]; g.pk = 3; /* no CPU pickoff first */ tcb.startMatch({ mode: 'cpu', me: 0, g, names: ['Me', 'CPU'] }); });
 await wait(() => tcb.M.phase === 'ready');
 ok(await wait(() => !document.getElementById('baseCtl').hidden && document.querySelector('#baseCtl [data-steal="1"]'), 3000), 'batting with a runner on 1st shows STEAL 2B');
 await pd('#baseCtl [data-steal="1"]');
