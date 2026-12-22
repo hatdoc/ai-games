@@ -33,6 +33,12 @@ const GENERIC = { skip: 6, len: 7, poster: 3, async play(page, until) {
 } };
 
 const BOTS = {
+  'thunder-post': { skip: 1, len: 10, poster: 7, async play(page) { // Amberwood into the owl boss: charge shot, strike, bomb; the cast stands either side of the field
+    await page.waitForFunction(() => window.tp && tp.S && !document.getElementById('load'));
+    await page.evaluate(() => { TP.noBlur = 1; Object.assign(tp.save, { pilot: 0, diff: 1, mute: true }); tp.start(); const S = tp.S; S.order = [2, 1, 0, 3, 4, 5]; S.bot = S.god = true; S.p.pow = 4; S.p.bar = 2.6; S.phase = 'play'; S.st = 22; S.score = 128400; S.q = S.q.filter((q) => q.t > 30 && q.t < 40).map((q) => ({ ...q, t: q.t - 8 }));
+      document.querySelectorAll('.side').forEach((e) => e.remove()); [['pip', 'left:2vw'], ['baroness', 'right:2vw']].forEach(([n, c]) => document.body.insertAdjacentHTML('beforeend', `<img src="img/f_${n}.webp" style="position:fixed;bottom:0;width:24vw;${c}">`)); document.body.insertAdjacentHTML('beforeend', '<img src="img/logo.webp" style="position:fixed;top:4vh;left:1vw;width:26vw">');
+      setTimeout(() => { S.q = []; S.en = []; S.st = 99; S.phase = 'boss'; S.phase = 'warn'; S.pt = 2.55; const id = setInterval(() => { if (tp.talk) { tp.say(); clearInterval(id); S.boss.y = 90; S.p.bar = 3; } }, 16); }, 4200); });
+  } },
   'animal-vision': { skip: 4, len: 9, poster: 5, async play(page) { // Wolf Run in horse eyes: trot to the nearest apple while wolves close in
     for (let i = 0; i < 60 && !(await page.evaluate(() => typeof AV !== 'undefined' && !!AV.game)); i++) await page.waitForTimeout(250);
     await page.evaluate(async () => {
