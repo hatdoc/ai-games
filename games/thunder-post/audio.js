@@ -11,6 +11,7 @@
   const last = {};
   const FX = {
     shot: (t) => tone(sfx, t, 1250, 420, .05, 'square', .028), spark: (t) => noise(sfx, t, .04, .06, 5000, 2500, 'highpass'),
+    pop: (t) => { noise(sfx, t, .09, .16, 3200, 700); },
     boom: (t) => { noise(sfx, t, .3, .5, 1800, 120); tone(sfx, t, 170, 45, .25, 'sine', .4); }, big: (t) => { noise(sfx, t, .9, .9, 2400, 60); tone(sfx, t, 130, 28, .7, 'sine', .8); noise(sfx, t + .12, .6, .45, 900, 70); },
     stamp: (t) => { tone(sfx, t, 1320, 1320, .09, 'square', .07); }, mint: (t, n = 0) => { const b = 76 + [0, 2, 4, 7, 9, 12, 14, 16][Math.min(7, n)]; tone(sfx, t, f(b), f(b), .1, 'square', .09); tone(sfx, t + .06, f(b + 7), f(b + 7), .22, 'square', .09); },
     pow: (t) => [0, 4, 7, 12].forEach((n, i) => tone(sfx, t + i * .05, f(69 + n), f(69 + n), .14, 'square', .1)), extend: (t) => [0, 4, 7, 12, 16, 19, 24].forEach((n, i) => tone(sfx, t + i * .07, f(67 + n), f(67 + n), .22, 'square', .12)),
@@ -18,7 +19,7 @@
     bomb: (t) => { tone(sfx, t, 60, 900, .3, 'sawtooth', .2); for (let i = 0; i < 7; i++) { noise(sfx, t + .25 + i * .25, .6, .75, 3000, 80); tone(sfx, t + .25 + i * .25, 150, 30, .4, 'sine', .55); } }, die: (t) => { noise(sfx, t, .8, .8, 3000, 80); tone(sfx, t, 900, 60, .8, 'square', .2); }, bump: (t) => { tone(sfx, t, 240, 90, .14, 'square', .2); noise(sfx, t, .1, .3, 2500, 500); },
     warn: (t) => { for (let i = 0; i < 4; i++) { tone(sfx, t + i * .6, 440, 660, .28, 'sawtooth', .17); tone(sfx, t + i * .6 + .3, 660, 440, .26, 'sawtooth', .17); } }, ui: (t) => tone(sfx, t, 660, 990, .07, 'square', .08), word: (t) => [0, 7, 12].forEach((n, i) => tone(sfx, t + i * .06, f(74 + n), f(74 + n), .2, 'triangle', .22)), talk: (t) => tone(sfx, t, 380 + Math.random() * 200, 300, .05, 'square', .05), graze: (t) => tone(sfx, t, 2400, 3000, .03, 'sine', .05),
   };
-  A.fx = (k, n) => { if (!ac || ac.state !== 'running' || !FX[k]) return; const t = ac.currentTime, gap = { shot: .06, spark: .04, boom: .04, graze: .05 }[k] || .02; if (t - (last[k] || -9) < gap) return; last[k] = t; FX[k](t, n); };
+  A.fx = (k, n) => { if (!ac || ac.state !== 'running' || !FX[k]) return; const t = ac.currentTime, gap = { shot: .06, spark: .04, pop: .05, boom: .04, graze: .05 }[k] || .02; if (t - (last[k] || -9) < gap) return; last[k] = t; FX[k](t, n); };
   // Songs: one digit per half beat for the lead (scale degree, letters go above the octave), chords by degree, one per bar
   const MAJ = [0, 2, 4, 5, 7, 9, 11], MIN = [0, 2, 3, 5, 7, 8, 10], HAR = [0, 2, 3, 5, 7, 8, 11];
   const SONGS = {

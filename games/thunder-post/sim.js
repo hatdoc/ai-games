@@ -43,6 +43,10 @@
     if (id === 'juno') { p.cd = .08; for (const d of w > 2 ? [-9, 0, 9] : [-6, 6]) s(d, -24, 0, -800, .95, 'needle'); if (p.n % [7, 6, 5, 4][w - 1] === 0) for (const d of w > 1 ? [-1, 1] : [p.n % 2 ? 1 : -1]) s(d * 20, 0, d * 170, -220, 2.1, 'crane', { home: 1, r: 9 }); }
     if (id === 'bruno') { p.cd = .15; for (const d of [[0], [-11, 11], [-18, 0, 18], [-27, -9, 9, 27]][w - 1]) s(d, -26, d * .6, -560, [4.4, 2.9, 2.35, 2.2][w - 1], 'dump', { r: 9 }); }
     if (id === 'mittens') { p.cd = .06; for (const d of [[-7, 7], [-9, 0, 9], [-13, -5, 5, 13], [-17, -9, 0, 9, 17]][w - 1]) s(d, -22 + Math.abs(d), 0, -980, .74, 'claw'); }
+    if (id === 'rosa') { p.cd = .16; for (const d of [[0], [-12, 12], [-20, 0, 20], [-30, -10, 10, 30]][w - 1]) s(d, -20, d * 1.5, -430, [3.6, 2.5, 2.1, 1.95][w - 1], 'rocket', { r: 8, blast: 30 }); }
+    if (id === 'edna') { p.cd = .1; const n = [3, 4, 5, 6][w - 1]; for (let i = 0; i < n; i++) { const a = i - (n - 1) / 2; s(a * 9, -26, a * 52 + rnd(-16, 16), -600 + rnd(-50, 50), 1.38, 'bubble', { r: 9, wob: rnd(0, TAU) }); } }
+    if (id === 'waddle') { p.cd = .08; for (const d of [[-5, 5], [-7, 7], [-10, 0, 10], [-15, -5, 5, 15]][w - 1]) s(d, -26, 0, -860, [1.08, 1.14, .98, .92][w - 1], 'icicle'); if (p.n % [8, 7, 6, 5][w - 1] === 0) for (const d of [-1, 1]) s(d * 22, -6, d * 95, -640, 2.4, 'fish', { back: d, r: 11, pierce: 1, life: 1.9 }); }
+    if (id === 'wisp') { p.cd = .07; const n = [2, 2, 4, 4][w - 1]; for (let i = 0; i < n; i++) s(0, -28, 0, -700, [1.05, 1.55, 1.05, 1.25][w - 1], 'flame', { r: 8, wave: (i % 2 ? 1 : -1) * (i > 1 ? 44 : 20), x0: p.x }); }
     S.fx.push({ k: 'shot' });
   }
   function charge(S) {
@@ -51,6 +55,10 @@
     if (id === 'juno') for (let i = 0; i < n * 10; i++) { const a = -PI / 2 + (i / (n * 10 - 1) - .5) * 3.6; at(0, 0, cos(a) * 330, sin(a) * 330, 8.5, 'crane', { home: 2, r: 10, big: 1, life: 3 }); }
     if (id === 'bruno') S.beam = { t: .55 + n * .45, w: 22 + n * 9 };
     if (id === 'mittens') for (let i = 0; i < n * 3; i++) { const a = -PI / 2 + (i - (n * 3 - 1) / 2) * .34; at(0, -14, cos(a) * 480, sin(a) * 480, 4.6, 'yarn', { r: 15, pierce: 1, bounce: 2 + n, life: 2.6 }); }
+    if (id === 'rosa') for (let i = 0; i < n * 3; i++) { const a = -PI / 2 + (i - (n * 3 - 1) / 2) * .17; at(0, -16, cos(a) * 420, sin(a) * 420, 15, 'shell', { r: 12, blast: 62 }); }
+    if (id === 'edna') for (let i = 0; i < n * 2 - 1; i++) { const a = i - n + 1; at(a * 40, -34 + Math.abs(a) * 14, a * 26, -250, 2.7, 'bigbub', { r: 32, pierce: 1 }); }
+    if (id === 'waddle') for (let i = 0; i < n * 4 + 1; i++) { const a = -PI / 2 + (i - n * 2) * .085; at(0, -20, cos(a) * 640, sin(a) * 640, 5.4, 'icicle', { r: 14, pierce: 1, big: 1 }); }
+    if (id === 'wisp') for (let i = 0; i < n * 4; i++) at(0, 0, 0, 0, 3.4, 'flame', { r: 15, pierce: 1, big: 1, orb: i / (n * 4) * TAU, life: 2.6 });
     S.fx.push({ k: 'charge', n });
   }
   function strike(S) { const p = S.p; if (p.bar < 1 || S.strike || S.phase === 'clear') return; p.bar -= 1; S.strike = { t: 0, hit: new Set() }; S.fx.push({ k: 'strike' }); }
@@ -220,16 +228,19 @@
       p.cd -= DT; if (p.cd <= 0 && !p.stun && !S.beam && !S.strike && S.phase !== 'clear' && S.phase !== 'warn') fire(S);
     }
     // strike, beam, bomb
-    if (S.strike) { const s = S.strike; s.t += DT; const ry = p.y - me.strikeR * (me.id === 'pip' ? .1 : .5); hitAny(S, p.x, ry, me.strikeR, me.strikeDmg, 2, s.hit); cancel(S, p.x, ry, me.strikeR); p.inv = Math.max(p.inv, .15); if (s.t > .34 || p.dead) S.strike = null; }
+    if (S.strike) { const s = S.strike; s.t += DT; const ry = p.y - me.strikeR * (['pip', 'rosa', 'waddle'].includes(me.id) ? .1 : .5); hitAny(S, p.x, ry, me.strikeR, me.strikeDmg, 2, s.hit); cancel(S, p.x, ry, me.strikeR); p.inv = Math.max(p.inv, .15); if (s.t > .34 || p.dead) S.strike = null; }
     if (S.beam) { const b = S.beam; b.t -= DT; for (let y = p.y - 40; y > 0; y -= 26) hitAny(S, p.x, y, b.w * .7, .42, 1); if (b.t <= 0 || p.dead) S.beam = null; }
     if (S.bomb) { S.bomb.t += DT; if (S.bul.length) cancel(S); for (const e of [...S.en]) hurt(S, e, 1.5, 3); if (S.boss) { bossHit(S, S.boss, 1.5, 3); for (const q of S.boss.parts) q.hp > 1 && !S.boss.change && (q.hp = Math.max(1, q.hp - .6)); } if (S.bomb.t > 2.3) S.bomb = null; }
     // shots
     for (const s of S.shots) {
       s.t += DT;
       if (s.home && s.t > .12) { let bst = null, bd = 1e9; const try_ = (x, y, o) => { const d = hypot(x - s.x, y - s.y); if (d < bd) { bd = d; bst = [x, y]; } }; for (const e of S.en) e.y > 0 && try_(e.x, e.y); if (S.boss && !S.boss.dying) try_(S.boss.x, S.boss.y); if (bst) { const a = atan2(bst[1] - s.y, bst[0] - s.x), c = atan2(s.vy, s.vx), d = ((a - c + 3 * PI) % TAU + TAU) % TAU - PI, v = Math.min(520, hypot(s.vx, s.vy) + 600 * DT), n = c + clamp(d, -8 * DT, 8 * DT); s.vx = cos(n) * v; s.vy = sin(n) * v; } else s.vy -= 500 * DT; }
+      if (s.wob !== undefined) s.x += cos(s.t * 11 + s.wob) * 46 * DT; if (s.back) { s.vy += 1150 * DT; s.vx -= s.back * 105 * DT; } if (s.k === 'rocket') s.vy -= 900 * DT;
+      if (s.wave) s.x = s.x0 + sin(s.t * 8.5) * s.wave * Math.min(1, s.t * 5);
+      if (s.orb !== undefined) { const q = s.t < 1.7 ? 58 : 58 + (s.t - 1.7) * 520, a = s.orb + s.t * 5.2; s.x = p.x + cos(a) * q; s.y = p.y + sin(a) * q; }   // circles the plane, then flies outward
       s.x += s.vx * DT; s.y += s.vy * DT; if (s.bounce && (s.x < 14 || s.x > W - 14 || s.y < 14)) { if (s.y < 14) s.vy = Math.abs(s.vy); else s.vx = -s.vx; s.x = clamp(s.x, 14, W - 14); if (--s.bounce <= 0) s.bounce = 0, s.life = 0; }
-      if (s.y < -30 || s.y > H + 30 || s.x < -30 || s.x > W + 30 || (s.life !== undefined && s.t > s.life)) { s.dead = true; continue; }
-      if (hitAny(S, s.x, s.y, s.r, s.pierce ? s.d * .32 : s.d, s.super ? 1 : 0)) { if (!s.pierce) { s.dead = true; } if (Math.random() < (s.pierce ? .3 : .5)) S.fx.push({ k: 'spark', x: s.x, y: s.y - 6 }); }
+      if ((s.y < -30 || s.y > H + 30 || s.x < -30 || s.x > W + 30) && s.orb === undefined || (s.life !== undefined && s.t > s.life)) { s.dead = true; continue; }
+      if (hitAny(S, s.x, s.y, s.r, s.pierce ? s.d * .32 : s.d, s.super ? 1 : 0)) { if (!s.pierce) { s.dead = true; if (s.blast) { hitAny(S, s.x, s.y - 8, s.blast, s.d * .35, s.super ? 1 : 0); S.fx.push({ k: 'pop', x: s.x, y: s.y - 6, r: s.blast }); } } if (Math.random() < (s.pierce ? .3 : .5)) S.fx.push({ k: 'spark', x: s.x, y: s.y - 6 }); }
       if (s.super && s.pierce) cancel(S, s.x, s.y, s.r * .8);
     }
     S.shots = S.shots.filter((s) => !s.dead); enemies(S); if (S.boss) boss(S);

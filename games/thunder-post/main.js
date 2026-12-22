@@ -14,7 +14,7 @@
   addEventListener('resize', size);
 
   // ---- flow
-  function demo() { mode = 'title'; S = TP.create({ pilot: PILOTS[Math.random() * 4 | 0].id, bot: true, diff: 0 }); S.god = true; S.p.pow = 3; R.reset(); }
+  function demo() { mode = 'title'; S = TP.create({ pilot: PILOTS[Math.random() * PILOTS.length | 0].id, bot: true, diff: 0 }); S.god = true; S.p.pow = 3; R.reset(); }
   function toTitle() { demo(); show('title'); $('tb').textContent = save.best ? `Your best: ${save.best.toLocaleString()}` : ''; A.duck(1); A.play('title'); }
   function start() { A.init(); S = TP.create({ pilot: PILOTS[save.pilot].id, diff: save.diff }); mode = 'play'; R.reset(); drag = { x: 0, y: 0 }; sentTo = 0; store(); show(null); events(); }
   function pause(on) { if (mode !== 'play' || !S || S.over || (on && scr)) return; if (on) { show('pause'); A.duck(.25); } else { show(null); A.duck(1); last = 0; } }
@@ -54,7 +54,7 @@
   addEventListener('keydown', (e) => {
     if (e.target.closest?.('.lb') || e.metaKey || e.ctrlKey) return; const k = KEYS[e.code];
     if (!scr) { if (talk) { if (!e.repeat && (k || e.code === 'Enter')) say(); e.preventDefault(); return; } if (e.code === 'KeyP' || e.code === 'Escape') return pause(true); if (k) { e.preventDefault(); if (!e.repeat && k.length > 1) press[k] = 1; keys[k] = 1; } return; }
-    if (scr === 'pause' && (e.code === 'KeyP' || e.code === 'Escape')) return pause(false); if (scr === 'pick' && (k === 'l' || k === 'r')) { save.pilot = (save.pilot + (k === 'l' ? 3 : 1)) % 4; A.fx('ui'); return picker(); }
+    if (scr === 'pause' && (e.code === 'KeyP' || e.code === 'Escape')) return pause(false); if (scr === 'pick' && 'lrud'.includes(k)) { const n = PILOTS.length; save.pilot = (save.pilot + { l: n - 1, r: 1, u: n - 4, d: 4 }[k]) % n; A.fx('ui'); return picker(); }
     if (e.code === 'Enter' && !e.target.closest?.('button,a')) { if (scr === 'title') $('go').click(); else if (scr === 'pick') start(); }
   });
   addEventListener('keyup', (e) => { const k = KEYS[e.code]; if (k) keys[k] = 0; });
