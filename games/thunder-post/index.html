@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Thunder Post</title>
+<meta name="description" content="Four misfit airmail pilots against the Baroness who put a toll on the sky. A free arcade vertical shooter with charge shots, close strikes, two-form bosses and a global leaderboard.">
+<script src="../cloudsave.js" data-game="thunder-post" data-keys="thunderpost-save"></script>
+<script src="../share.js"></script>
+<style>
+  :root { --ink: #fff6df; --dim: #cbbfae; --gold: #ffc93a; --red: #d6322b; --brass: #c8923a; --bg: #170f1d; --panel: #261726; --mint: #46e0a0;
+    --font: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", "Franklin Gothic Medium", system-ui, sans-serif; --stripe: repeating-linear-gradient(-45deg, #f6efe0 0 11px, #d6322b 11px 22px); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font: 16px/1.35 var(--font); user-select: none; -webkit-user-select: none; touch-action: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+  body { background: radial-gradient(ellipse at 50% 30%, #3a2238, #170f1d 70%); }
+  #wrap { position: fixed; inset: 0; display: flex; justify-content: center; align-items: center; }
+  body.tall #wrap { align-items: flex-start; }
+  #stage { position: relative; background: #000; overflow: hidden; box-shadow: 0 0 0 3px #2a1410, 0 0 0 6px var(--brass), 0 20px 60px #000a; container-type: size; }
+  body.tall #stage { box-shadow: 0 3px 0 var(--brass); }
+  #c { display: block; width: 100%; height: auto; aspect-ratio: 448 / 640; }
+  body.tall:not(.playing) #stage { height: 100vh !important; height: 100dvh !important; }
+  button { font: 700 17px var(--font); color: inherit; cursor: pointer; touch-action: manipulation; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--mint); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  .side { position: fixed; top: 50%; transform: translateY(-50%); width: 210px; padding: 16px 18px; border: 2px solid var(--brass); border-radius: 6px; background: var(--panel); font-size: 15px; }
+  .side h2 { margin: -16px -18px 12px; padding: 7px 18px; font-size: 16px; color: #2a1410; background: var(--gold); }
+  .side p { margin: 0 0 9px; display: flex; justify-content: space-between; gap: 8px; color: var(--dim); } .side b { color: var(--ink); text-align: right; }
+  body:not(.wide) .side { display: none; }
+
+  .scr { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; padding: 3cqh 5cqw; overflow-y: auto; touch-action: pan-y; } .scr > * { flex-shrink: 0; }
+  .veil { background: linear-gradient(#170f1db8, #170f1dec 45%); }
+  .cta { min-width: 46cqw; min-height: 48px; padding: 9px 26px; border: 0; border-radius: 6px; background: var(--red); color: #fff; font-size: 23px; font-weight: 800; box-shadow: inset 0 2px 0 #ff8a76, 0 4px 0 #7a1512; }
+  .cta:active { transform: translateY(3px); box-shadow: inset 0 2px 0 #ff8a76, 0 1px 0 #7a1512; }
+  .alt { min-height: 42px; padding: 6px 16px; border: 2px solid var(--brass); border-radius: 6px; background: #1d1220d0; }
+  .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; }
+  .seg { display: inline-flex; border: 2px solid var(--brass); border-radius: 6px; overflow: hidden; background: #1d1220; } .seg button { border: 0; background: none; padding: 7px 14px; min-height: 40px; color: var(--dim); } .seg .on { background: var(--gold); color: #2a1410; }
+
+  #title { justify-content: flex-end; gap: 1.7cqh; background: linear-gradient(#170f1d40, #170f1d10 35%, #170f1dd8 72%); }
+  #title img { position: absolute; top: 5cqh; left: 3cqw; width: 94cqw; filter: drop-shadow(0 6px 0 #170f1daa); }
+  #title p { margin: 0; text-align: center; font-size: 18px; text-shadow: 0 2px 4px #000; max-width: 32ch; }
+  #title #tb { color: var(--gold); font-weight: 700; min-height: 1.3em; }
+
+  body.tall #title { background: linear-gradient(#170f1d30, #170f1d00 60cqw, #170f1d 140cqw); padding-bottom: 9cqh; gap: 2cqh; } body.tall #title img { top: 9cqh; }
+  #pick { gap: 1.4cqh; justify-content: center; }
+  h1 { margin: 0; font-size: clamp(22px, 7cqw, 34px); line-height: 1.05; font-weight: 800; text-align: center; }
+  #faces { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2cqw; width: 100%; }
+  #faces button { position: relative; padding: 0; aspect-ratio: 3 / 4; border: 3px solid #6b4a3a; border-radius: 6px; background: #3b2536 center bottom / 118% no-repeat; overflow: hidden; }
+  #faces .on { border-color: var(--gold); background-color: #a8412f; box-shadow: 0 0 0 3px #ffc93a55; }
+  #faces i { position: absolute; right: 4px; top: 2px; font-style: normal; font-size: 15px; }
+  #card { width: 100%; min-height: min(37cqh, 270px); display: grid; grid-template-columns: 34% 1fr; gap: 4cqw; align-items: center; padding: 1.6cqh 4cqw; border-radius: 6px; border: 2px solid var(--brass); background: #1d1220e8; }
+  #card .pl { position: relative; height: 100%; min-height: 120px; } #card canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  #card h2 { margin: 0; font-size: clamp(19px, 5.6cqw, 26px); line-height: 1.1; } #card em { font-style: normal; color: var(--gold); font-size: 15px; } #card p { margin: 3px 0 6px; font-size: 16px; }
+  #card ul { list-style: none; margin: 0; padding: 0; font-size: 14.5px; color: var(--dim); line-height: 1.3; } #card li b { color: var(--ink); }
+  .bars { display: grid; grid-template-columns: auto 1fr; gap: 3px 9px; align-items: center; margin-bottom: 7px; font-size: 14px; } .bars i { height: 9px; background: linear-gradient(90deg, var(--mint) calc(var(--v) * 20%), #4a3246 0); border-radius: 2px; }
+
+  #talk { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding: 0 3cqw 3cqh; background: linear-gradient(transparent, #170f1dee 40%); border: 0; width: 100%; text-align: left; font-weight: 500; }
+  #talk div { position: relative; min-height: 104px; padding: 20px 18px 26px; border: 3px solid var(--brass); border-radius: 6px; background: #fff3d9; color: #2a1410; font-size: clamp(16px, 4.6cqw, 21px); line-height: 1.3; }
+  #talk div::before { content: ''; position: absolute; inset: 0 0 auto; height: 8px; background: var(--stripe); } #talk.me div::before { background: repeating-linear-gradient(-45deg, #fff3d9 0 11px, #2c5ad0 11px 22px); }
+  #talk img { display: block; width: 40cqw; max-height: 34cqh; object-fit: contain; object-position: bottom; margin: 0 0 -3px auto; } #talk.me img { margin-left: 0; } #talk b { display: block; margin-bottom: 2px; font-size: .84em; color: #a8281f; } #talk.me b { color: #2348a8; }
+  #talk small { position: absolute; right: 12px; bottom: 5px; opacity: .65; font-size: 13px; }
+
+  #res { gap: 1.3cqh; } #res .big { font-size: clamp(34px, 11cqw, 52px); line-height: 1; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; } #res .tag { padding: 3px 14px; background: var(--red); border-radius: 4px; font-weight: 700; }
+  #res table { border-collapse: collapse; font-size: 15px; } #res td { padding: 2px 12px; color: var(--dim); } #res td + td { color: var(--ink); font-weight: 700; text-align: right; }
+  #end { width: 100%; display: grid; grid-template-columns: 32% 1fr; align-items: end; border: 2px solid var(--brass); border-radius: 6px; background: #fff3d9; color: #2a1410; overflow: hidden; } #end img { width: 100%; display: block; } #end p { margin: 0; padding: 12px 14px; font-size: 16px; }
+  #how { gap: 1.4cqh; } #how dl { margin: 0; width: 100%; display: grid; gap: 9px; } #how dt { font-weight: 800; color: var(--gold); } #how dd { margin: 0; font-size: 16px; }
+  #pause { justify-content: center; gap: 14px; } #pause label { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 230px; } input[type=range] { width: 130px; accent-color: var(--gold); touch-action: none; }
+
+  #pb { position: absolute; right: 4px; top: 3px; z-index: 4; width: 36px; height: 34px; padding: 0; border: 0; background: none; } #pb::before { content: ''; display: block; width: 14px; height: 15px; margin: auto; border: solid var(--ink); border-width: 0 5px; }
+  #pad { position: fixed; z-index: 4; display: none; } body.touch.playing #pad { display: flex; } body.tall #pad { left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); justify-content: flex-end; gap: 12px; padding: 0 14px; }
+  body:not(.tall) #pad { flex-direction: column; gap: 10px; bottom: 44px; }
+  #pad button { width: 78px; height: 78px; border-radius: 50%; border: 3px solid var(--brass); background: #2a1a2ce0; font-size: 15px; line-height: 1.05; touch-action: none; padding: 0; } #pad button small { display: block; font-size: 12px; font-weight: 500; color: var(--dim); }
+  #pad .rdy { background: var(--c); color: #1b1016; border-color: #fff3d9; } #pad .rdy small { color: #1b1016; } #pad button:active { transform: scale(.93); }
+  #drag { position: fixed; left: 18px; bottom: max(36px, env(safe-area-inset-bottom)); width: calc(100vw - 316px); color: var(--dim); font-size: 14px; pointer-events: none; display: none; } body.tall.touch.playing #drag { display: block; }
+  #load { position: absolute; inset: 0; display: grid; place-items: center; background: #170f1d; z-index: 9; font-size: 20px; text-align: center; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<aside class="side" id="sl"><h2>Controls</h2><p>Fly <b>Arrows / WASD</b></p><p>Guns <b>automatic</b></p><p>Charge shot <b>Z or J</b></p><p>Close strike <b>X or K</b></p><p>Bomb <b>C, L or Space</b></p><p>Pause <b>P or Esc</b></p><p>Mouse <b>drag to fly</b></p></aside>
+<aside class="side" id="sr"><h2>Score more</h2><p>Grab stamps when they gleam face-on: MINT stamps chain.</p><p>Hit a glowing boss with a strike or charge shot.</p><p>Bomb with bullets touching you for a Close Call.</p></aside>
+<div id="wrap"><main id="stage">
+  <canvas id="c" aria-label="Thunder Post playfield"></canvas>
+  <button id="pb" hidden aria-label="Pause"></button>
+  <section class="scr" id="title" hidden><img src="img/logo.webp" alt="Thunder Post"><p>The Baroness has put a tollgate across the sky. The mail does not stop for tollgates.</p><p id="tb"></p><button class="cta" id="go">Fly</button><div class="row"><button class="alt" id="bh">How to play</button><button class="alt" id="bl">Top 10</button><button class="alt" id="bs"></button></div></section>
+  <section class="scr veil" id="pick" hidden><h1>Who’s on shift?</h1><div id="faces" role="group" aria-label="Pilots"></div><div id="card"><div class="pl"><canvas id="pv" width="220" height="260"></canvas></div><div id="info"></div></div><div class="seg" id="diff" role="group" aria-label="Difficulty"></div><div class="row"><button class="alt" id="pbk">Back</button><button class="cta" id="fly">Take off</button></div></section>
+  <button id="talk" hidden><img id="ti" alt=""><div><b id="tn"></b><span id="tt"></span><small>tap to skip</small></div></button>
+  <section class="scr veil" id="pause" hidden><h1>Paused</h1><label>Music <input type="range" id="vm" min="0" max="1" step=".05"></label><label>Sound <input type="range" id="vs" min="0" max="1" step=".05"></label><button class="cta" id="pr">Resume</button><button class="alt" id="pq">Quit to title</button></section>
+  <section class="scr veil" id="how" hidden><h1>How to play</h1><dl><div><dt>Fly</dt><dd>Drag anywhere, or use the arrow keys. Your guns fire by themselves. Only the white dot on your plane can be hit.</dd></div><div><dt>Fill the gauge</dt><dd>Hitting things charges three levels. A <b>charge shot</b> spends every full level. A <b>close strike</b> spends one, hits very hard and wipes out nearby bullets.</dd></div><div><dt>Beat the bosses twice</dt><dd>Every boss has a second form. When its core glows, hit it with a strike or charge shot for a bonus.</dd></div><div><dt>Collect the mail</dt><dd>Stamps spin as they fall. Catch them face-on and gleaming for MINT points, and keep the chain going.</dd></div><div><dt>Stay in one piece</dt><dd>Bullets cost a plane. Bumping into a hull only costs a power level. A bomb clears the screen, and pays more if you were nearly hit.</dd></div></dl><button class="cta" id="hb">Got it</button></section>
+  <section class="scr veil" id="res" hidden><span class="tag" id="rt"></span><div class="big" id="rs"></div><div id="rn"></div><div id="end" hidden><img id="ei" alt=""><p id="et"></p></div><table id="rr"></table><button class="cta" id="rc"></button><div class="row"><button class="alt" id="ra">Play again</button><button class="alt" id="rx">Share</button><button class="alt" id="rm">Title</button></div><div id="lb"></div><div id="ad"></div></section>
+  <div id="load">Sorting the mail…</div>
+</main></div>
+<p id="drag">Drag anywhere to fly</p>
+<div id="pad"><button id="kc" style="--c:#46e0a0">Charge<small id="kcn"></small></button><button id="ks" style="--c:#ffc52e">Strike<small>1 level</small></button><button id="kb" style="--c:#6aa8ff">Bomb<small id="kbn"></small></button></div>
+<script src="../leaderboard.js"></script><script src="../ad.js"></script>
+<script src="data.js"></script><script src="atlas.js"></script><script src="sim.js"></script><script src="audio.js"></script><script src="draw.js"></script><script src="main.js"></script>
+</body>
+</html>
