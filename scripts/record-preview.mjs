@@ -33,6 +33,10 @@ const GENERIC = { skip: 6, len: 7, poster: 3, async play(page, until) {
 } };
 
 const BOTS = {
+  jampede: { skip: 1, len: 10, poster: 4, async play(page) { // eight hard bots mid-match on the picnic map, then the harbour
+    await page.waitForFunction(() => window.jam);
+    await page.evaluate(() => { window.JP_DEMO = 1; jam.save.mute = true; const go = (m, sec) => { jam.match({ kind: 'quick', map: m, need: 3, time: 240, me: 0, players: [0, 1, 2, 3, 4, 5, 6, 7].map((c) => ({ name: JP.CHARS[c].name, c, team: c, bot: 3 })) }); const G = jam.G, S = G.S; G.count = 0; for (let i = 0; i < sec * 60; i++) { JP.bots(S); S.P[0].inv = 1; JP.step(S); S.ev.length = 0; } S.P[0].inv = 0; document.getElementById('big').textContent = ''; }; go(0, 48); setTimeout(() => go(3, 60), 6500); });
+  } },
   'snow-service': { skip: 1, len: 10, poster: 4, async play(page) { // two bots on a rooftop floor: snow up, kick, chain; then the kitchen
     await page.waitForFunction(() => window.cs && cs.S && !document.getElementById('load'));
     await page.evaluate(() => { CS.noBlur = 1; cs.save.mute = true; cs.solo(2); cs.start(); const go = (n, sec, cast) => { cs.S = CS.create({ level: n, bot: true, cast }); cs.S.god = true; cs.S.fx.length = 0; for (let i = 0; i < sec * 60; i++) { CS.step(cs.S); cs.S.fx.length = 0; } Object.assign(CS.R, { ban: null, words: [], p: [] }); }; go(3, 2.4, ['dot', 'pim']); setTimeout(() => go(13, 2.4, ['barnaby', 'gladys']), 6500); });

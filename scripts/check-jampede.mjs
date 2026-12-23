@@ -1,0 +1,47 @@
+// Rules check for Jampede: `node scripts/check-jampede.mjs`. No browser: maps, skills, items, bots and guest replay.
+import { Worker } from 'node:worker_threads';
+import '../games/jampede/sim.js'; import '../games/jampede/bots.js';
+const J = globalThis.JP, { W, H, C, IT, idx } = J, fails = []; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails.push(m); };
+const bare = (cs, map = 0) => { const S = J.create({ map, seed: 5, time: 240, players: cs.map((c, i) => ({ name: 'P' + i, c, team: i })) }); S.cell.fill(0); S.floor.fill(0); S.drop = 1e9; S.P.forEach((p, i) => { p.x = 5 + i * 10; p.y = 5; p.inv = 0; p.cd = 0; }); return S; };
+const run = (S, sec, inp) => { const all = []; for (let i = 0; i < sec * 60; i++) { J.step(S, i ? {} : inp); all.push(...S.ev.splice(0)); } return all; };
+const id = (n) => J.CHARS.findIndex((c) => c.id === n);
+
+for (const [m, M] of J.MAPS.entries()) {
+  ok(M.q.length === 11 && M.q.every((r) => r.length === 14), `${M.name}: quarter is 14x11`);
+  const b = J.buildMap(m, 7), seen = new Set([idx(...b.spawns[0])]), q = [...seen];
+  while (q.length) { const i = q.pop(); for (let d = 1; d < 5; d++) { const x = i % W + J.DX[d], y = ((i / W) | 0) + J.DY[d]; if (J.inB(x, y) && b.cell[idx(x, y)] !== C.WALL && !seen.has(idx(x, y))) { seen.add(idx(x, y)); q.push(idx(x, y)); } } }
+  ok(b.spawns.length === 8 && b.spawns.every((s) => seen.has(idx(...s))), `${M.name}: 8 starts, all connected`);
+  ok([...b.cell].every((c, i) => c === C.WALL || seen.has(i)), `${M.name}: no sealed-off tiles`);
+}
+{ const S = bare([0, 1]); S.cell[idx(7, 5)] = C.CRATE; S.P[0].x = 4; S.P[0].y = 8; J.step(S, { 0: { jar: 1 } }); ok(S.jars.length === 1, 'jar goes down'); S.jars[0].x = 6; S.jars[0].y = 5; const e = run(S, 3); ok(!S.cell[idx(7, 5)] && e.some((x) => x.k === 'burst'), 'jam breaks a crate'); ok(S.stain[idx(5, 5)] > 0, 'jam leaves a stain'); }
+{ const S = bare([0, 1]); S.P[1].x = 6; J.step(S, { 0: { jar: 1 } }); run(S, 2.8); ok(S.P[1].trap > 0 && S.P[0].trap > 0, 'jam traps both players in reach'); run(S, 5.2); ok(!S.P[0].alive && !S.P[1].alive && S.over && S.winner === -1, 'nobody escapes: draw'); }
+{ const S = bare([0, 1]); J.hit(S, S.P[0], 1); for (let i = 0; i < 280 && S.P[0].trap; i++) J.step(S, { 0: { d: 1 + (i >> 3) % 4 } }); ok(S.P[0].alive && !S.P[0].trap, 'wiggling fast gets you out'); }
+{ const S = bare([0, 1]); J.hit(S, S.P[0], 1); S.P[0].held = [IT.fork]; run(S, 0.1, { 0: { item: 1 } }); ok(!S.P[0].trap, 'fork frees you'); }
+{ const S = bare([0, 1]); J.hit(S, S.P[0], 1); run(S, 1); S.P[1].x = 5.3; run(S, 0.1); ok(!S.P[0].alive && S.P[1].kos === 1, 'a rival pops you'); }
+{ const S = bare([0, 1, 2]); S.teams = true; S.P[1].team = 0; J.hit(S, S.P[0], 2); run(S, 1); S.P[1].x = 5.3; run(S, 0.1); ok(S.P[0].alive && !S.P[0].trap && S.P[1].saves === 1, 'a teammate frees you'); }
+{ const S = bare([0, 1]); S.P[0].mount = IT.mouse; J.hit(S, S.P[0], 1); ok(!S.P[0].trap && !S.P[0].mount, 'a ride takes the hit'); }
+{ const S = bare([0, 1]); S.P[0].kick = true; S.jars.push({ id: 99, o: 1, x: 6, y: 5, t: 9, r: 1, v: 0, fly: null, held: 0 }); for (let i = 0; i < 40; i++) J.step(S, { 0: { d: 2 } }); ok(S.jars[0].x > 9, 'clogs kick jars'); }
+{ const S = bare([0, 1]); S.P[0].mitt = true; S.P[0].d = 2; J.step(S, { 0: { jar: 1 } }); J.step(S, { 0: { jar: 1 } }); ok(S.P[0].carry, 'mitts lift'); J.step(S, { 0: { jar: 1 } }); run(S, 0.8); ok(Math.round(S.jars[0].x) === 9, 'and throw four tiles'); }
+{ const S = bare([0, 1]); S.P[0].held = [IT.cork]; S.P[0].d = 2; S.jars.push({ id: 99, o: 1, x: 9, y: 5, t: 9, r: 1, v: 0, fly: null, held: 0 }); run(S, 0.6, { 0: { item: 1 } }); ok(!S.jars.length, 'cork sets off a jar'); }
+{ const S = bare([id('pogo'), 0]); S.P[0].d = 2; S.cell[idx(6, 5)] = C.WALL; run(S, 0.6, { 0: { skill: 1 } }); ok(S.P[0].x === 7, 'Pogo hops a wall'); }
+{ const S = bare([id('marrow'), 0]); S.cell[idx(6, 5)] = S.cell[idx(7, 5)] = C.CRATE; J.step(S, { 0: { skill: 1 } }); for (let i = 0; i < 40; i++) J.step(S, { 0: { d: 2 } }); ok(S.P[0].x > 6 && S.cell[idx(6, 5)] === C.CRATE, 'Marrow digs under crates'); run(S, 2); ok(!S.P[0].burrow && !S.cell[J.pcell(S.P[0])], 'and always comes up in the clear'); }
+{ const S = bare([id('bramble'), 0]); S.cell[idx(6, 5)] = C.CRATE; run(S, 0.1, { 0: { skill: 1 } }); ok(!S.cell[idx(6, 5)], 'Bramble smashes'); }
+{ const S = bare([id('tilly'), 0]); S.items[idx(8, 5)] = IT.jar; run(S, 0.1, { 0: { skill: 1 } }); ok(S.P[0].jars === 2, 'Tilly fetches'); }
+{ const S = bare([id('nub'), 0]); run(S, 0.1, { 0: { skill: 1 } }); J.hit(S, S.P[0], 1); ok(!S.P[0].trap, 'Nub shells up'); }
+{ const S = bare([id('soot'), 0]); run(S, 0.1, { 0: { skill: 1 } }); ok(S.P[0].hide > 3, 'Soot vanishes'); }
+{ const S = bare([id('fennel'), 0]); S.P[1].x = 7; S.P[0].d = 2; run(S, 0.4, { 0: { skill: 1 } }); ok(S.P[1].stun > 0, 'Fennel headbutts'); }
+{ const S = bare([id('gilda'), 0]); S.P[0].d = 2; J.step(S, { 0: { skill: 1 } }); ok(S.jars.length === 3, 'Gilda lines up jars'); }
+
+// whole matches: bots on every map (one worker each), with a guest world rebuilt only from events and snapshots
+const games = +(process.argv[2] || 5);
+const tot = { n: 0, len: 0, draws: 0, early: 0, ms: 0, ticks: 0, timeup: 0, wins: J.CHARS.map(() => [0, 0]) };
+await Promise.all(J.MAPS.map((M, m) => new Promise((res) => {
+  const w = new Worker(new URL('./jampede-matches.mjs', import.meta.url), { workerData: { m, games } });
+  w.on('message', (o) => { o.bad.forEach((b) => ok(false, `${M.name} ${b}`)); for (const k of ['n', 'len', 'draws', 'early', 'ms', 'ticks', 'timeup']) tot[k] += o[k]; o.wins.forEach((a, i) => { tot.wins[i][0] += a[0]; tot.wins[i][1] += a[1]; }); });
+  w.on('error', (e) => { ok(false, `${M.name} crashed: ${e.stack}`); res(); }); w.on('exit', res);
+})));
+const { n, len } = tot;
+ok(n === 6 * games, `${n} bot matches finished; average ${(len / n).toFixed(0)}s, ${tot.draws} draws, ${tot.timeup} went to time, ${tot.early} under 30s, ${(tot.ms / tot.ticks).toFixed(3)} ms a tick`);
+ok(len / n > 75, 'matches last over 75 seconds on average'); ok(tot.draws <= n * 0.15, 'few draws'); ok(tot.ms / tot.ticks < 3, 'fast enough for a phone');
+console.log('wins', J.CHARS.map((c, i) => `${c.id} ${tot.wins[i][0]}/${tot.wins[i][1]}`).join('  '));
+console.log(fails.length ? `${fails.length} FAILED` : 'all good'); process.exit(fails.length ? 1 : 0);
