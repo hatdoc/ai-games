@@ -13,7 +13,7 @@
 
   TP.create = (o = {}) => {
     const S = { pilot: PILOTS.findIndex((p) => p.id === (o.pilot || 'pip')), diff: o.diff ?? 1, loop: 0, idx: 0, t: 0, st: 0, phase: 'intro', score: 0, stamps: 0, mints: 0, chain: 0, best: 0, lives: 2, bombs: 2, kills: 0, graze: 0, extend: 0,
-      shots: [], bul: [], en: [], items: [], fx: [], beams: [], boss: null, bomb: null, strike: null, over: false, won: false, scroll: 0, shake: 0, wave: 0, hitstop: 0, credits: o.credits ?? 3, bot: !!o.bot };
+      shots: [], bul: [], en: [], items: [], fx: [], beams: [], boss: null, bomb: null, strike: null, over: false, won: false, scroll: 0, shake: 0, wave: 0, hitstop: 0, bot: !!o.bot };
     // like an arcade board, the first three stages come in a random order
     const f = [0, 1, 2]; for (let i = 2; i; i--) { const j = Math.random() * (i + 1) | 0; [f[i], f[j]] = [f[j], f[i]]; } S.order = o.order || [...f, 3, 4, 5];
     S.p = { x: W / 2, y: H + 40, pow: 1, bar: 1, inv: 3, dead: 0, bank: 0, cd: 0, stun: 0, n: 0 }; begin(S); return S;
@@ -264,7 +264,6 @@
     S.items = S.items.filter((i) => !i.gone && i.y < H + 30);
   };
   TP.stampFrame = (t) => { const u = t % 1.4 / 1.4; return u < .34 ? 0 : 1 + Math.min(6, (u - .34) / .66 * 7 | 0); };   // it lingers face-on for a third of each turn
-  TP.resume = (S) => { S.over = false; S.credits--; S.score = 0; S.lives = 2; S.bombs = 3; S.extend = 0; S.p.dead = 0; S.p.pow = 3; S.p.inv = 4; S.p.bar = 3; S.p.x = W / 2; S.p.y = H - 80; S.bul = []; S.chain = 0; S.stamps = 0; };
   TP.overtime = (S) => { S.over = S.won = false; S.loop++; S.idx = 0; begin(S); };
 
   // ---- autopilot for the title demo, the preview clip and the balance check
