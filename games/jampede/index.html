@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Jampede</title>
+<meta name="description" content="Drop jam jars, trap your rivals in jelly and be the last critter standing. Eight critters with their own skills, six big maps, bots, and online rooms for up to eight players. Free in your browser.">
+<script src="../cloudsave.js" data-game="jampede" data-keys="jampede-save"></script>
+<script src="../share.js"></script>
+<script src="../rgroom.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c" aria-label="Jampede game"></canvas>
+<div id="hud" hidden>
+  <div id="roster"></div>
+  <div id="clock"><b id="time">4:00</b><span id="sub"></span></div>
+  <canvas id="mini" width="162" height="126" aria-hidden="true"></canvas>
+  <div id="names" aria-hidden="true"></div>
+  <div id="feed" aria-live="polite"></div>
+  <div id="stats"></div>
+  <div id="stuck" hidden><b>WIGGLE!</b><span id="stuckT">Tap directions fast</span><i><u></u></i></div>
+  <div id="big" aria-live="assertive"></div>
+  <div id="pad"><div id="stick"><i></i></div></div>
+  <button id="bJar" class="tb" aria-label="Jar"></button><button id="bSkill" class="tb" aria-label="Skill"></button><button id="bItem" class="tb" aria-label="Use item"></button>
+  <button id="bMenu" aria-label="Pause">II</button>
+</div>
+<main id="ui"></main>
+<div id="toast" role="status"></div>
+<script src="vendor/three.min.js"></script>
+<script src="sim.js"></script><script src="bots.js"></script><script src="icons.js"></script><script src="view.js"></script><script src="audio.js"></script>
+<script src="../ad.js"></script><script src="../leaderboard.js"></script>
+<script src="main.js"></script>
+<script>if (!window.JP_OFFLINE && !window.NET) { const s = document.createElement('script'); s.type = 'module'; s.src = 'net.js'; document.body.append(s); }</script>
+</body>
+</html>
