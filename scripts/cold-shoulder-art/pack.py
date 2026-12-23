@@ -5,7 +5,7 @@ os.environ['TP_OUT'] = os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 FLAT = ('l', 'g', 'w'); it = []; S = 2048   # ledges and walls must keep their exact size to tile
 for f in sorted(glob.glob(RAW + '/*.png')):
     n = os.path.basename(f)[:-4]; a = load(f)
-    if n[:2] == 'bg': a[..., :3] = grade(a[..., :3], .94, .92, [.8, .85, .72, .92, .85][int(n[2])]); a[..., 3] = 1; save(a, n, 84, False); continue
+    if n[:2] == 'bg': a[..., :3] = grade(a[..., :3], .94, .92, [.8, .85, .72, .92, .85, .74, .8][int(n[2])]); a[..., 3] = 1; save(a, n, 84, False); continue
     if n[:2] == 'f_' or n == 'logo': a[..., :3] = grade(a[..., :3], 1.1, 1.12); a = outline(a, 3, (.06, .07, .16)); a = trim(a)[0]; save(a, n, 88); continue
     H, W = a.shape[:2]; a[..., :3] = grade(a[..., :3], 1.12, 1.1)
     if n == 'lift' or n[0] not in FLAT: a = outline(a, 2, (.06, .07, .16)); t, x, y = trim(a); it.append((n, t, W / 2 + 3 - x, H / 2 + 3 - y)); continue
