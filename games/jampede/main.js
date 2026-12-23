@@ -208,12 +208,14 @@
     if (G.nextT) { G.nextT -= dt; if (G.nextT <= 0) { const o = { ...G.conf, kind: G.kind, me: G.me, m: G.m, tot: G.tot }; begin(o, G.wins, G.round + 1); } return dt; }
     G.acc += dt; let n = 0; while (G.acc >= J.DT && n++ < 16) { G.acc -= J.DT; if (G.guest) guestTick(); else { hostTick(); if (G.endT > 0 && (G.endT -= J.DT) <= 0) { roundOver(); break; } } } if (n >= 16) G.acc = 0; return dt;
   }
+  // An iframe can start at 0x0 and get its real size with no resize event, so draw() compares sizes every frame. A 0 size would turn the camera into NaN.
+  let fitW = 0, fitH = 0; const fit = () => { fitW = innerWidth; fitH = innerHeight; V.resize(fitW || 960, fitH || 600); };
   function draw(now) {
-    requestAnimationFrame(draw); const t0 = last, dt = Math.min(0.1, advance(now) || (now - t0) / 1000); if (G && !G.done) { if (G.guest) ease(dt); if (!G.S.P[G.watch].alive) nextWatch(); V.frame(G.S, G.me, paused && G.kind !== 'net' ? 0 : dt, { watch: G.watch, calm, all: window.JP_DEMO }); if (!hud.hidden) drawHud(dt); } else if (!G || screen === 'end') V.menu(dt, save.c, screen === 'char', innerWidth > 700 && screen === 'char' ? 2.2 : 0); else V.menu(dt, save.c, false);
+    requestAnimationFrame(draw); if (innerWidth !== fitW || innerHeight !== fitH) fit(); const t0 = last, dt = Math.min(0.1, advance(now) || (now - t0) / 1000); if (G && !G.done) { if (G.guest) ease(dt); if (!G.S.P[G.watch].alive) nextWatch(); V.frame(G.S, G.me, paused && G.kind !== 'net' ? 0 : dt, { watch: G.watch, calm, all: window.JP_DEMO }); if (!hud.hidden) drawHud(dt); } else if (!G || screen === 'end') V.menu(dt, save.c, screen === 'char', innerWidth > 700 && screen === 'char' ? 2.2 : 0); else V.menu(dt, save.c, false);
   }
   try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)']))); w.onmessage = () => { if (document.hidden && G && G.kind === 'net') advance(performance.now()); }; } catch { /* no workers: a hidden host just pauses */ }
   addEventListener('visibilitychange', () => { if (document.hidden) { A.band(false); if (screen === 'play' && G && G.kind !== 'net') pauseMenu(); } else { last = performance.now(); A.band(true, G && G.hurry); } });
-  const fit = () => V.resize(innerWidth, innerHeight); addEventListener('resize', fit); fit(); addEventListener('pointerdown', () => { A.on(); }, { once: true });
+  addEventListener('resize', fit); fit(); addEventListener('pointerdown', () => { A.on(); }, { once: true });
   home(); if (window.NET) deep(); requestAnimationFrame(draw);
   window.jam = { get G() { return G; }, get L() { return L; }, get T() { return T; }, get screen() { return screen; }, V, save, acts, match, begin, over, advance, get keys() { return keys; }, set stick(v) { stick = v; }, press, said };
 })();
