@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Cold Shoulder</title>
+<meta name="description" content="Snow up the runaway appliances, roll them into giant snowballs and surf the avalanche. A free arcade platformer with 30 floors, five bosses, two-player co-op and a global leaderboard.">
+<script src="../cloudsave.js" data-game="cold-shoulder" data-keys="coldshoulder-save"></script>
+<script src="../share.js"></script>
+<style>
+  :root { --ink: #f3f8ff; --dim: #a9bde0; --navy: #101a3c; --panel: #1a2858; --line: #3c5599; --ice: #6cc8f7; --hot: #ff8a2a; --font: "Arial Rounded MT Bold", "Nunito", "Varela Round", "Trebuchet MS", system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--navy); color: var(--ink); font: 16px/1.4 var(--font); user-select: none; -webkit-user-select: none; touch-action: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+  #wrap { position: fixed; inset: 0; display: flex; justify-content: center; align-items: center; } body.tall #wrap { align-items: flex-start; }
+  #stage { position: relative; overflow: hidden; background: #1b2350; } #c { display: block; width: 100%; height: auto; aspect-ratio: 640 / 448; }
+  body.tall:not(.playing) #stage { height: 100dvh !important; margin-top: 0 !important; }
+  button { font: 400 17px var(--font); color: inherit; cursor: pointer; touch-action: manipulation; } button:focus-visible, a:focus-visible { outline: 3px solid #ffd84a; outline-offset: 2px; } [hidden] { display: none !important; }
+  .scr { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 12px; padding: 14px 18px; overflow-y: auto; touch-action: pan-y; } .scr > * { flex-shrink: 0; } .veil { background: #101a3ce6; }
+  .cta { min-height: 50px; padding: 9px 30px; border: 0; border-radius: 14px; background: var(--hot); color: #2a1206; font-size: 22px; box-shadow: 0 5px 0 #b3520e; } .cta:active { transform: translateY(4px); box-shadow: 0 1px 0 #b3520e; } .cta.b { background: var(--ice); color: #08213f; box-shadow: 0 5px 0 #2d7fb0; }
+  .alt { min-height: 42px; padding: 6px 16px; border: 2px solid var(--line); border-radius: 12px; background: var(--panel); } .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+  .seg { display: inline-flex; border: 2px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--panel); } .seg button { border: 0; background: none; min-height: 40px; padding: 6px 13px; color: var(--dim); font-size: 15px; } .seg .on { background: var(--ice); color: #08213f; } .seg :disabled { opacity: .4; cursor: default; }
+  #title { justify-content: flex-end; padding-bottom: 20px; background: linear-gradient(#101a3c00 45%, #101a3cd9 80%); } #title img { position: absolute; top: 3%; left: 50%; transform: translateX(-50%); width: min(66%, 560px); } #title p { margin: 0; text-shadow: 0 2px 5px #000; text-align: center; max-width: 44ch; } #tb { color: #ffd84a; }
+  body.tall #title { justify-content: center; padding-top: 300px; background: linear-gradient(#101a3c00 0 200px, #101a3c 74vw); gap: 18px; } body.tall #title img { width: 88%; top: 26px; }
+  h1 { margin: 0; font-size: 28px; line-height: 1.1; font-weight: 400; text-align: center; }
+  #faces { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: min(100%, 460px); } #faces button { position: relative; padding: 0; aspect-ratio: 1; border: 3px solid var(--line); border-radius: 16px; background: #2b417f center 85% / auto 108% no-repeat; } #faces .p0 { border-color: var(--ice); background-color: #3a78b8; } #faces .p1 { border-color: var(--hot); background-color: #a8562a; } #faces i { position: absolute; left: 6px; top: 3px; font-style: normal; font-size: 14px; text-shadow: 0 1px 3px #000; }
+  #info { width: min(100%, 460px); min-height: 96px; } #info h2 { margin: 0; font-size: 20px; font-weight: 400; } #info em { font-style: normal; color: var(--dim); font-size: 14px; } #info p { margin: 2px 0 7px; font-size: 15px; } .bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; font-size: 13px; color: var(--dim); } .bars i { display: block; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--ice) calc(var(--v) * 20%), #33498a 0); }
+  .lab { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--dim); }
+  #how dl { margin: 0; width: min(100%, 480px); } #how dl div { display: grid; grid-template-columns: 8em 1fr; align-items: center; min-height: 42px; padding: 4px 0; } #how dl div + div { border-top: 1px solid #2c407c; } #how dt { color: #ffd84a; } #how dd { margin: 0; } kbd { display: inline-block; min-width: 30px; margin: 1px; padding: 2px 8px; border-radius: 6px; background: var(--ink); color: var(--navy); font: 400 15px var(--font); text-align: center; box-shadow: 0 3px 0 #8fa4cc; }
+  body:not(.touch) .tc, body.touch .ky { display: none; }
+  #res .big { font-size: 46px; line-height: 1; color: #ffd84a; } #end { display: flex; align-items: center; gap: 14px; max-width: 460px; } #end img { height: 120px; } #end p { margin: 0; } #res table { border-collapse: collapse; font-size: 15px; } #res td { padding: 2px 12px; color: var(--dim); } #res td + td { color: var(--ink); text-align: right; }
+  #pause label { display: flex; align-items: center; justify-content: space-between; width: 240px; } input[type=range] { width: 140px; accent-color: var(--ice); touch-action: none; }
+  #pb { position: absolute; right: 3px; top: 2px; z-index: 4; width: 40px; height: 36px; padding: 0; border: 0; background: none; } #pb::before { content: ''; display: block; width: 14px; height: 15px; margin: auto; border: solid #fff; border-width: 0 5px; filter: drop-shadow(0 1px 2px #000); }
+  .pad { position: fixed; z-index: 4; display: none; touch-action: none; } body.touch.playing .pad { display: block; }
+  #stick { left: max(8px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); width: 176px; height: 150px; border-radius: 26px; background: #2b417fb0; border: 2px solid var(--line); } #stick span { position: absolute; font-size: 28px; line-height: 1; color: #dbe8ff; pointer-events: none; } #stick .on { color: #ffd84a; transform: scale(1.2); }
+  #kj, #kt { width: 88px; height: 88px; border-radius: 50%; border: 3px solid; font-size: 17px; padding: 0; } #kj { right: max(8px, env(safe-area-inset-right)); bottom: max(84px, calc(72px + env(safe-area-inset-bottom))); background: #ff8a2ad9; border-color: #ffc48f; color: #2a1206; } #kt { right: calc(max(8px, env(safe-area-inset-right)) + 82px); bottom: max(14px, env(safe-area-inset-bottom)); background: #6cc8f7d9; border-color: #c8ebff; color: #08213f; } .pad:active { filter: brightness(1.2); }
+  body.touch:not(.tall) #stick { width: 132px; height: 126px; opacity: .85; } body.touch:not(.tall) #kj, body.touch:not(.tall) #kt { width: 74px; height: 74px; font-size: 15px; opacity: .9; } body.touch:not(.tall) #kt { right: max(8px, env(safe-area-inset-right)); } body.touch:not(.tall) #kj { bottom: 100px; }
+  #load { position: absolute; inset: 0; display: grid; place-items: center; background: var(--navy); z-index: 9; font-size: 20px; text-align: center; }
+  @media (max-height: 470px) { .scr { gap: 8px; padding-top: 8px; } #faces { width: 330px; } h1 { font-size: 22px; } .cta { min-height: 44px; font-size: 19px; } }
+</style>
+</head>
+<body>
+<div id="wrap"><main id="stage">
+  <canvas id="c" aria-label="Cold Shoulder playfield"></canvas>
+  <button id="pb" hidden aria-label="Pause"></button>
+  <section class="scr" id="title" hidden><img src="img/logo.webp" alt="Cold Shoulder"><p>The inn’s Thermostat wants summer all year, and the appliances are on its side. Grab some snow.</p><p id="tb"></p><div class="row"><button class="cta" id="g1">Play</button><button class="cta b" id="g2">2 players</button></div><div class="row"><button class="alt" id="bh">How to play</button><button class="alt" id="bl">Top 10</button><button class="alt" id="bs"></button></div></section>
+  <section class="scr veil" id="pick" hidden><h1 id="pt"></h1><div id="faces" role="group" aria-label="Staff"></div><div id="info"></div><div class="lab"><span>Weather</span><div class="seg" id="diff" role="group" aria-label="Difficulty"></div></div><div class="lab"><span>Start at</span><div class="seg" id="from" role="group" aria-label="Starting floor"></div></div><div class="row"><button class="alt" id="pbk">Back</button><button class="cta" id="fly">Start</button></div></section>
+  <section class="scr veil" id="pause" hidden><h1>Paused</h1><label>Music <input type="range" id="vm" min="0" max="1" step=".05"></label><label>Sound <input type="range" id="vs" min="0" max="1" step=".05"></label><button class="cta" id="pr">Resume</button><button class="alt" id="pq">Quit to title</button></section>
+  <section class="scr veil" id="how" hidden><h1>How to play</h1><dl><div><dt>Move</dt><dd class="ky"><kbd>←</kbd><kbd>→</kbd> or <kbd>A</kbd><kbd>D</kbd></dd><dd class="tc">Pad, left side</dd></div><div><dt>Jump</dt><dd class="ky"><kbd>↑</kbd> or <kbd>W</kbd> or <kbd>Space</kbd></dd><dd class="tc">Jump button</dd></div><div><dt>Throw, kick</dt><dd class="ky"><kbd>X</kbd> or <kbd>J</kbd></dd><dd class="tc">Snow button</dd></div><div><dt>Flip ball up</dt><dd class="ky"><kbd>↓</kbd> + <kbd>X</kbd></dd><dd class="tc">Pad down + Snow</dd></div><div><dt>Drop down</dt><dd class="ky"><kbd>↓</kbd> + <kbd>↑</kbd> or <kbd>Space</kbd></dd><dd class="tc">Pad down + Jump</dd></div><div class="ky"><dt>2 players</dt><dd>1P <kbd>A</kbd><kbd>D</kbd><kbd>W</kbd><kbd>S</kbd> + <kbd>F</kbd><br>2P arrows + <kbd>Enter</kbd> or <kbd>/</kbd></dd></div><div><dt>Pause</dt><dd class="ky"><kbd>P</kbd> or <kbd>Esc</kbd></dd><dd class="tc">Top right</dd></div></dl><button class="cta" id="hb">Got it</button></section>
+  <section class="scr veil" id="res" hidden><h1 id="rt"></h1><div class="big" id="rs"></div><div id="rn"></div><div id="end" hidden><img id="ei" alt=""><p id="et"></p></div><table id="rr"></table><button class="cta" id="ra">Play again</button><div class="row"><button class="alt" id="rx">Share</button><button class="alt" id="rm">Title</button></div><div id="lb"></div><div id="ad"></div></section>
+  <div id="load">Shovelling the path…</div>
+</main></div>
+<div id="stick" class="pad" aria-label="Move"><span style="left:12px;top:38%">◀</span><span style="right:12px;top:38%">▶</span><span style="left:calc(50% - 14px);bottom:8px">▼</span></div><button id="kt" class="pad">Snow</button><button id="kj" class="pad">Jump</button>
+<script src="../leaderboard.js"></script><script src="../ad.js"></script>
+<script src="data.js"></script><script src="atlas.js"></script><script src="sim.js"></script><script src="audio.js"></script><script src="draw.js"></script><script src="main.js"></script>
+</body>
+</html>
