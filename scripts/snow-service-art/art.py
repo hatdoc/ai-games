@@ -1,4 +1,4 @@
-# Every sprite in Cold Shoulder, modelled in code with Thunder Post's kit. ONLY=cast,foes,bosses,items,tiles,bg,logo picks parts.
+# Every sprite in Snow Service, modelled in code with Thunder Post's kit. ONLY=cast,foes,bosses,items,tiles,bg,logo picks parts.
 from kit import *
 import kit
 _reset = reset
@@ -239,6 +239,6 @@ if 'logo' in ONLY:
     def word(t, z, s, m, y=0, ex=.16, off=0., rot=0, dx=0):
         c = bpy.data.curves.new('w', 'FONT'); c.font = fn; c.body = t; c.size = s; c.align_x = 'CENTER'; c.extrude = ex; c.bevel_depth = .05; c.bevel_resolution = 3; c.offset = off; c.space_character = .98; o = bpy.data.objects.new('w', c); c.materials.append(m); o.location = (dx, y, z); o.rotation_euler = (rad(90), rad(rot), 0); bpy.context.scene.collection.objects.link(o); objs.append(o)
     R = random.Random(1)
-    for t, z, s, r in (('COLD', 1.95, 3.0, -4), ('SHOULDER', 0, 2.35, -4)): word(t, z, s, mat('#12234f', 0, .5, 0), .25, .3, .1, r); word(t, z, s, SHINE('#4fb8f2' if t == 'COLD' else '#ff8a2a'), 0, .3, 0, r); word(t, z + .17, s, SN(), .12, .34, .03, r)
+    for t, z, s, r in (('SNOW', 1.95, 3.0, -4), ('SERVICE', 0, 2.55, -4)): word(t, z, s, mat('#12234f', 0, .5, 0), .25, .3, .1, r); word(t, z, s, SHINE('#4fb8f2' if t == 'SNOW' else '#ff8a2a'), 0, .3, 0, r); word(t, z + .17, s, SN(), .12, .34, .03, r)
     for t, z in (('a', 4.05), ('b', 1.62)): [ball(SN(), R.uniform(.12, .24), (x, -.1, z + x * .07 + R.uniform(-.03, .05)), (1.4, .7, .6)) for x in ([-3, -2.6, -1.2, -.8, .7, 1.1, 2.5, 2.9] if t == 'a' else [])]
     pose(); shoot('logo', 14, 6, (0, 0, 2.05), px=80, tilt=90, samples=64); clear()

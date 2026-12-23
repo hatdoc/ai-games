@@ -1,4 +1,4 @@
-// Cold Shoulder: cast, enemies and the 42 floors. The playfield is 20 x 14 tiles of 32 px; row 13 is always floor.
+// Snow Service: cast, enemies and the 42 floors. The playfield is 20 x 14 tiles of 32 px; row 13 is always floor.
 const CS = { W: 640, H: 448, T: 32, COLS: 20, ROWS: 14 };
 // speed px/s, jump px/s, range = seconds a snowball flies, power = snow per hit, kick = ball speed
 CS.CAST = [

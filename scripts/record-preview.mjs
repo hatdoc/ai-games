@@ -33,7 +33,7 @@ const GENERIC = { skip: 6, len: 7, poster: 3, async play(page, until) {
 } };
 
 const BOTS = {
-  'cold-shoulder': { skip: 1, len: 10, poster: 4, async play(page) { // two bots on a rooftop floor: snow up, kick, chain; then the kitchen
+  'snow-service': { skip: 1, len: 10, poster: 4, async play(page) { // two bots on a rooftop floor: snow up, kick, chain; then the kitchen
     await page.waitForFunction(() => window.cs && cs.S && !document.getElementById('load'));
     await page.evaluate(() => { CS.noBlur = 1; cs.save.mute = true; cs.solo(2); cs.start(); const go = (n, sec, cast) => { cs.S = CS.create({ level: n, bot: true, cast }); cs.S.god = true; cs.S.fx.length = 0; for (let i = 0; i < sec * 60; i++) { CS.step(cs.S); cs.S.fx.length = 0; } Object.assign(CS.R, { ban: null, words: [], p: [] }); }; go(3, 2.4, ['dot', 'pim']); setTimeout(() => go(13, 2.4, ['barnaby', 'gladys']), 6500); });
   } },

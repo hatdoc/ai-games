@@ -1,5 +1,5 @@
 #!/bin/sh
-# Renders Cold Shoulder's art headless into $TP_RAW, then packs it: TP_RAW=/tmp/raw scripts/cold-shoulder-art/run.sh [parts, e.g. cast foes bg]
+# Renders Snow Service's art headless into $TP_RAW, then packs it: TP_RAW=/tmp/raw scripts/snow-service-art/run.sh [parts, e.g. cast foes bg]
 # Parts are independent, so three Blenders run side by side.
 cd "$(dirname "$0")"; export B="${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}" PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$PWD:$PWD/../thunder-post-art"
 [ $# -eq 0 ] && set -- cast bg bosses foes items tiles logo

@@ -1,4 +1,4 @@
-// Everything on the 640 x 448 playfield, HUD included. Sprites come from atlas.js (made in Blender by scripts/cold-shoulder-art).
+// Everything on the 640 x 448 playfield, HUD included. Sprites come from atlas.js (made in Blender by scripts/snow-service-art).
 (() => {
   const { W, H, T, EN, CHAPTERS, LEVELS } = CS, { sin, cos, PI, max, min, random, floor, abs, round } = Math, TAU = PI * 2, R = CS.R = { p: [], words: [], t: 0, shake: 0, ban: null, flash: 0 };
   let cv, g, K = 2, still = null, stillKey = '', calm = false; const pages = [], white = [], bg = [], FONT = '"Arial Rounded MT Bold", "Nunito", "Varela Round", "Trebuchet MS", system-ui, sans-serif';

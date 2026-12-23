@@ -1,4 +1,4 @@
-// The whole game as plain state + step(): no drawing, no DOM, so scripts/check-cold-shoulder.mjs can run it headless.
+// The whole game as plain state + step(): no drawing, no DOM, so scripts/check-snow-service.mjs can run it headless.
 (() => {
   const { W, H, T, COLS, ROWS, CAST, EN, LEVELS, BOSS, DIFF } = CS, { abs, min, max, floor, ceil, round, random, sign, hypot, sin, cos, PI } = Math, DT = 1 / 60, G = 1500;
   const LEDGE = '=~><^o', SOLID = '#%', rnd = (a, b) => a + random() * (b - a), pick = (a) => a[floor(random() * a.length)], clamp = (v, a, b) => max(a, min(b, v));

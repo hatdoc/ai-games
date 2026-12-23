@@ -1,7 +1,7 @@
-// Rules, map and balance check for Cold Shoulder, no browser: node scripts/check-cold-shoulder.mjs [--sweep]
+// Rules, map and balance check for Snow Service, no browser: node scripts/check-snow-service.mjs [--sweep]
 // Every floor must be fully reachable and the autopilot must clear it; --sweep also plays whole runs with real lives.
 import fs from 'node:fs';
-globalThis.window = globalThis; const dir = new URL('../games/cold-shoulder/', import.meta.url);
+globalThis.window = globalThis; const dir = new URL('../games/snow-service/', import.meta.url);
 (0, eval)(fs.readFileSync(new URL('data.js', dir), 'utf8') + ';globalThis.CS=CS'); (0, eval)(fs.readFileSync(new URL('sim.js', dir), 'utf8'));
 const fails = [], ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails.push(m); };
 const run = (S, n, i = {}) => { const seen = []; while (n--) { CS.step(S, [i]); seen.push(...S.fx.map((f) => f.k)); S.fx.length = 0; i = { ...i, fp: 0, jp: 0 }; } return seen; };

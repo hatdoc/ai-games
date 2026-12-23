@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Cold Shoulder</title>
+<title>Snow Service</title>
 <meta name="description" content="Snow up the runaway appliances, roll them into giant snowballs and surf the avalanche. A free arcade platformer with 42 floors, seven bosses, two-player co-op and a global leaderboard.">
-<script src="../cloudsave.js" data-game="cold-shoulder" data-keys="coldshoulder-save"></script>
+<script src="../cloudsave.js" data-game="snow-service" data-keys="snowservice-save"></script>
 <script src="../share.js"></script>
 <style>
   :root { --ink: #f3f8ff; --dim: #a9bde0; --navy: #101a3c; --panel: #1a2858; --line: #3c5599; --ice: #6cc8f7; --hot: #ff8a2a; --font: "Arial Rounded MT Bold", "Nunito", "Varela Round", "Trebuchet MS", system-ui, sans-serif; }
@@ -40,9 +40,9 @@
 </head>
 <body>
 <div id="wrap"><main id="stage">
-  <canvas id="c" aria-label="Cold Shoulder playfield"></canvas>
+  <canvas id="c" aria-label="Snow Service playfield"></canvas>
   <button id="pb" hidden aria-label="Pause"></button>
-  <section class="scr" id="title" hidden><img src="img/logo.webp" alt="Cold Shoulder"><p>The inn’s Thermostat wants summer all year, and the appliances are on its side. Grab some snow.</p><p id="tb"></p><div class="row"><button class="cta" id="g1">Play</button><button class="cta b" id="g2">2 players</button></div><div class="row"><button class="alt" id="bh">How to play</button><button class="alt" id="bl">Top 10</button><button class="alt" id="bs"></button></div></section>
+  <section class="scr" id="title" hidden><img src="img/logo.webp" alt="Snow Service"><p>The inn’s Thermostat wants summer all year, and the appliances are on its side. Grab some snow.</p><p id="tb"></p><div class="row"><button class="cta" id="g1">Play</button><button class="cta b" id="g2">2 players</button></div><div class="row"><button class="alt" id="bh">How to play</button><button class="alt" id="bl">Top 10</button><button class="alt" id="bs"></button></div></section>
   <section class="scr veil" id="pick" hidden><h1 id="pt"></h1><div id="faces" role="group" aria-label="Staff"></div><div id="info"></div><div class="lab"><span>Weather</span><div class="seg" id="diff" role="group" aria-label="Difficulty"></div></div><div class="lab"><span>Start at</span><div class="seg" id="from" role="group" aria-label="Starting floor"></div></div><div class="row"><button class="alt" id="pbk">Back</button><button class="cta" id="fly">Start</button></div></section>
   <section class="scr veil" id="pause" hidden><h1>Paused</h1><label>Music <input type="range" id="vm" min="0" max="1" step=".05"></label><label>Sound <input type="range" id="vs" min="0" max="1" step=".05"></label><button class="cta" id="pr">Resume</button><button class="alt" id="pq">Quit to title</button></section>
   <section class="scr veil" id="how" hidden><h1>How to play</h1><dl><div><dt>Move</dt><dd class="ky"><kbd>←</kbd><kbd>→</kbd> or <kbd>A</kbd><kbd>D</kbd></dd><dd class="tc">Pad, left side</dd></div><div><dt>Jump</dt><dd class="ky"><kbd>↑</kbd> or <kbd>W</kbd> or <kbd>Space</kbd></dd><dd class="tc">Jump button</dd></div><div><dt>Throw, kick</dt><dd class="ky"><kbd>X</kbd> or <kbd>J</kbd></dd><dd class="tc">Snow button</dd></div><div><dt>Flip ball up</dt><dd class="ky"><kbd>↓</kbd> + <kbd>X</kbd></dd><dd class="tc">Pad down + Snow</dd></div><div><dt>Drop down</dt><dd class="ky"><kbd>↓</kbd> + <kbd>↑</kbd> or <kbd>Space</kbd></dd><dd class="tc">Pad down + Jump</dd></div><div class="ky"><dt>2 players</dt><dd>1P <kbd>A</kbd><kbd>D</kbd><kbd>W</kbd><kbd>S</kbd> + <kbd>F</kbd><br>2P arrows + <kbd>Enter</kbd> or <kbd>/</kbd></dd></div><div><dt>Pause</dt><dd class="ky"><kbd>P</kbd> or <kbd>Esc</kbd></dd><dd class="tc">Top right</dd></div></dl><button class="cta" id="hb">Got it</button></section>
