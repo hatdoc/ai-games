@@ -28,7 +28,7 @@
     { id: 'cork', name: 'Cork Popper', w: 5, use: 1, desc: 'Shoot a cork that sets off the first jar it hits.' },
     { id: 'snap', name: 'Snap Trap', w: 4, use: 1, desc: 'A hidden trap that holds a rival for two seconds.' },
     { id: 'ride', name: 'Mystery Mouse', w: 5, desc: 'A racing mouse or a sleepy one? You only find out once you are on it. Takes one hit for you.' },
-    { id: 'saucer', name: 'Flying Saucer', w: 3, desc: 'Fly over crates, barrels and anything on the floor. Walls and jars still block you. Takes one hit for you.' },
+    { id: 'saucer', name: 'Flying Saucer', w: 3, desc: 'Fly over crates, barrels and anything on the floor. Walls and jars still block you, and you can\'t pick up items. Takes one hit for you.' },
     { id: 'pickle', name: 'Sour Pickle', w: 4, desc: 'Yuck! Your controls flip for six seconds.' },
   ];
   const IT = {}; ITEMS.forEach((x, i) => { if (x) IT[x.id] = i; });
@@ -217,7 +217,7 @@
     else if (n === 'ladle') p.range = c.range[1];
     else if (n === 'clogs') p.kick = true;
     else if (n === 'mitts') p.mitt = true;
-    else if (n === 'ride' || n === 'saucer') { p.mount = n === 'saucer' ? RIDE.saucer : S.rnd() < 0.5 ? RIDE.mouse : RIDE.sleepy; const c = pcell(p); if (S.cell[c] && !p.burrow) smash(S, c, p); } // swapped rides in mid-air: don't end up inside the crate
+    else if (n === 'ride' || n === 'saucer') { p.mount = n === 'saucer' ? RIDE.saucer : S.rnd() < 0.5 ? RIDE.mouse : RIDE.sleepy; }
     else if (n === 'pickle') p.curse = 6;
     else { if (p.held.length >= 3) p.held.splice(Math.max(0, p.held.findIndex((t) => t !== IT.fork)), 1); p.held.push(it); } // full hands: drop the oldest thing that isn't a fork
     if ((n === 'jar' || n === 'pepper') && was !== p.jars + p.spd) p.got.push(it); // what others can grab when this one is out
@@ -245,6 +245,7 @@
       p.hop = { fx: p.x, fy: p.y, x: to[0], y: to[1], t: 0, T: 0.42 };
     } else if (id === 'marrow') p.burrow = 2;
     else if (id === 'tilly') {
+      if (p.mount === RIDE.saucer) return false; // no items from up there
       let n = 0; for (let i = 0; i < S.items.length; i++) if (S.items[i] && S.items[i] !== IT.pickle && Math.hypot(i % W - p.x, ((i / W) | 0) - p.y) <= 5.2) { ev(S, 'fetch', { i, v: S.items[i], p: p.i }); take(S, p, i); n++; }
       if (!n) return false;
     } else if (id === 'nub') p.shield = 2;
@@ -345,7 +346,7 @@
       if (go) { const ok = move(S, p, go, pace(S, p) * DT); p.mv = d ? 1 : 0; p.slide = ok ? go : 0; if (!ok) shove(S, p, go); else p.push = 0; } else { p.push = 0; p.slide = 0; }
       const b = beltDir(S.floor[i]); if (b && !aloft(p)) move(S, p, b, 1.5 * DT);
     }
-    if (!p.burrow && S.items[pcell(p)]) take(S, p, pcell(p)); // before the jar button, so a jar can go down on the same tick
+    if (!p.burrow && p.mount !== RIDE.saucer && S.items[pcell(p)]) take(S, p, pcell(p)); // before the jar button, so a jar can go down on the same tick
     if (a.skill) useSkill(S, p);
     if (a.jar) jarButton(S, p);
     if (a.item) useItem(S, p);

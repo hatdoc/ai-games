@@ -61,7 +61,7 @@
     let best = null, bs = -1e9;
     for (const i of R.q) {
       if (D[i] < 1e8) continue; const X = i % W, Y = (i / W) | 0; let v = -R.dist[i] * 1.1 + r() * 2, why = 0;
-      if (S.items[i]) v += S.items[i] === IT.pickle ? -30 : 26;
+      if (S.items[i] && p.mount !== J.RIDE.saucer) v += S.items[i] === IT.pickle ? -30 : 26;
       if (jarsLeft && (!S.cell[i] || S.cell[i] === C.BUSH)) { let n = 0; // on a saucer they can reach crate tops, but no jar goes there
          for (let d = 1; d < 5; d++) for (let k = 1; k <= Math.min(3, p.range); k++) { const a = X + DX[d] * k, b = Y + DY[d] * k; if (!inB(a, b)) break; const c = S.cell[idx(a, b)]; if (c === C.CRATE || c === C.BARREL) { n++; break; } if (c === C.WALL) break; } if (n) { v += 5 + n * 5; why = 1; } }
       for (const q of S.P) if (q.alive && q !== p) { const dd = Math.abs(q.x - X) + Math.abs(q.y - Y); if (q.trap > 0) { if (dd < 1.1 && R.dist[i] / J.pace(S, p) < q.trap) v += q.team === p.team ? 60 : 45; } else if (q.team !== p.team && !(q.hide > 0)) { v += Math.max(0, 14 - dd) * hunt * L.aggr; if (jarsLeft && dd > 0.5 && dd < 2.5) why = why || 2; } }
@@ -76,7 +76,7 @@
   function useful(S, p, id, x, y) {
     if (p.cd > 0) return false; const near = S.P.some((q) => q.alive && q.team !== p.team && !q.trap && Math.hypot(q.x - p.x, q.y - p.y) < (id === 'bramble' ? 1.6 : 4));
     if (id === 'bramble') return near || [1, 2, 3, 4].filter((d) => inB(x + DX[d], y + DY[d]) && S.cell[idx(x + DX[d], y + DY[d])] === C.CRATE).length > 1;
-    if (id === 'tilly') { let n = 0; for (let i = 0; i < N; i++) if (S.items[i] && Math.hypot(i % W - p.x, ((i / W) | 0) - p.y) < 5) n++; return n > 1; }
+    if (id === 'tilly') { if (p.mount === J.RIDE.saucer) return false; let n = 0; for (let i = 0; i < N; i++) if (S.items[i] && Math.hypot(i % W - p.x, ((i / W) | 0) - p.y) < 5) n++; return n > 1; }
     if (id === 'soot') return near; if (id === 'fennel') return S.P.some((q) => q.alive && q.team !== p.team && !q.trap && lined(p, q) && Math.hypot(q.x - p.x, q.y - p.y) < 3.5);
     return false; // the rest are kept for escapes (gilda is too risky for a bot to line up)
   }
