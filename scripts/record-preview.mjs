@@ -33,6 +33,11 @@ const GENERIC = { skip: 6, len: 7, poster: 3, async play(page, until) {
 } };
 
 const BOTS = {
+  'sorry-gerald': { skip: 0.3, len: 11, poster: 3.1, async play(page) { // five ways to trust the wrong thing: floor, cloud, door, falling sun, fake win
+    await page.waitForFunction(() => window.sg);
+    await page.evaluate(() => { sg.hold = true; sg.save.mute = 1; sg.save.d = 212; const list = [[1, 5.5, () => 2], [2, 4.6, (S) => (S.x > 172 ? 6 : 2)], [7, 4.5, () => 2], [2, 39.5, () => 2], [10, 49.5, (S) => (S.x > 1700 ? 0 : 2)]]; let k = 0;
+      const next = () => { const [n, x, f] = list[k++ % list.length]; sg.start(n - 1); document.getElementById('ban').hidden = true; const S = sg.S; S.x = x * 32; sg.bot = f; const id = setInterval(() => { if (S.dead) { clearInterval(id); setTimeout(next, 640); } }, 30); }; next(); });
+  } },
   jampede: { skip: 1, len: 10, poster: 4, async play(page) { // eight hard bots mid-match on the picnic map, then the harbour
     await page.waitForFunction(() => window.jam);
     await page.evaluate(() => { window.JP_DEMO = 1; jam.save.mute = true; const go = (m, sec) => { jam.match({ kind: 'quick', map: m, need: 3, time: 240, me: 0, players: [0, 1, 2, 3, 4, 5, 6, 7].map((c) => ({ name: JP.CHARS[c].name, c, team: c, bot: 3 })) }); const G = jam.G, S = G.S; G.count = 0; for (let i = 0; i < sec * 60; i++) { JP.bots(S); S.P[0].inv = 1; JP.step(S); S.ev.length = 0; } S.P[0].inv = 0; document.getElementById('big').textContent = ''; }; go(0, 48); setTimeout(() => go(3, 60), 6500); });
