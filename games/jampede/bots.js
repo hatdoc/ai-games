@@ -2,7 +2,7 @@
 (() => {
   const J = globalThis.JP, { DX, DY, W, H, C, F, IT, idx, inB, CHARS } = J, N = W * H;
   // level 1 easy, 2 normal, 3 hard
-  const LV = [null, { think: 0.42, slip: 0.3, aggr: 0.25, wig: 2.6, skill: 0.25 }, { think: 0.22, slip: 0.08, aggr: 0.55, wig: 3.7, skill: 0.6 }, { think: 0.1, slip: 0, aggr: 0.9, wig: 4.8, skill: 1 }];
+  const LV = [null, { think: 0.42, slip: 0.3, aggr: 0.25, skill: 0.25 }, { think: 0.22, slip: 0.08, aggr: 0.55, skill: 0.6 }, { think: 0.1, slip: 0, aggr: 0.9, skill: 1 }];
 
   function danger(S, extra) { // seconds until jam lands on each tile
     if (!extra && S._dt === S.t) return S._d;
@@ -82,8 +82,8 @@
 
   function bots(S) { // call once per tick, before step()
     for (const p of S.P) if (p.bot && p.alive) {
-      const L = LV[p.bot], A = p.ai || (p.ai = { out: {}, t: S.rnd() * 0.3, path: [], why: 0, w: 0 }), out = A.out; out.d = 0; out.jar = out.item = out.skill = 0;
-      if (p.trap > 0) { A.w -= J.DT; if (p.trap < J.TRAP - 0.7 - S.rnd() && p.held.includes(IT.fork)) out.item = 1; if (A.w <= 0) { A.w = 1 / L.wig; out.d = 1 + ((S.t * 20 | 0) % 4); if (out.d === p.lastIn) out.d = out.d % 4 + 1; } A.path = []; continue; }
+      const L = LV[p.bot], A = p.ai || (p.ai = { out: {}, t: S.rnd() * 0.3, path: [], why: 0 }), out = A.out; out.d = 0; out.jar = out.item = out.skill = 0;
+      if (p.trap > 0) { if (p.trap < J.TRAP - 0.7 - S.rnd() && p.held.includes(IT.fork)) out.item = 1; A.path = []; continue; }
       if (p.hop || p.stun > 0) continue;
       A.t -= J.DT; const me = J.pcell(p), D = danger(S);
       while (A.path.length && A.path[0] === me && Math.abs(p.x - me % W) < 0.12 && Math.abs(p.y - ((me / W) | 0)) < 0.12) A.path.shift();
