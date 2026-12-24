@@ -19,18 +19,20 @@
   const total = () => Object.values(save.s).reduce((a, b) => a + b, 0), worth = (d) => Math.max(100, 1000 - 10 * d);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, lb = leaderboard($('lb'), 'sorry-gerald', (v) => v.toLocaleString()); adBanner($('ad'));
 
-  let S = null, prev = null, n = 0, deaths = 0, why = {}, mode = 'title', acc = 0, last = 0, time = 0, deadT = 0, winT = 0, run = 0, sq = 0, cam = 0, shake = 0, fx = [], ghosts = [], banT = 0, sayT = 0, vw = 800, sc = 1, trust = 0;
-  const G = window.sg = { get S() { return S; }, get mode() { return mode; }, get deaths() { return deaths; }, get n() { return n; }, get spots() { return ghosts.map((g) => Math.round(g[0] / T)); }, save, speed: 1, bot: null, start, total, input: () => input(), setDeaths: (v) => { deaths = v; }, off: 0 }; // for the test scripts
+  let S = null, prev = null, n = 0, deaths = 0, why = {}, mode = 'title', acc = 0, last = 0, time = 0, deadT = 0, winT = 0, run = 0, sq = 0, cam = 0, shake = 0, fx = [], ghosts = [], banT = 0, sayT = 0, ver = 0, vw = 800, sc = 1, trust = 0;
+  const G = window.sg = { get S() { return S; }, get mode() { return mode; }, get deaths() { return deaths; }, get n() { return n; }, get ver() { return ver; }, get spots() { return ghosts.map((g) => Math.round(g[0] / T)); }, save, speed: 1, bot: null, start, total, input: () => input(), setDeaths: (v) => { deaths = v; }, off: 0 }; // for the test scripts
 
   // --- screens
   const SCR = ['title', 'map', 'how', 'pause', 'res', 'board'];
   function show(id) { mode = id || 'play'; for (const s of SCR) $(s).hidden = s !== id; const p = !id; document.body.classList.toggle('playing', p); $('hud').hidden = !p; $('tools').hidden = !p; if (!p) { $('ban').hidden = $('say').hidden = true; } else document.activeElement?.blur?.(); if (id) $(id).scrollTop = 0; }
   const ban = (t, sub = '', ticks = 110) => { $('ban').innerHTML = ''; $('ban').append(t); if (sub) { const s = document.createElement('small'); s.textContent = sub; $('ban').append(s); } $('ban').hidden = false; banT = ticks; };
-  function start(i, from = -1) {
-    n = i; deaths = 0; why = {}; ghosts = []; const L = LEVELS[n]; $('stn').textContent = `${n + 1}. ${L.name}`; show(); life(from); cam = 0; A.play(WORLDS[L.world].id); count();
+  function start(i, from = -1, v = 0) {
+    n = i; deaths = 0; ver = v; why = {}; ghosts = []; const L = LEVELS[n]; $('stn').textContent = `${n + 1}. ${L.name}`; show(); life(from); cam = 0; A.play(WORLDS[L.world].id); count();
     ban(L.name, n % 5 === 0 ? `${WORLDS[L.world].name}. ${WORLDS[L.world].line}` : `Stage ${n + 1} of ${LEVELS.length}`, n % 5 === 0 ? 170 : 90);
   }
-  function life(cp) { S = SG.create(LEVELS[n], cp); S.held = 1; prev = null; deadT = winT = 0; count(); D.biter = -1; D.pads.clear(); $('cnt').className = ''; }
+  function life(cp) {
+    const A_ = LEVELS[n].alts; if (deaths && Math.random() < 0.5) { ver = (ver + 1 + (Math.random() * (A_.length - 1) | 0)) % A_.length; if (!save.m) { save.m = 1; store(); $('say').innerHTML = 'Something moved. <b>Probably.</b>'; $('say').hidden = false; sayT = 170; } } // the stage may not be the one he just learned
+    S = SG.create(A_[ver], cp); S.held = 1; prev = null; deadT = winT = 0; count(); D.biter = -1; D.pads.clear(); $('cnt').className = ''; }
   function count() { $('num').textContent = `#${(save.d + 1).toLocaleString()}`; D.count = save.d + 1; }
   function map() {
     const w = $('worlds'); w.innerHTML = ''; $('mt').textContent = `${total().toLocaleString()} points. ${save.d.toLocaleString()} ${save.d === 1 ? 'Gerald' : 'Geralds'} so far.`;
@@ -63,7 +65,7 @@
   const input = () => { let v = pad; for (const k of keys) v |= MAP[k]; return v; };
   const touchMode = (on) => document.body.classList.toggle('touch', on); touchMode(matchMedia('(pointer: coarse)').matches);
   addEventListener('keydown', (e) => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; const c = e.code; A.init();
-    if (mode === 'play') { if (MAP[c]) { e.preventDefault(); if (!e.repeat) { keys.add(c); if (MAP[c] === 4) pressed = 1; } } else if (c === 'KeyR' && !e.repeat) { const d = deaths, w = why, g = ghosts; start(n); deaths = d; why = w; ghosts = g; } else if (c === 'Escape' || c === 'KeyP') { e.preventDefault(); pause(); } else if (c === 'KeyM') mute(); }
+    if (mode === 'play') { if (MAP[c]) { e.preventDefault(); if (!e.repeat) { keys.add(c); if (MAP[c] === 4) pressed = 1; } } else if (c === 'KeyR' && !e.repeat) { const d = deaths, w = why, g = ghosts; start(n, -1, ver); deaths = d; why = w; ghosts = g; } else if (c === 'Escape' || c === 'KeyP') { e.preventDefault(); pause(); } else if (c === 'KeyM') mute(); }
     else if (mode === 'pause' && (c === 'Escape' || c === 'KeyP')) { e.preventDefault(); resume(); } else if (c === 'Escape') home(); else if ((c === 'Enter' || c === 'Space') && e.target === document.body) { e.preventDefault(); if (e.repeat) return; ({ title: () => ($('pg').hidden ? $('pf') : $('pg')).click(), pause: resume, res: () => $('rn').click() })[mode]?.(); } });
   addEventListener('keyup', (e) => keys.delete(e.code));
   const touches = (e) => { let v = 0; for (const t of e.touches) { const x = t.clientX, y = t.clientY; if (t.target.closest?.('button,a')) continue; if (x > innerWidth * 0.55) { v |= 4; } else if (y > innerHeight * 0.35) { const m = $('pr').getBoundingClientRect().left - 6; v |= x < m ? 1 : 2; } } if (v & 4 && !(pad & 4)) pressed = 1; pad = v; $('pl').classList.toggle('on', !!(v & 1)); $('pr').classList.toggle('on', !!(v & 2)); $('pj').classList.toggle('on', !!(v & 4)); };
@@ -88,11 +90,11 @@
     const w = DIE[S.dead] ? S.dead : 'crush', x = S.x + PW / 2, y = S.y + PH; deaths++; save.d++; why[w] = (why[w] || 0) + 1; save.w[w] = (save.w[w] || 0) + 1; store(); deadT = 1; shake = calm ? 0 : 9; A.fx('die');
     for (let i = 0; i < 9; i++) fx.push({ k: 'shell', x, y: y - 14, vx: (Math.random() - 0.5) * 7, vy: -2 - Math.random() * 6, g: 0.35, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.5, s: 4 + Math.random() * 5, life: 60 }); for (let i = 0; i < 8; i++) fx.push({ k: 'yolk', x, y: y - 10, vx: (Math.random() - 0.5) * 5, vy: -1 - Math.random() * 5, g: 0.35, s: 2.5 + Math.random() * 4, life: 45 }); fx.push({ k: 'hat', x, y: y - 28, vx: (Math.random() - 0.5) * 2, vy: -7, g: 0.22, r: 0, vr: 0.12, life: 70 });
     if (y < ROWS * T) { let gy = y; for (let i = 0; i < 40 && !SG.block(S, x - 4, gy, 8, 8); i++) gy += 8; if (gy < ROWS * T - 10) { ghosts.push([x, SG.block(S, x - 4, gy, 8, 8) ? Math.round(gy / 16) * 16 : gy, Math.random() * 0.8 - 0.4]); if (ghosts.length > 30) ghosts.shift(); } }
-    if (S.by >= 0 && LEVELS[n].ents[S.by].bite) D.biter = S.by;
+    if (S.by >= 0 && S.L.ents[S.by].bite) D.biter = S.by;
     const list = DIE[w]; $('say').innerHTML = '<b>Sorry, Gerald.</b> '; $('say').append(list[(save.w[w] - 1) % list.length]); if (deaths === 40 && n < LEVELS.length - 1) $('say').append(' (There is a bus. Press pause.)'); $('say').hidden = false; sayT = 190;
   }
   function events() {
-    for (const e of S.ev) { const d = e.i >= 0 ? LEVELS[n].ents[e.i] : null;
+    for (const e of S.ev) { const d = e.i >= 0 ? S.L.ents[e.i] : null;
       if (e.type === 'jump') { A.fx('jump'); sq = -0.35; puff(e.x, e.y, 3); } else if (e.type === 'thud') { A.fx('thud'); sq = 0.4; puff(e.x, e.y, 4); } else if (e.type === 'bonk') A.fx('bonk'); else if (e.type === 'die') died();
       else if (e.type === 'win') { winT = 1; A.fx('win'); confetti(); ban('Stage clear!', 'Really, this time.', 100); }
       else if (e.type === 'trap') { if (d.cheer) { A.fx('win'); confetti(); ban('Stage clear!', '', 60); trust = 1; } else A.fx('trap'); if (d.look === 'hud') $('cnt').className = 'gone'; }

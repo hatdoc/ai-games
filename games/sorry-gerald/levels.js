@@ -64,7 +64,10 @@
     liar(x) { this.add({ x: x * T, y: Y(2), w: T + 8, h: 2 * T, look: 'door', poke: 1, cheer: 1, in: 9 }); const i = this.last; return this.fall(x - 2, 5, { at: { by: i }, delay: 55, die: 'liar' }); }
     done(name) {
       this.name = name; const E = this.ents; E.forEach((d) => { if (d.tr && d.tr.by === 'prev') d.tr = { by: E.indexOf(d) - 1 }; });
-      this.solids = E.flatMap((d, i) => (d.solid || d.hid || d.ghost ? [i] : [])); this.hids = E.flatMap((d, i) => (d.hid ? [i] : []));
+      return this.index();
+    }
+    index() {
+      const E = this.ents; this.solids = E.flatMap((d, i) => (d.solid || d.hid || d.ghost ? [i] : [])); this.hids = E.flatMap((d, i) => (d.hid ? [i] : []));
       this.touch = E.flatMap((d, i) => (d.kill || d.goal || d.cp || d.ghost || d.poke || d.walk ? [i] : []));
       return this;
     }
@@ -158,5 +161,50 @@
   ];
   LEVELS.forEach((l, i) => { l.n = i; l.world = Math.floor(i / 5); });
 
-  Object.assign(SG, { WORLDS, LEVELS });
+  // --- the other versions of a stage. They look the same as the first until a trap goes off: spikes come up a step further on, a bad
+  // floor turns out fine, the biting door and the real one trade places. The game may change version whenever Gerald dies. The changes
+  // come from a seed, so every version is a fixed stage; scripts/pick-sorry-gerald.mjs picks seeds and check-sorry-gerald.mjs proves them.
+  const HEAVY = { lane: 'post', shop: 'fridge', office: 'copier', tube: 'tile', moon: 'satellite', home: 'fridge' }, NEVER = { z: [0, 0, 0, 0] };
+  function remix(base, seed, v) {
+    const l = Object.assign(Object.create(B.prototype), base, { v, grid: base.grid.slice(), ents: base.ents.map((d) => ({ ...d })), changed: new Set() }), E = l.ents;
+    let q = (seed * 7919 + base.n * 104729 + 12345) % 2147483647; const rnd = () => (q = (q * 48271) % 2147483647) / 2147483647, any = (a) => a[rnd() * a.length | 0]; rnd();
+    const at = (c, h) => (c < 0 || c >= l.w ? 0 : l.grid[(12 - h) * l.w + c]), col = (d) => Math.round(d.x / T), move = (tr, dx) => (tr && tr.z ? { ...tr, z: [tr.z[0] + dx * T, tr.z[1] + dx * T, tr.z[2], tr.z[3]] } : tr);
+    const free = (c, w, me) => { // plain ground with nothing standing on it or hanging over it
+      if (c < l.sx + 4 || c + w > l.w - 2) return false;
+      for (let i = c; i < c + w; i++) if (at(i, 0) !== 1 || at(i, -1) !== 1 || at(i, 1) || at(i, 2) || at(i, 3)) return false;
+      return !E.some((d, i) => i !== me && !d.walk && !d.hide && !(d.w > 12 * T) && d.x < (c + w + (d.cp ? 2 : 0)) * T && d.x + d.w > (c - (d.cp ? 2 : 0)) * T && d.y + d.h > Y(3));
+    };
+    E.forEach((d, i) => {
+      if (d.cp || d.zone || d.osc || d.legs || d.look === 'carriage' || d.look === 'shredder' || d.cheer || d.die === 'liar' || rnd() < 0.3) return; const c = col(d), floor = (d.ghost || d.solid && d.tr?.on) && d.look === 'ground' && d.y === Y(0);
+      if (floor) {
+        const w = Math.round(d.w / T), how = any(['move', 'move', 'swap', 'fine']);
+        if (how === 'move') { const to = c + any([-3, -2, 2, 3]); l.fill(c, -1, w, 2, 1); d.x = -99 * T; if (free(to, w, i)) { l.pit(to, w); d.x = to * T; } else { l.pit(c, w); d.x = c * T; return; } }
+        else if (how === 'swap') { if (d.ghost) Object.assign(d, { ghost: 0, solid: 1, tr: { on: 1 }, delay: 5, ay: 0.7, vy: 1, die: 'floor' }); else Object.assign(d, { ghost: 1, solid: 0, tr: undefined, ay: 0, vy: 0 }); }
+        else if (d.ghost) Object.assign(d, { ghost: 0, solid: 1 }); else d.tr = NEVER;
+      } else if (d.look === 'spike' && d.behind) {
+        const how = any(['move', 'move', 'late', 'off']), dx = any([-2, -1, 1, 2]), h = Math.round((Y(0) - d.y) / T);
+        if (how === 'move' && h === 0 && d.tr.z && free(c + dx, Math.round(d.w / T), i)) { d.x += dx * T; d.tr = move(d.tr, dx); } else if (how === 'off') d.tr = NEVER; else d.delay = (d.delay || 0) + any([8, 12, 16]);
+      } else if (d.hide && d.tr?.z && !d.walk) { // things that fall or fly in
+        const how = any(['move', 'late', 'off', 'move']), dx = any([-2, -1, 1, 2]); if (how === 'off') d.tr = NEVER; else if (how === 'late') d.delay = (d.delay || 0) + any([8, 14, 22]); else { if (d.solid) d.x += dx * T; d.tr = move(d.tr, dx); }
+      } else if (d.hid) { if (rnd() < 0.5) d.y = -99 * T; else d.x += any([-1, 1]) * T; if (at(col(d), Math.round((Y(0) - d.y) / T))) d.y = -99 * T; }
+      else if (d.look === 'cloud' && d.kill && !d.tr) { if (rnd() < 0.5) d.kill = d.bite = 0; else d.tr = { z: [d.x - 2 * T, d.x + 3 * T, -999, 999] }, d.vy = 2.6, d.dist = T; }
+      else if (d.gift) { d.boom = d.boom ? 0 : 1; d.die = 'gift'; }
+      else if (d.look === 'gnome' && !d.tr) { d.kill = d.kill ? 0 : 1; d.bite = d.kill; }
+      else return;
+      l.changed.add(i);
+    });
+    const real = E.findIndex((d) => d.goal && !d.tr), fakes = E.flatMap((d, i) => (d.look === 'door' && d.kill && !d.tr && d.y === E[real]?.y && d.x > E[real].x * 0.75 ? [i] : []));
+    if (real >= 0 && fakes.length && rnd() < 0.7) { const f = any(fakes), x = E[real].x; E[real].x = E[f].x; E[f].x = x; l.changed.add(f); l.changed.add(real); }
+    for (let k = 0, tries = 0; k < 2 && tries < 40; tries++) { // and one or two that were never there before
+      const c = 8 + (rnd() * (l.w - 14) | 0), calm = !E.some((d) => (d.kill || d.cp || d.goal || d.ghost || d.solid) && !d.walk && Math.abs(d.x + d.w / 2 - (c + 0.5) * T) < d.w / 2 + 3 * T && d.y > -T * 9);
+      if (!calm || !free(c - 2, 5, -1)) continue; const how = any(['pop', 'crush', 'fall', 'ghost']);
+      if (how === 'pop') l.pop(c, [c - 1.4, c + 1.6]); else if (how === 'crush') l.crush(c, 2, 13, [c - 0.4, c + 2], { hide: 1, look: HEAVY[WORLDS[l.world].id], die: HEAVY[WORLDS[l.world].id] }); else if (how === 'fall') l.fall(c, 2); else l.ghost(c, 2);
+      l.changed.add(l.last); k++;
+    }
+    return l.index();
+  }
+  const MIX = [[1, 2], [2, 4], [1, 2], [1, 3], [1, 3], [6, 9], [1, 2], [5, 8], [9, 10], [1, 2], [4, 5], [1, 3], [36, 37], [4, 6], [2, 3], [1, 2], [3, 7], [2, 4], [4, 11], [2, 3], [1, 4], [7, 25], [1, 2], [26, 30], [1, 2], [1, 2], [1, 6], [5, 17], [1, 2], [1, 3]]; // two seeds per stage
+  LEVELS.forEach((l, i) => { l.v = 0; l.changed = new Set(); l.alts = [l, ...MIX[i].map((s, k) => remix(l, s, k + 1))]; l.alts.forEach((a) => (a.alts = l.alts)); });
+
+  Object.assign(SG, { WORLDS, LEVELS, remix });
 })();

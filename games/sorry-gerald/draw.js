@@ -96,7 +96,7 @@
       if (run) { const a = Math.sin(time * 0.7) * 9; lineTo([[x + 12, y + h - 8], [x + 12 + a, y + h + 1]], INK, 4); lineTo([[x + w - 12, y + h - 8], [x + w - 12 - a, y + h + 1]], INK, 4); y -= 8; }
       if (up) poly([[x + 8, y + h], [x + w - 8, y + h], [x + w / 2, y + h + 26 + Math.sin(time) * 8]], '#ffb52e', 2);
       box(x - 3, y - 1, w + 6, h + 1, 8, '#fff8ea'); box(x + 3, y + 5, w - 6, h - 5, 5, '#3f8f86');
-      if (bite) { eyes(x + w / 2, y + 17, 1.2, 1); teeth(x + 5, y + 28, w - 10, 28, 4); } else { rr(x + 9, y + 11, w - 18, 17, 3); c.fillStyle = '#ffe6a3'; c.fill(); c.lineWidth = 2; c.strokeStyle = INK; c.stroke(); lineTo([[x + w / 2, y + 11], [x + w / 2, y + 28]], INK, 2); oval(x + w - 11, y + 41, 2.6, 2.6, '#ffcf4a', 1.4); c.fillStyle = '#2f756e'; c.fillRect(x + 10, y + 49, w - 20, 3); }
+      if (bite) { eyes(x + w / 2, y + 17, 1.2, 1); teeth(x + 5, y + 28, w - 10, 28, 4); } else { rr(x + 9, y + 11, w - 18, 17, 3); c.fillStyle = '#ffe6a3'; c.fill(); c.lineWidth = 2; c.strokeStyle = INK; c.stroke(); if (d.kill && !up && (time + i * 53) % 190 < 14) eyes(x + w / 2, y + 19, 0.8, 1); else lineTo([[x + w / 2, y + 11], [x + w / 2, y + 28]], INK, 2); oval(x + w - 11, y + 41, 2.6, 2.6, '#ffcf4a', 1.4); c.fillStyle = '#2f756e'; c.fillRect(x + 10, y + 49, w - 20, 3); }
       box(x + w / 2 - 17, y - 14, 34, 13, 4, '#c8374a', 2); text('HOME', x + w / 2, y - 7, 9.5, '#fff');
     },
     nest: (d, x, y, w, h, st, f, S, i) => {

@@ -37,11 +37,13 @@ function solve(start, { hold = 6, max = 400000, done = (S) => S.win, q = 8, weig
 class Player {
   constructor(name, { jitter = 1.5, react = 14, seed = 1 } = {}) { Object.assign(this, { name, jitter, react, seed }); }
   rnd() { this.seed = (this.seed * 48271) % 2147483647; return this.seed / 2147483647; }
+  version(L) { return this.rnd() < 0.5 ? L : L.alts[(L.alts.indexOf(L) + 1 + (this.rnd() * (L.alts.length - 1) | 0)) % L.alts.length]; } // the same rule as life() in main.js
   gauss() { return (this.rnd() + this.rnd() + this.rnd() - 1.5) * 1.63; }
-  stage(L) {
-    this.L = L; this.known = new Set(); this.tried = new Set(); this.life();
-    L.ents.forEach((d, i) => { if (d.osc || d.walk && !d.tr || (d.solid && !d.tr && !d.pad && !d.boom && !d.hid) || d.cp) this.known.add(i); });
+  stage(L) { // each version of the stage is learned separately, except the traps that are the same in both
+    this.sets = L.alts.map((a) => new Set(a.ents.flatMap((d, i) => (d.osc || d.walk && !d.tr || (d.solid && !d.tr && !d.pad && !d.boom && !d.hid) || d.cp ? [i] : [])))); this.tries = L.alts.map(() => new Set()); this.use(L); this.life();
   }
+  use(L) { this.L = L; const v = Math.max(0, L.alts.indexOf(L)); this.known = this.sets[v]; this.tried = this.tries[v]; }
+  know(i) { this.L.alts.forEach((a, v) => { if (a === this.L || i < a.ents.length && !a.changed.has(i) && !this.L.changed.has(i)) this.sets[v].add(i); }); }
   life() { this.plan = null; this.i = 0; this.seen = new Map(); this.a = 0; this.wait = 0; this.stuck = 0; }
   goal(S) { // the nearest door it still believes in, to the right first
     const E = this.L.ents, c = E.map((d, i) => ({ d, i })).filter(({ d, i }) => d.look === 'door' && !this.tried.has(i) && S.e[i * F + 5] !== 2 && !((d.kill || d.poke) && this.known.has(i)));
@@ -49,12 +51,14 @@ class Player {
     if (!pick) return goalX(S); return pick.d.goal && this.known.has(pick.i) ? goalX(S) : S.e[pick.i * F] + pick.d.w / 2;
   }
   learn(S) { // call after every tick: notices what moved or was revealed
+    if (S.L !== this.L) this.use(S.L);
     const E = this.L.ents;
-    for (let i = 0; i < E.length; i++) { if (this.known.has(i)) continue; const d = E[i], on = d.zone ? S.x + 10 > d.x && S.x + 10 < d.x + d.w && S.y + 13 > d.y && S.y + 13 < d.y + d.h : S.e[i * F + 4] >= 0 || S.e[i * F + 5] > 0; if (on && !this.seen.has(i)) this.seen.set(i, S.t); if (this.seen.has(i) && (S.dead || S.t - this.seen.get(i) >= this.react)) { this.known.add(i); this.plan = null; } }
-    if (S.dead && S.by >= 0) this.known.add(S.by);
-    if (S.dead && S.y > 440) for (let i = 0; i < E.length; i++) if (E[i].ghost && Math.abs(E[i].x + E[i].w / 2 - S.x) < E[i].w / 2 + 60) this.known.add(i);
+    for (let i = 0; i < E.length; i++) { if (this.known.has(i)) continue; const d = E[i], on = d.zone ? S.x + 10 > d.x && S.x + 10 < d.x + d.w && S.y + 13 > d.y && S.y + 13 < d.y + d.h : S.e[i * F + 4] >= 0 || S.e[i * F + 5] > 0; if (on && !this.seen.has(i)) this.seen.set(i, S.t); if (this.seen.has(i) && (S.dead || S.t - this.seen.get(i) >= this.react)) { this.know(i); this.plan = null; } }
+    if (S.dead && S.by >= 0) this.know(S.by);
+    if (S.dead && S.y > 440) for (let i = 0; i < E.length; i++) if (E[i].ghost && Math.abs(E[i].x + E[i].w / 2 - S.x) < E[i].w / 2 + 60) this.know(i);
   }
   input(S) {
+    if (S.L !== this.L) this.use(S.L);
     if (!this.plan || this.i >= this.plan.length || (S.g && this.i > 30)) {
       const V = SG.clone(S), gx = this.goal(S), dir = Math.sign(gx - S.x) || 1, x0 = S.x; V.known = this.known; V.ev = null;
       const near = Math.abs(gx - S.x) < 230;

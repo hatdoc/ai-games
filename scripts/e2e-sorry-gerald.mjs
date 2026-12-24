@@ -20,12 +20,12 @@ async function player(i) {
   await press('#pg'); ok(await p.evaluate(() => sg.mode === 'play' && sg.n === 0), `${name}: Play did not start stage 1`);
   await p.addScriptTag({ path: path.resolve(import.meta.dirname, 'sorry-gerald-bots.js') });
   const r = await p.evaluate(async ({ i, touch }) => {
-    sg.hold = true; const P = new SG.Player('', SG.PLAYERS[i]), st = []; let held = 0, level = -1, life = null;
+    sg.hold = true; const P = new SG.Player('', SG.PLAYERS[i]), st = []; let held = 0, level = -1, life = null, swaps = 0; const vers = new Set();
     const key = (b, down) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code: { 1: 'ArrowLeft', 2: 'ArrowRight', 4: 'Space' }[b], bubbles: true }));
     const at = (id) => { const q = document.getElementById(id).getBoundingClientRect(); return { identifier: id.charCodeAt(1), clientX: q.x + q.width / 2, clientY: q.y + q.height / 2, target: document.getElementById('c') }; };
     const send = (v) => { if (v === held) return; if (touch) { const list = [[1, 'pl'], [2, 'pr'], [4, 'pj']].filter(([b]) => v & b).map(([, id]) => at(id)), e = new Event(v ? 'touchmove' : 'touchend', { bubbles: true, cancelable: true }); Object.defineProperty(e, 'touches', { value: list }); document.getElementById('c').dispatchEvent(e); } else for (const b of [1, 2, 4]) if ((v ^ held) & b) key(b, v & b); held = v; };
     // the page asks for input each tick; the player answers through real events and the page reads its own input state
-    const realInput = sg.input; sg.bot = (S) => { if (S !== life) { life = S; P.life(); } send(P.input(S)); return realInput(); };
+    const realInput = sg.input; sg.bot = (S) => { if (S !== life) { if (life && life.L.n === S.L.n && life.L !== S.L) swaps++; vers.add(S.L.n * 3 + sg.ver); life = S; P.life(); } send(P.input(S)); return realInput(); };
     sg.after = (S) => { P.learn(S); if (S.t > 60 * 45 && !S.dead) S.dead = 'pit'; };
     sg.speed = 60; const end = Date.now() + 100e3; let clicks = 0;
     while (Date.now() < end) {
@@ -34,11 +34,11 @@ async function player(i) {
       if (sg.mode === 'play' && sg.deaths >= 150) return { bad: `stuck on stage ${sg.n + 1}, last deaths at ${sg.spots.join(' ')}, knew ${P.known.size} of ${SG.LEVELS[sg.n].ents.length} things`, st };
       await new Promise((r) => setTimeout(r, 8));
     }
-    return { st, deaths: sg.save.d, total: sg.total(), off: sg.off, last: document.getElementById('rt').textContent };
+    return { st, swaps, vers: vers.size, deaths: sg.save.d, total: sg.total(), off: sg.off, last: document.getElementById('rt').textContent };
   }, { i, touch });
-  ok(!r.bad, `${name}: ${r.bad}`); ok(r.st.length === 30, `${name}: cleared ${r.st.length} of 30`); ok(!r.off, `${name}: Gerald was off screen ${r.off} times`); ok(!errors.length, `${name}: ${errors[0]}`);
+  ok(!r.bad, `${name}: ${r.bad}`); ok(r.st.length === 30, `${name}: cleared ${r.st.length} of 30`); ok(r.bad || r.vers > 45 && r.swaps > r.deaths / 4, `${name}: stages hardly changed (${r.vers} versions met, ${r.swaps} swaps)`); ok(!r.off, `${name}: Gerald was off screen ${r.off} times`); ok(!errors.length, `${name}: ${errors[0]}`);
   const kept = await p.reload().then(() => p.evaluate(() => ({ d: sg.save.d, t: sg.total() }))); ok(kept.d === r.deaths && kept.t === r.total, `${name}: progress lost after reload`);
-  console.log(`${(await p.evaluate(() => 1)) && name.padEnd(22)} ${String(r.st.length).padStart(2)}/30 stages, ${String(r.deaths).padStart(4)} Geralds, ${String(r.total).padStart(6)} points, ${errors.length} errors, "${r.last}"  ${((Date.now() - t0) / 1000).toFixed(0)}s`); await p.context().close(); return r;
+  console.log(`${(await p.evaluate(() => 1)) && name.padEnd(22)} ${String(r.st.length).padStart(2)}/30 stages, ${String(r.deaths).padStart(4)} Geralds, ${r.vers} versions met, ${String(r.total).padStart(6)} points, ${errors.length} errors, "${r.last}"  ${((Date.now() - t0) / 1000).toFixed(0)}s`); await p.context().close(); return r;
 }
 
 async function ui() { // the bits a bot with a plan would never press
