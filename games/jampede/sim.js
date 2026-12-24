@@ -117,7 +117,7 @@
   function solid(S, p, x, y) {
     if (!inB(x, y)) return true;
     const c = S.cell[idx(x, y)];
-    if (p.burrow > 0) return c === C.WALL;
+    if (p.burrow > 0 && p.mount !== RIDE.saucer) return c === C.WALL; // a saucer never gets past a jar, skill or not
     if (c && c !== C.BUSH && (c === C.WALL || p.mount !== RIDE.saucer)) return true;
     return !!jarAt(S, x, y);
   }
@@ -240,7 +240,8 @@
       for (let k = 1; k < 5; k++) if (inB(x + DX[k], y + DY[k])) smash(S, idx(x + DX[k], y + DY[k]), p);
       for (const q of S.P) if (q.alive && q.team !== p.team && !q.trap && Math.hypot(q.x - p.x, q.y - p.y) < 1.6 && !q.shield && !q.burrow) { q.stun = 1; ev(S, 'stun', { p: q.i }); }
     } else if (id === 'pogo') {
-      for (const n of [2, 3, 1]) if (free(S, x + DX[d] * n, y + DY[d] * n)) { to = [x + DX[d] * n, y + DY[d] * n]; break; }
+      const far = p.mount !== RIDE.saucer ? 9 : jarAt(S, x + DX[d], y + DY[d]) ? 0 : jarAt(S, x + DX[d] * 2, y + DY[d] * 2) ? 1 : 9;
+      for (const n of [2, 3, 1]) if (n <= far && free(S, x + DX[d] * n, y + DY[d] * n)) { to = [x + DX[d] * n, y + DY[d] * n]; break; }
       if (!to) return false;
       p.hop = { fx: p.x, fy: p.y, x: to[0], y: to[1], t: 0, T: 0.42 };
     } else if (id === 'marrow') p.burrow = 2;
