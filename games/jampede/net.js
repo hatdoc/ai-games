@@ -3,6 +3,12 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
 import { getFirestore, doc, onSnapshot, runTransaction, collection, query, where, orderBy, limit } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
+// Adds a relay for players whose networks block direct connections. Logins last six hours; if the site can't be reached, connect directly.
+let relay = null, relayAt = 0;
+const ice = async () => {
+  if (!relay || Date.now() - relayAt > 3600e3) try { const r = await fetch('https://rank-game.com/api/ice', { signal: AbortSignal.timeout(3000) }), s = (await r.json()).iceServers; if (r.ok && Array.isArray(s) && s.length) { relay = s; relayAt = Date.now(); } } catch (e) { console.warn('relay', e); }
+  return { iceServers: [...ICE.iceServers, ...(relay || [])] };
+};
 const db = getFirestore(initializeApp({ apiKey: 'AIzaSyDz5J34ahi7fP48CU2cPrp1FNmqK-20D5E', authDomain: 'hatdoc-blog-1048.firebaseapp.com', projectId: 'hatdoc-blog-1048' }));
 const ROOMS = 'jampede', ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', MAX = 8, FRESH = 180e3;
 const rid = (n, a = ALPHA) => Array.from(crypto.getRandomValues(new Uint32Array(n)), (x) => a[x % a.length]).join('');
@@ -11,7 +17,7 @@ const st = { on: false, host: false, code: '', me }, peers = new Map(), answerin
 const N = (window.NET = { st });
 const gathered = (pc) => new Promise((res) => { if (pc.iceGatheringState === 'complete') return res(); const t = setTimeout(res, 2500); pc.addEventListener('icegatheringstatechange', () => pc.iceGatheringState === 'complete' && (clearTimeout(t), res())); });
 async function mutate(code, fn) { try { await runTransaction(db, async (t) => { const ref = doc(db, ROOMS, code), s = await t.get(ref); if (!s.exists()) return; const r = fn(s.data()); if (r) t.set(ref, r); }); return true; } catch (e) { console.warn('room', e); return false; } }
-function drop(pid) { const p = peers.get(pid); if (!p) return; peers.delete(pid); try { p.pc.close(); } catch { /* already closed */ } if (!st.on) return; if (st.host) { mutate(st.code, (r) => { delete r.players[pid]; delete r.sig[pid]; return r; }); if (p.open) N.ondrop?.(pid); } else { N.onclose?.(p.open ? 'The host left the room.' : "Couldn't connect to that host. Some networks block direct connections."); N.leave(); } }
+function drop(pid) { const p = peers.get(pid); if (!p) return; peers.delete(pid); try { p.pc.close(); } catch { /* already closed */ } if (!st.on) return; if (st.host) { mutate(st.code, (r) => { delete r.players[pid]; delete r.sig[pid]; return r; }); if (p.open) N.ondrop?.(pid); } else { N.onclose?.(p.open ? 'The host left the room.' : "Couldn't connect to that host. Try again, or switch one of you to another network, like a phone hotspot."); N.leave(); } }
 function wire(pid, p) {
   const ready = () => { if (p.r?.readyState === 'open' && p.u?.readyState === 'open' && !p.open) { p.open = true; clearTimeout(p.limit); N.onjoin?.(pid); } };
   for (const c of [p.r, p.u]) { if (!c || c.wired) continue; c.wired = true; c.onmessage = (e) => { if (e.data.length > 60000) return; let m; try { m = JSON.parse(e.data); } catch { return; } if (m && typeof m === 'object') N.onmsg?.(pid, m); }; c.onopen = ready; c.onclose = () => drop(pid); }
@@ -36,7 +42,8 @@ N.update = (o) => { if (st.on && st.host) mutate(st.code, (r) => Object.assign(r
 async function answer(pid, sdp) {
   if (answering.has(pid) || peers.has(pid) || peers.size >= MAX - 1) return; answering.add(pid);
   try {
-    const code = st.code, pc = new RTCPeerConnection(ICE), p = { pc }; peers.set(pid, p);
+    const code = st.code, cfg = await ice(); if (st.code !== code) return answering.delete(pid); // left the room meanwhile
+    const pc = new RTCPeerConnection(cfg), p = { pc }; peers.set(pid, p);
     pc.ondatachannel = (e) => { if (e.channel.label === 'r' || e.channel.label === 'u') { p[e.channel.label] = e.channel; wire(pid, p); } }; wire(pid, p);
     await pc.setRemoteDescription({ type: 'offer', sdp }); await pc.setLocalDescription(await pc.createAnswer()); await gathered(pc);
     await mutate(code, (r) => { if (!r.sig[pid]) return null; r.sig[pid] = { a: pc.localDescription.sdp }; return r; });
@@ -45,7 +52,7 @@ async function answer(pid, sdp) {
 }
 N.join = async (code) => { // '' when the handshake is under way, otherwise why not
   await N.leave();
-  const ref = doc(db, ROOMS, code), pc = new RTCPeerConnection(ICE), p = { pc, r: pc.createDataChannel('r'), u: pc.createDataChannel('u', { ordered: false, maxRetransmits: 0 }) };
+  const ref = doc(db, ROOMS, code), pc = new RTCPeerConnection(await ice()), p = { pc, r: pc.createDataChannel('r'), u: pc.createDataChannel('u', { ordered: false, maxRetransmits: 0 }) };
   let why = 'No room with that code.', host = '';
   try {
     await pc.setLocalDescription(await pc.createOffer()); await gathered(pc);
