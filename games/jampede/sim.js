@@ -27,12 +27,12 @@
     { id: 'fork', name: 'Fork', w: 10, use: 1, desc: 'Stuck in jelly? Use it to pop yourself out.' },
     { id: 'cork', name: 'Cork Popper', w: 5, use: 1, desc: 'Shoot a cork that sets off the first jar it hits.' },
     { id: 'snap', name: 'Snap Trap', w: 4, use: 1, desc: 'A hidden trap that holds a rival for two seconds.' },
-    { id: 'ride', name: 'Mystery Ride', w: 5, desc: 'A racing mouse or a slow teapot? You only find out once you are on it. Takes one hit for you.' },
+    { id: 'ride', name: 'Mystery Mouse', w: 5, desc: 'A racing mouse or a sleepy one? You only find out once you are on it. Takes one hit for you.' },
     { id: 'saucer', name: 'Flying Saucer', w: 3, desc: 'Fly over crates, barrels and anything on the floor. Walls and jars still block you. Takes one hit for you.' },
     { id: 'pickle', name: 'Sour Pickle', w: 4, desc: 'Yuck! Your controls flip for six seconds.' },
   ];
   const IT = {}; ITEMS.forEach((x, i) => { if (x) IT[x.id] = i; });
-  const RIDE = { mouse: 1, teapot: 2, saucer: 3 }; // p.mount
+  const RIDE = { mouse: 1, sleepy: 2, saucer: 3 }; // p.mount
 
   // Top-left quarter of each map (14x11, sharing the middle row and column); it is mirrored four ways to 27x21.
   // # wall  ? likely crate  x crate  o barrel (pushable)  " long grass  S start  ~ ice  i crate on ice  <>^v belts  T pad  V oven vent
@@ -201,25 +201,26 @@
     p.alive = false; p.trap = 0; dropCarry(S, p);
     const o = S.P[by]; if (o && o.team !== p.team) { o.kos++; o.score += 300; }
     ev(S, 'ko', { p: p.i, by: o && o.team !== p.team ? by : -1, why });
-    for (const it of shuffle(p.got, S.rnd).slice(0, 6)) spill(S, it);
+    for (const it of p.got) { const i = spill(S, it); if (i >= 0) ev(S, 'loot', { i, x: p.x, y: p.y }); } // every jar and pepper they picked up flies out across the map
   }
   function spill(S, it) {
-    for (let n = 0; n < 30; n++) { const i = (S.rnd() * W * H) | 0; if (!S.cell[i] && !S.items[i] && !S.floor[i] && !drowned(S, i) && !jarAt(S, i % W, (i / W) | 0)) { setItem(S, i, it); return; } }
+    const at = []; for (let i = 0; i < W * H; i++) if (!S.cell[i] && !S.floor[i] && open(S, i % W, (i / W) | 0)) at.push(i);
+    if (!at.length) return -1; const i = at[(S.rnd() * at.length) | 0]; setItem(S, i, it); return i;
   }
 
   function take(S, p, i) {
     const it = S.items[i], c = CHARS[p.c]; setItem(S, i, 0); p.score += 20;
-    const n = ITEMS[it].id, was = [p.jars, p.range, p.spd].join();
+    const n = ITEMS[it].id, was = p.jars + p.spd;
     if (n === 'jar') p.jars = Math.min(c.jars[1], p.jars + 1);
     else if (n === 'spoon') p.range = Math.min(c.range[1], p.range + 1);
     else if (n === 'pepper') p.spd = Math.min(c.speed[1], p.spd + 1);
     else if (n === 'ladle') p.range = c.range[1];
     else if (n === 'clogs') p.kick = true;
     else if (n === 'mitts') p.mitt = true;
-    else if (n === 'ride' || n === 'saucer') { p.mount = n === 'saucer' ? RIDE.saucer : S.rnd() < 0.5 ? RIDE.mouse : RIDE.teapot; const c = pcell(p); if (S.cell[c] && !p.burrow) smash(S, c, p); } // swapped rides in mid-air: don't end up inside the crate
+    else if (n === 'ride' || n === 'saucer') { p.mount = n === 'saucer' ? RIDE.saucer : S.rnd() < 0.5 ? RIDE.mouse : RIDE.sleepy; const c = pcell(p); if (S.cell[c] && !p.burrow) smash(S, c, p); } // swapped rides in mid-air: don't end up inside the crate
     else if (n === 'pickle') p.curse = 6;
     else { if (p.held.length >= 3) p.held.splice(Math.max(0, p.held.findIndex((t) => t !== IT.fork)), 1); p.held.push(it); } // full hands: drop the oldest thing that isn't a fork
-    if (n !== 'pickle' && n !== 'ride' && n !== 'saucer' && !(it <= 4 && was === [p.jars, p.range, p.spd].join())) p.got.push(it);
+    if ((n === 'jar' || n === 'pepper') && was !== p.jars + p.spd) p.got.push(it); // what others can grab when this one is out
     ev(S, 'take', { p: p.i, v: it, m: p.mount });
   }
 
