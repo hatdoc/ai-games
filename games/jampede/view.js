@@ -84,8 +84,9 @@
     const grassG = merge(Array.from({ length: 26 }, (_, i) => { const a = i * 2.39, r = 0.1 + (i / 26) * 0.38; return K(['#4e9a35', '#6db843', '#3f8630'][i % 3], Math.cos(a) * r, 0.36, Math.sin(a) * r, 0.075, 0.6 + (i % 5) * 0.09, Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3); }).concat([B('#ffe26a', 0.2, 0.78, 0.15, 0.05), B('#fff', -0.22, 0.72, -0.05, 0.05)]));
     const jarG = FLAV.map((f) => { const parts = [Y(f[1], 0, 0.27, 0, 0.29, 0.42), B(f[1], 0, 0.47, 0, 0.29, 0.06, 0.29), Y('#fff6e6', 0, 0.66, 0, 0.3, 0.13)]; for (let i = 0; i < 10; i++) if (i % 2) parts.push([rbox(0.17, 0.135, 0.03, 0.01), f[1], mat4(Math.sin(i * 0.628) * 0.293, 0.66, Math.cos(i * 0.628) * 0.293, 1, 1, 1, 0, i * 0.628)]); parts.push(B(f[1], 0, 0.72, 0, 0.17, 0.05, 0.17), [rbox(0.3, 0.2, 0.02, 0.01), '#fff3d6', mat4(0, 0.28, 0.335)]); return merge(parts); });
     const glassG = new T3.LatheGeometry([[0, 0.02], [0.3, 0.02], [0.345, 0.08], [0.345, 0.46], [0.3, 0.56], [0.3, 0.6]].map((p) => new T3.Vector2(...p)), 20);
-    const mouseG = merge([B('#9fb0c4', 0, 0.2, 0, 0.36, 0.24, 0.5), B('#9fb0c4', 0, 0.2, 0.42, 0.18, 0.15, 0.2), B('#f08a96', 0, 0.2, 0.62, 0.05), ...two((s) => B('#f4a8b8', s * 0.2, 0.42, 0.3, 0.11, 0.11, 0.04)), ...two((s) => B(DARK, s * 0.12, 0.27, 0.56, 0.035)), ...[-1, 1].flatMap((s) => [0.25, -0.25].map((z) => Y('#f2cb2b', s * 0.33, 0.11, z, 0.11, 0.07, 0, 0, Math.PI / 2))), Y('#d9a93a', 0, 0.5, -0.38, 0.03, 0.25), G(tor(0.08, 0.03), '#d9a93a', -0.08, 0.66, -0.38), G(tor(0.08, 0.03), '#d9a93a', 0.08, 0.66, -0.38)]);
-    const teaG = merge([B('#8ed8c4', 0, 0.28, 0, 0.42, 0.28, 0.42), G(tor(0.36, 0.05), '#fff6e6', 0, 0.42, 0, 1, Math.PI / 2), K('#8ed8c4', 0, 0.36, 0.5, 0.1, 0.36, 0.9), G(tor(0.16, 0.045), '#5fb8a2', 0, 0.3, -0.46, 1, 0, Math.PI / 2), ...[-1, 1].flatMap((s) => [0.24, -0.24].map((z) => Y('#f2cb2b', s * 0.3, 0.09, z, 0.1, 0.07, 0, 0, Math.PI / 2)))]);
+    const mouse = (c, ear, wheel, top) => merge([B(c, 0, 0.2, 0, 0.36, 0.24, 0.5), B(c, 0, 0.2, 0.42, 0.18, 0.15, 0.2), B('#f08a96', 0, 0.2, 0.62, 0.05), ...two((s) => B(ear, s * 0.2, 0.42, 0.3, 0.11, 0.11, 0.04)), ...two((s) => B(DARK, s * 0.12, 0.27, 0.56, 0.035)), ...[-1, 1].flatMap((s) => [0.25, -0.25].map((z) => Y(wheel, s * 0.33, 0.11, z, 0.11, 0.07, 0, 0, Math.PI / 2))), ...top]);
+    const mouseG = mouse('#9fb0c4', '#f4a8b8', '#f2cb2b', [Y('#d9a93a', 0, 0.5, -0.38, 0.03, 0.25), G(tor(0.08, 0.03), '#d9a93a', -0.08, 0.66, -0.38), G(tor(0.08, 0.03), '#d9a93a', 0.08, 0.66, -0.38)]);
+    const sleepyG = mouse('#a9774f', '#e8c49a', '#7a4a26', [K('#3f62d8', 0, 0.45, 0.5, 0.15, 0.34, 0.5), B('#fff6e6', 0, 0.61, 0.6, 0.06)]); // nightcap, no wind-up key
     const saucerG = merge([Y('#fff6e6', 0, 0.1, 0, 0.3, 0.1), Y('#fff6e6', 0, 0.2, 0, 0.6, 0.09), G(tor(0.59, 0.05), '#e0344b', 0, 0.22, 0, 1, Math.PI / 2), G(tor(0.36, 0.04), '#8ed8c4', 0, 0.27, 0, 1, Math.PI / 2), ...Array.from({ length: 8 }, (_, i) => B('#ffd25e', Math.cos(i * 0.785) * 0.48, 0.26, Math.sin(i * 0.785) * 0.48, 0.06))]);
     const splat = texOf(cv(128, 128, (g) => { g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * 6.283, r = 50 + 7 * Math.sin(a * 5) + 5 * Math.sin(a * 3 + 1); g.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } g.fill(); for (const [x, y, r] of [[12, 20, 6], [114, 30, 7], [106, 112, 6], [16, 108, 7]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } }));
     const blob = texOf(cv(64, 64, (g) => { const q = g.createRadialGradient(32, 32, 4, 32, 32, 31); q.addColorStop(0, '#000a'); q.addColorStop(1, '#0000'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }));
@@ -129,7 +130,7 @@
       for (const k in A) if (k !== 'items') arena.add(A[k]); for (const m of A.items) if (m) { m.receiveShadow = false; arena.add(m); }
       A.stain.renderOrder = 1; A.warn.renderOrder = 2; A.shade.renderOrder = 2; A.wallKey = '';
       for (let i = 0; i < W * H; i++) { const f = S.floor[i], x = i % W, z = (i / W) | 0; if (f >= F.UP && f <= F.LEFT) put(A.belt, x, 0.012, z, 1, 1, 1, [0, -Math.PI / 2, Math.PI, Math.PI / 2][f - F.UP]); if (f === F.PAD) put(A.pad, x, 0.05, z, 1, 1, 1, 0, Math.PI / 2); } done(A.belt); done(A.pad);
-      A.men = S.P.map((p) => man(p.c, flavour(S, p.i))); A.men.forEach((m) => arena.add(m.g)); A.jars = []; A.parts = []; A.chips = []; A.shake = 0; A.focus = null; A.dirty = true;
+      A.men = S.P.map((p) => man(p.c, flavour(S, p.i))); A.men.forEach((m) => arena.add(m.g)); A.jars = []; A.parts = []; A.chips = []; A.toss = new Map(); A.shake = 0; A.focus = null; A.dirty = true;
     }
 
     function man(c, f) {
@@ -140,7 +141,7 @@
       k.ring = new T3.Mesh(new T3.RingGeometry(0.4, 0.5, 28).rotateX(-Math.PI / 2), new T3.MeshBasicMaterial({ color: FC[f], transparent: true, opacity: 0.9, depthWrite: false })); k.ring.position.y = 0.03; k.ring.renderOrder = 3; g.add(k.ring);
       k.jelly = new T3.Mesh(rbox(1.02, 1.3, 1.02, 0.26), std({ color: FC[f], transparent: true, opacity: 0.42, roughness: 0.08, envMapIntensity: 0.9, depthWrite: false })); k.jelly.position.y = 0.65; k.jelly.visible = false; g.add(k.jelly);
       k.shield = new T3.Mesh(new T3.SphereGeometry(0.72, 20, 14), std({ color: col('#dfe7f0'), transparent: true, opacity: 0.35, roughness: 0.05, metalness: 0.6, envMapIntensity: 1.8, depthWrite: false })); k.shield.position.y = 0.55; k.shield.visible = false; g.add(k.shield);
-      k.ride = {}; for (const [n, geo] of [[J.RIDE.mouse, mouseG], [J.RIDE.teapot, teaG], [J.RIDE.saucer, saucerG]]) { const m = mk(geo, 0, 0, 0); m.visible = false; g.add(m); k.ride[n] = m; }
+      k.ride = {}; for (const [n, geo] of [[J.RIDE.mouse, mouseG], [J.RIDE.sleepy, sleepyG], [J.RIDE.saucer, saucerG]]) { const m = mk(geo, 0, 0, 0); m.visible = false; g.add(m); k.ride[n] = m; }
       k.stars = mk(merge([0, 1, 2].map((i) => B('#ffe05e', Math.cos(i * 2.09) * 0.32, 0, Math.sin(i * 2.09) * 0.32, 0.07))), 0, 1.35, 0); k.stars.visible = false; g.add(k.stars);
       k.dirt = mk(merge([B('#6b4a35', 0, 0.02, 0, 0.42, 0.2, 0.42), B('#8a6244', 0.12, 0.12, 0.1, 0.18, 0.12, 0.18), B('#8a6244', -0.15, 0.1, -0.05, 0.16, 0.11, 0.16)]), 0, 0, 0); k.dirt.visible = false; g.add(k.dirt);
       return k;
@@ -160,6 +161,7 @@
       if (e.k === 'burst') { for (const i of e.c) { const [x, z] = cxy(i); drops(x, 0.3, z, flavour(S, e.p), 4, 2.6); } drops(e.x, 0.5, e.y, flavour(S, e.p), 16, 4.5); const p = S.P[me]; if (p) A.shake = Math.max(A.shake, 0.16 * Math.max(0, 1 - Math.hypot(p.x - e.x, p.y - e.y) / 9)); }
       else if (e.k === 'smash') { const [x, z] = cxy(e.i); chips(x, z, col(e.b ? '#9a5f30' : THEME[S.map].crate)); }
       else if (e.k === 'ko') { const p = S.P[e.p]; drops(p.x, 0.7, p.y, flavour(S, p.hitBy >= 0 ? p.hitBy : e.p), 40, 5); }
+      else if (e.k === 'loot') A.toss.set(e.i, { x: e.x, z: e.y, t: 0, T: 0.5 + Math.hypot(e.i % W - e.x, ((e.i / W) | 0) - e.y) * 0.04 });
       else if (e.k === 'free') { const p = S.P[e.p]; drops(p.x, 0.7, p.y, flavour(S, p.hitBy >= 0 ? p.hitBy : e.p), 24, 3.4); k.squash = -0.25; }
       else if (e.k === 'take' || e.k === 'put') k.squash = e.k === 'put' ? 0.22 : -0.18;
       else if (e.k === 'emerge') { const p = S.P[e.p]; chips(p.x, p.y, col('#6b4a35'), 14); }
@@ -191,7 +193,8 @@
       done(A.stain); done(A.hot); done(A.vent); done(A.warn); arrow.offset.y -= dt * 1.5 * 0.9;
       // items, traps, corks
       for (const m of A.items) if (m) m.count = 0; A.shade.count = 0;
-      for (let i = 0; i < W * H; i++) if (S.items[i]) { const x = i % W, z = (i / W) | 0, m = A.items[S.items[i]]; if (m.count < 60) put(m, x, 0.5 + Math.sin(T * 3 + i) * 0.06, z + 0.05, 1, 1, 1, 0, -TILT * 0.75); if (A.shade.count < 130) put(A.shade, x, 0.025, z, 0.6); }
+      for (let i = 0; i < W * H; i++) if (S.items[i]) { const x = i % W, z = (i / W) | 0, m = A.items[S.items[i]]; let X = x, Z = z, up = 0; const q = A.toss.get(i); if (q) { const u = Math.min(1, (q.t += dt) / q.T); X = q.x + (x - q.x) * u; Z = q.z + (z - q.z) * u; up = Math.sin(u * Math.PI) * 2.4; if (u >= 1) A.toss.delete(i); } // flying out of someone who was just popped
+        if (m.count < 60) put(m, X, 0.5 + up + Math.sin(T * 3 + i) * 0.06, Z + 0.05, 1, 1, 1, 0, -TILT * 0.75); if (A.shade.count < 130) put(A.shade, X, 0.025, Z, 0.6); } else if (A.toss.size) A.toss.delete(i);
       for (const m of A.items) if (m) done(m); done(A.shade);
       A.snap.count = A.cork.count = 0; const mine = S.P[me];
       for (const t of S.traps) { const q = S.P[t.o]; if (A.snap.count < 30 && (!mine || q && q.team === mine.team)) put(A.snap, t.i % W, 0, (t.i / W) | 0, 1, 1, 1, 0.4); }
