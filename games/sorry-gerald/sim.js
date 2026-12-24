@@ -10,6 +10,8 @@
     const n = L.ents.length, e = new Float64Array(n * F);
     for (let i = 0; i < n; i++) { const d = L.ents[i]; e[i * F] = d.x; e[i * F + 1] = d.y; e[i * F + 4] = -1; }
     const c = cp >= 0 ? L.ents[cp] : null;
+    // a door that already ran past this nest stays where it stopped, instead of running up again from behind
+    if (c) L.ents.forEach((d, i) => { if (d.legs && c.x > d.tr.z[0]) { const k = i * F; e[k] = d.x + d.dist; e[k + 4] = 1; e[k + 6] = d.dist; } });
     return { L, e, t: 0, cp, known, ev: [], dead: 0, win: 0, x: c ? c.x + 6 : L.sx * T + 6, y: c ? c.y + c.h - PH : (12 - L.sh) * T - PH + T, vx: 0, vy: 0, g: 0, buf: 0, held: 0, ride: -1, face: 1, still: 0, rode: -1 };
   }
   const clone = (S) => ({ ...S, e: S.e.slice(), ev: null });
