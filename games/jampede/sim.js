@@ -24,7 +24,7 @@
     { id: 'ladle', name: 'Golden Ladle', w: 2, desc: 'Reach jumps straight to your maximum.' },
     { id: 'clogs', name: 'Clogs', w: 5, desc: 'Walk into a jar to kick it down the lane.' },
     { id: 'mitts', name: 'Oven Mitts', w: 5, desc: 'Press Jar while standing on a jar to pick it up, press again to throw it.' },
-    { id: 'fork', name: 'Fork', w: 7, use: 1, desc: 'Stuck in jelly? Use it to pop yourself out.' },
+    { id: 'fork', name: 'Fork', w: 10, use: 1, desc: 'Stuck in jelly? Use it to pop yourself out.' },
     { id: 'lid', name: 'Tin Lid', w: 5, use: 1, desc: 'A shield for three seconds.' },
     { id: 'butter', name: 'Butter Pat', w: 4, use: 1, desc: 'Drop it behind you. Whoever steps on it skids off.' },
     { id: 'cork', name: 'Cork Popper', w: 5, use: 1, desc: 'Shoot a cork that sets off the first jar it hits.' },
@@ -93,9 +93,9 @@
     const order = o.teams ? teamSpawns(sp, o.players) : shuffle(sp, r);
     o.players.forEach((q, i) => {
       const c = CHARS[q.c], [x, y] = order[i % order.length];
-      S.P.push({ i, name: q.name, c: q.c, team: o.teams ? q.team : i, bot: q.bot || 0, x, y, z: 0, d: y < 10 ? 3 : 1, mv: 0, alive: true, trap: 0, wig: 0, traps: 0, inv: 1.5, shield: 0,
+      S.P.push({ i, name: q.name, c: q.c, team: o.teams ? q.team : i, bot: q.bot || 0, x, y, z: 0, d: y < 10 ? 3 : 1, mv: 0, alive: true, trap: 0, inv: 1.5, shield: 0,
         jars: c.jars[0], range: c.range[0], spd: c.speed[0], kick: false, mitt: false, held: [], carry: 0, mount: 0, cd: 3, hide: 0, burrow: 0, hop: null, dash: 0, dashD: 0, stun: 0, curse: 0, skid: 0, skidD: 0, push: 0, padT: 0,
-        lastIn: 0, last: 0, hitBy: -1, got: [], score: 0, kos: 0, caught: 0, saves: 0, crates: 0, ai: null });
+        hitBy: -1, got: [], score: 0, kos: 0, caught: 0, saves: 0, crates: 0, ai: null });
     });
     return S;
   }
@@ -185,7 +185,7 @@
   function hit(S, p, by) {
     if (!p.alive || p.trap > 0 || p.inv > 0 || p.shield > 0 || p.burrow > 0 || p.hop) return;
     if (p.mount) { p.mount = 0; p.inv = 1.3; ev(S, 'unmount', { p: p.i }); return; }
-    p.trap = TRAP; p.wig = 0; p.traps++; p.hitBy = by; p.dash = 0; p.skid = 0; p.hide = 0; p.stun = 0; dropCarry(S, p);
+    p.trap = TRAP; p.hitBy = by; p.dash = 0; p.skid = 0; p.hide = 0; p.stun = 0; dropCarry(S, p);
     const o = S.P[by]; if (o && o.team !== p.team) { o.caught++; o.score += 100; }
     ev(S, 'stuck', { p: p.i, by });
   }
@@ -212,7 +212,7 @@
     else if (n === 'mitts') p.mitt = true;
     else if (n === 'mouse' || n === 'teapot') p.mount = it;
     else if (n === 'pickle') p.curse = 6;
-    else { if (p.held.length >= 3) p.held.shift(); p.held.push(it); }
+    else { if (p.held.length >= 3) p.held.splice(Math.max(0, p.held.findIndex((t) => t !== IT.fork)), 1); p.held.push(it); } // full hands: drop the oldest thing that isn't a fork
     if (n !== 'pickle' && n !== 'mouse' && n !== 'teapot' && !(it <= 4 && was === [p.jars, p.range, p.spd].join())) p.got.push(it);
     ev(S, 'take', { p: p.i, v: it });
   }
@@ -318,15 +318,12 @@
     for (const k of ['inv', 'shield', 'cd', 'hide', 'stun', 'curse', 'padT']) if (p[k] > 0) p[k] = Math.max(0, p[k] - DT);
     p.mv = 0; let d = a.d | 0;
     if (p.trap > 0) {
-      if ((d && d !== p.lastIn || a.jar || a.skill) && S.t - p.last > 0.11) { p.last = S.t; p.wig += (p.wm || 1) / (14 + p.traps * 6); ev(S, 'wiggle', { p: p.i }); } // wiggle: harder each time you are caught
-      p.lastIn = d; p.trap -= DT;
+      p.trap -= DT; // no wiggling free: only a fork or a teammate gets you out
       if (a.item) useItem(S, p);
-      if (p.trap > 0 && p.wig >= 1) return freed(S, p, p.i);
       if (p.trap <= 0 && !p.inv) return ko(S, p, p.hitBy, 'set');
       if (d && p.trap > 0) move(S, p, d, 0.55 * DT);
       return;
     }
-    p.lastIn = d;
     if (p.hop) { const h = p.hop; h.t += DT; const u = Math.min(1, h.t / h.T); p.x = h.fx + (h.x - h.fx) * u; p.y = h.fy + (h.y - h.fy) * u; p.z = Math.sin(u * Math.PI) * 1.3; if (u >= 1) { p.hop = null; p.z = 0; } return; }
     if (p.burrow > 0) { p.burrow -= DT; if (p.burrow <= 0) { p.burrow = 0; const i = pcell(p); smash(S, i, p); p.inv = Math.max(p.inv, 0.35); ev(S, 'emerge', { p: p.i }); } }
     if (p.stun > 0) return;
@@ -380,13 +377,13 @@
   const R = (v, k = 100) => Math.round(v * k);
   const FL = ['alive', 'mv', 'kick', 'mitt'];
   const snap = (S) => ({ t: R(S.t), l: R(S.left, 10), f: R(S.floodT, 10),
-    p: S.P.map((p) => [R(p.x), R(p.y), R(p.z), p.d, FL.reduce((a, k, i) => a | (p[k] ? 1 << i : 0), 0), R(p.trap, 10), R(p.wig), R(p.inv, 10), R(p.shield, 10), R(p.hide, 10), R(p.burrow, 10), R(p.stun, 10), R(p.curse, 10), p.jars, p.range, p.spd, R(p.cd, 10), p.mount, p.carry, p.held, p.score, p.kos, p.dash > 0 || p.skid > 0 || p.hop ? 1 : 0, p.caught, p.saves, p.crates]),
+    p: S.P.map((p) => [R(p.x), R(p.y), R(p.z), p.d, FL.reduce((a, k, i) => a | (p[k] ? 1 << i : 0), 0), R(p.trap, 10), 0, R(p.inv, 10), R(p.shield, 10), R(p.hide, 10), R(p.burrow, 10), R(p.stun, 10), R(p.curse, 10), p.jars, p.range, p.spd, R(p.cd, 10), p.mount, p.carry, p.held, p.score, p.kos, p.dash > 0 || p.skid > 0 || p.hop ? 1 : 0, p.caught, p.saves, p.crates]),
     j: S.jars.map((j) => [j.id, j.o, R(j.x), R(j.y), R(j.t, 20), j.held, j.fly ? R(Math.sin(Math.min(1, j.fly.t / j.fly.T) * Math.PI) * 1.2) : 0]), s: S.shots.map((s) => [s.id, R(s.x), R(s.y), s.d]) });
   function applySnap(S, m) { // sets targets (tx, ty); the caller eases x, y towards them
     S.t = m.t / 100; S.left = m.l / 10; S.floodT = m.f / 10;
     m.p.forEach((a, i) => { const p = S.P[i]; if (!p) return;
       p.tx = a[0] / 100; p.ty = a[1] / 100; p.z = a[2] / 100; p.sd = a[3]; FL.forEach((k, b) => { p[k] = k === 'mv' ? a[4] >> b & 1 : !!(a[4] >> b & 1); });
-      p.trap = a[5] / 10; p.wig = a[6] / 100; p.inv = a[7] / 10; p.shield = a[8] / 10; p.hide = a[9] / 10; p.burrow = a[10] / 10; p.stun = a[11] / 10; p.curse = a[12] / 10; p.jars = a[13]; p.range = a[14]; p.spd = a[15]; p.cd = a[16] / 10; p.mount = a[17]; p.carry = a[18]; p.held = a[19]; p.score = a[20]; p.kos = a[21]; p.forced = a[22]; p.caught = a[23]; p.saves = a[24]; p.crates = a[25]; });
+      p.trap = a[5] / 10; p.inv = a[7] / 10; p.shield = a[8] / 10; p.hide = a[9] / 10; p.burrow = a[10] / 10; p.stun = a[11] / 10; p.curse = a[12] / 10; p.jars = a[13]; p.range = a[14]; p.spd = a[15]; p.cd = a[16] / 10; p.mount = a[17]; p.carry = a[18]; p.held = a[19]; p.score = a[20]; p.kos = a[21]; p.forced = a[22]; p.caught = a[23]; p.saves = a[24]; p.crates = a[25]; });
     const old = new Map(S.jars.map((j) => [j.id, j]));
     S.jars = m.j.map((a) => { const j = old.get(a[0]) || { id: a[0], o: a[1], x: a[2] / 100, y: a[3] / 100, v: 0, fly: null }; j.tx = a[2] / 100; j.ty = a[3] / 100; j.t = a[4] / 20; j.held = a[5]; j.z = a[6] / 100; return j; });
     S.shots = m.s.map((a) => ({ id: a[0], x: a[1] / 100, y: a[2] / 100, d: a[3] }));
