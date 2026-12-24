@@ -21,6 +21,7 @@ if (isMainThread) {
       const r = SG.solve(SG.create(L, from), { max: 150000, goal: g, done: (S) => S.win || (next !== undefined && S.cp === next) });
       time.push(r.fail ? 'FAIL' : (r.length / 60).toFixed(1)); if (r.fail) fail.push(`${n + 1} ${L.name}: no route from ${from < 0 ? 'the start' : `nest ${from}`} (got to x=${r.far.toFixed(1)})`);
     }
+    for (const from of nests) { const S = SG.create(L, from), x0 = S.e.slice(); for (let t = 0; t < 60; t++) SG.step(S, 0); L.ents.forEach((d, i) => { if (d.legs && (S.e[i * SG.F] !== x0[i * SG.F] || S.e[i * SG.F] < S.x)) fail.push(`${n + 1} ${L.name}: the door runs up from behind after restarting at nest ${from}`); }); }
     const S = SG.create(L); for (let t = 0; t < 1800 && !S.dead && !S.win; t++) SG.step(S, 2 | (t % 40 < 20 ? 4 : 0)); if (S.win) fail.push(`${n + 1}: hopping right blindly wins`);
     parentPort.postMessage({ n, kind, time: time.join('+'), fail: fail.join('; ') });
   } else {
