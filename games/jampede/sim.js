@@ -25,15 +25,14 @@
     { id: 'clogs', name: 'Clogs', w: 5, desc: 'Walk into a jar to kick it down the lane.' },
     { id: 'mitts', name: 'Oven Mitts', w: 5, desc: 'Press Jar while standing on a jar to pick it up, press again to throw it.' },
     { id: 'fork', name: 'Fork', w: 10, use: 1, desc: 'Stuck in jelly? Use it to pop yourself out.' },
-    { id: 'lid', name: 'Tin Lid', w: 5, use: 1, desc: 'A shield for three seconds.' },
-    { id: 'butter', name: 'Butter Pat', w: 4, use: 1, desc: 'Drop it behind you. Whoever steps on it skids off.' },
     { id: 'cork', name: 'Cork Popper', w: 5, use: 1, desc: 'Shoot a cork that sets off the first jar it hits.' },
     { id: 'snap', name: 'Snap Trap', w: 4, use: 1, desc: 'A hidden trap that holds a rival for two seconds.' },
-    { id: 'mouse', name: 'Wind-up Mouse', w: 2.5, desc: 'A very fast ride. Takes one hit for you.' },
-    { id: 'teapot', name: 'Teapot Trolley', w: 2.5, desc: 'A steady ride that ignores sticky floors. Takes one hit for you.' },
+    { id: 'ride', name: 'Mystery Ride', w: 5, desc: 'A racing mouse or a slow teapot? You only find out once you are on it. Takes one hit for you.' },
+    { id: 'saucer', name: 'Flying Saucer', w: 3, desc: 'Fly over crates, barrels and anything on the floor. Walls and jars still block you. Takes one hit for you.' },
     { id: 'pickle', name: 'Sour Pickle', w: 4, desc: 'Yuck! Your controls flip for six seconds.' },
   ];
   const IT = {}; ITEMS.forEach((x, i) => { if (x) IT[x.id] = i; });
+  const RIDE = { mouse: 1, teapot: 2, saucer: 3 }; // p.mount
 
   // Top-left quarter of each map (14x11, sharing the middle row and column); it is mirrored four ways to 27x21.
   // # wall  ? likely crate  x crate  o barrel (pushable)  " long grass  S start  ~ ice  i crate on ice  <>^v belts  T pad  V oven vent
@@ -111,13 +110,15 @@
   const jarAt = (S, x, y) => S.jars.find((j) => !j.fly && !j.held && Math.round(j.x) === x && Math.round(j.y) === y);
   const pcell = (p) => idx(Math.round(p.x), Math.round(p.y));
   const drowned = (S, i) => ring(i) < S.flood;
+  const aloft = (p) => p.burrow > 0 || p.mount === RIDE.saucer; // the floor doesn't matter to them: no belts, ice, stains or traps
   const free = (S, x, y) => inB(x, y) && (S.cell[idx(x, y)] === 0 || S.cell[idx(x, y)] === C.BUSH) && !jarAt(S, x, y) && !drowned(S, idx(x, y));
+  const open = (S, x, y) => free(S, x, y) && !S.items[idx(x, y)]; // a jar may sit here: jars and items never share a tile
 
   function solid(S, p, x, y) {
     if (!inB(x, y)) return true;
     const c = S.cell[idx(x, y)];
     if (p.burrow > 0) return c === C.WALL;
-    if (c && c !== C.BUSH) return true;
+    if (c && c !== C.BUSH && (c === C.WALL || p.mount !== RIDE.saucer)) return true;
     return !!jarAt(S, x, y);
   }
   // One axis at a time, easing into the lane so corners never snag. Guests run this too, to predict their own critter.
@@ -137,15 +138,15 @@
   function pace(S, p) { // tiles per second right now
     if (p.trap > 0) return 0.55;
     let v = speedOf(p.spd);
-    if (p.mount === IT.mouse) v = 7.2; else if (p.mount === IT.teapot) v = 5;
+    if (p.mount) v = [0, 7.2, 2.6, 5][p.mount];
     if (p.hide > 0) v += 0.8;
     const i = pcell(p), o = S.P[S.stainBy[i]];
-    if (S.stain[i] > 0 && o && p.mount !== IT.teapot && !p.burrow) v *= o.team === p.team ? 1.15 : 0.7;
+    if (S.stain[i] > 0 && o && !aloft(p)) v *= o.team === p.team ? 1.15 : 0.7;
     return v;
   }
 
   function putJar(S, p, x, y, quiet) {
-    if (!free(S, x, y)) return null;
+    if (!open(S, x, y)) return null;
     const j = { id: S.nid++, o: p.i, x, y, t: FUSE, r: p.range, v: 0, fly: null, held: 0 };
     S.jars.push(j); if (!quiet) ev(S, 'put', { x, y, p: p.i }); return j;
   }
@@ -189,7 +190,12 @@
     const o = S.P[by]; if (o && o.team !== p.team) { o.caught++; o.score += 100; }
     ev(S, 'stuck', { p: p.i, by });
   }
-  function dropCarry(S, p) { const j = S.jars.find((k) => k.id === p.carry); if (j) { j.held = 0; j.x = Math.round(p.x); j.y = Math.round(p.y); j.t = Math.max(j.t, 0.6); } p.carry = 0; }
+  function dropCarry(S, p) { const j = S.jars.find((k) => k.id === p.carry); if (j) { j.held = 0; j.t = Math.max(j.t, 0.6); settle(S, j, Math.round(p.x), Math.round(p.y)); } p.carry = 0; }
+  function settle(S, j, x, y) { // a jar comes down at x, y; if something got there first it bounces to the nearest open tile, or bursts if there is none
+    j.fly = null; j.held = 1; const here = open(S, x, y); j.held = 0; j.x = x; j.y = y; if (here) return true;
+    for (let n = 1; n < 5; n++) for (let d = 1; d < 5; d++) { const X = x + DX[d] * n, Y = y + DY[d] * n; if (open(S, X, Y)) { j.fly = { fx: x, fy: y, x: X, y: Y, t: 0, T: 0.18 + n * 0.08 }; return false; } }
+    j.t = 0; return false;
+  }
   function freed(S, p, by) { p.trap = 0; p.inv = 1.4; ev(S, 'free', { p: p.i, by }); const o = S.P[by]; if (o && o !== p) { o.saves++; o.score += 200; } }
   function ko(S, p, by, why) {
     p.alive = false; p.trap = 0; dropCarry(S, p);
@@ -210,20 +216,19 @@
     else if (n === 'ladle') p.range = c.range[1];
     else if (n === 'clogs') p.kick = true;
     else if (n === 'mitts') p.mitt = true;
-    else if (n === 'mouse' || n === 'teapot') p.mount = it;
+    else if (n === 'ride' || n === 'saucer') { p.mount = n === 'saucer' ? RIDE.saucer : S.rnd() < 0.5 ? RIDE.mouse : RIDE.teapot; const c = pcell(p); if (S.cell[c] && !p.burrow) smash(S, c, p); } // swapped rides in mid-air: don't end up inside the crate
     else if (n === 'pickle') p.curse = 6;
     else { if (p.held.length >= 3) p.held.splice(Math.max(0, p.held.findIndex((t) => t !== IT.fork)), 1); p.held.push(it); } // full hands: drop the oldest thing that isn't a fork
-    if (n !== 'pickle' && n !== 'mouse' && n !== 'teapot' && !(it <= 4 && was === [p.jars, p.range, p.spd].join())) p.got.push(it);
-    ev(S, 'take', { p: p.i, v: it });
+    if (n !== 'pickle' && n !== 'ride' && n !== 'saucer' && !(it <= 4 && was === [p.jars, p.range, p.spd].join())) p.got.push(it);
+    ev(S, 'take', { p: p.i, v: it, m: p.mount });
   }
 
   function useItem(S, p) {
     if (p.trap > 0) { const k = p.held.indexOf(IT.fork); if (k >= 0) { p.held.splice(k, 1); freed(S, p, p.i); } return; }
     let k = p.held.findIndex((t) => t !== IT.fork); if (k < 0) return;
     const it = p.held[k], x = Math.round(p.x), y = Math.round(p.y), i = idx(x, y);
-    if (it === IT.lid) p.shield = 3;
-    else if (it === IT.cork) S.shots.push({ id: S.nid++, o: p.i, x: p.x, y: p.y, d: p.d || 3 });
-    else { if (S.traps.some((t) => t.i === i)) return; S.traps.push({ i, v: it, o: p.i }); ev(S, 'lay', { i, v: it, o: p.i }); }
+    if (it === IT.cork) S.shots.push({ id: S.nid++, o: p.i, x: p.x, y: p.y, d: p.d || 3 });
+    else { if (S.traps.some((t) => t.i === i) || !free(S, x, y)) return; S.traps.push({ i, v: it, o: p.i }); ev(S, 'lay', { i, v: it, o: p.i }); }
     p.held.splice(k, 1); ev(S, 'use', { p: p.i, v: it });
   }
 
@@ -245,7 +250,7 @@
     else if (id === 'soot') p.hide = 3.5;
     else if (id === 'fennel') { p.dash = 0.42; p.dashD = d; }
     else if (id === 'gilda') {
-      let n = 0; for (let k = p.x === x && jarAt(S, x, y) ? 1 : 0; n < 3 && k < 5 && outNow(S, p) < p.jars + 1; k++) { if (!putJar(S, p, x + DX[d] * k, y + DY[d] * k)) { if (k) break; } else n++; }
+      let n = 0; for (let k = free(S, x, y) ? 0 : 1; n < 3 && k < 5 && outNow(S, p) < p.jars + 1; k++) { if (!putJar(S, p, x + DX[d] * k, y + DY[d] * k)) { if (k) break; } else n++; }
       if (!n) return false;
     }
     p.cd = CHARS[p.c].cd * (p.cdm || 1); ev(S, 'skill', { p: p.i }); return true;
@@ -255,8 +260,8 @@
     const x = Math.round(p.x), y = Math.round(p.y), d = p.d || 3;
     if (p.burrow > 0 || p.hop) return;
     if (p.carry) {
-      const j = S.jars.find((k) => k.id === p.carry); p.carry = 0; if (!j) return;
-      let n = 4; while (n > 0 && !free(S, x + DX[d] * n, y + DY[d] * n)) n--; // lands on the furthest open tile up to four away
+      const j = S.jars.find((k) => k.id === p.carry); if (!j) { p.carry = 0; return; }
+      let n = 4; while (n >= 0 && !open(S, x + DX[d] * n, y + DY[d] * n)) n--; if (n < 0) return; p.carry = 0; // lands on the furthest open tile up to four away
       j.held = 0; j.t = Math.max(j.t, 0.9); j.fly = { fx: p.x, fy: p.y, x: x + DX[d] * n, y: y + DY[d] * n, t: 0, T: 0.18 + n * 0.08 }; ev(S, 'throw', { p: p.i }); return;
     }
     const here = jarAt(S, x, y);
@@ -270,7 +275,7 @@
     const other = S.jars.some((q) => q !== j && !q.fly && !q.held && Math.round(q.x) === X && Math.round(q.y) === Y);
     const body = S.P.some((p) => p.alive && !p.burrow && !p.hop && Math.round(p.x) === X && Math.round(p.y) === Y);
     j[b] -= Math.sign(j[b] - Math.round(j[b])) * Math.min(Math.abs(j[b] - Math.round(j[b])), dist);
-    if (k && k !== C.BUSH || other || body) { if (prog < 0) { j[a] += s * Math.min(dist, -prog); return true; } j[a] = Math.round(j[a]); return false; }
+    if (k && k !== C.BUSH || other || body || S.items[idx(X, Y)]) { if (prog < 0) { j[a] += s * Math.min(dist, -prog); return true; } j[a] = Math.round(j[a]); return false; }
     j[a] += s * dist; return true;
   }
   const beltDir = (f) => (f >= F.UP && f <= F.LEFT ? f - 1 : 0);
@@ -282,7 +287,7 @@
     // jars
     for (const j of S.jars.slice()) {
       if (j.held) { const h = S.P.find((p) => p.carry === j.id); if (h) { j.x = h.x; j.y = h.y; } else j.held = 0; continue; } // the fuse waits while someone holds it
-      if (j.fly) { const f = j.fly; f.t += DT; const u = Math.min(1, f.t / f.T); j.x = f.fx + (f.x - f.fx) * u; j.y = f.fy + (f.y - f.fy) * u; if (u >= 1) { j.fly = null; ev(S, 'land', { x: f.x, y: f.y }); } continue; }
+      if (j.fly) { const f = j.fly; f.t += DT; const u = Math.min(1, f.t / f.T); j.x = f.fx + (f.x - f.fx) * u; j.y = f.fy + (f.y - f.fy) * u; if (u >= 1 && settle(S, j, f.x, f.y)) ev(S, 'land', { x: f.x, y: f.y }); continue; }
       if (j.v) { if (!slideJar(S, j, j.v, 8.5 * DT)) j.v = 0; }
       else { const b = beltDir(S.floor[idx(Math.round(j.x), Math.round(j.y))]); if (b) slideJar(S, j, b, 1.5 * DT); else { j.x += (Math.round(j.x) - j.x) * 0.2; j.y += (Math.round(j.y) - j.y) * 0.2; } }
       j.t -= DT; if (drowned(S, idx(Math.round(j.x), Math.round(j.y)))) j.t = 0;
@@ -335,18 +340,18 @@
       if (!move(S, p, dd, 10.5 * DT)) p.dash = 0;
     } else if (p.skid > 0) { p.skid -= DT; p.mv = 1; if (!move(S, p, p.skidD, 9 * DT)) p.skid = 0; } else {
       if (d) p.d = d;
-      const i = pcell(p), ice = S.floor[i] === F.ICE && !p.burrow, go = d || (ice ? p.slide : 0);
+      const i = pcell(p), ice = S.floor[i] === F.ICE && !aloft(p), go = d || (ice ? p.slide : 0);
       if (go) { const ok = move(S, p, go, pace(S, p) * DT); p.mv = d ? 1 : 0; p.slide = ok ? go : 0; if (!ok) shove(S, p, go); else p.push = 0; } else { p.push = 0; p.slide = 0; }
-      const b = beltDir(S.floor[i]); if (b && !p.burrow && p.mount !== IT.teapot) move(S, p, b, 1.5 * DT);
+      const b = beltDir(S.floor[i]); if (b && !aloft(p)) move(S, p, b, 1.5 * DT);
     }
+    if (!p.burrow && S.items[pcell(p)]) take(S, p, pcell(p)); // before the jar button, so a jar can go down on the same tick
     if (a.skill) useSkill(S, p);
     if (a.jar) jarButton(S, p);
     if (a.item) useItem(S, p);
     if (p.burrow > 0) return;
     const i = pcell(p);
-    if (S.items[i]) take(S, p, i);
     const t = S.traps.find((q) => q.i === i && q.o !== p.i);
-    if (t && !p.shield) { S.traps.splice(S.traps.indexOf(t), 1); ev(S, 'unlay', { i }); if (t.v === IT.butter) { p.skid = 0.5; p.skidD = p.d; ev(S, 'slip', { p: p.i }); } else { p.stun = 2; ev(S, 'stun', { p: p.i }); } }
+    if (t && !p.shield && !aloft(p)) { S.traps.splice(S.traps.indexOf(t), 1); ev(S, 'unlay', { i }); p.stun = 2; ev(S, 'stun', { p: p.i }); }
     if (S.floor[i] === F.PAD && !p.padT && Math.hypot(p.x - i % W, p.y - ((i / W) | 0)) < 0.25) {
       const o = W * H - 1 - i; // the pad straight across the middle
       if (free(S, o % W, (o / W) | 0)) { p.x = o % W; p.y = (o / W) | 0; p.padT = 1.5; ev(S, 'warp', { p: p.i, a: i, b: o }); }
@@ -389,5 +394,5 @@
     S.shots = m.s.map((a) => ({ id: a[0], x: a[1] / 100, y: a[2] / 100, d: a[3] }));
   }
 
-  globalThis.JP = { DX, DY, HZ, DT, W, H, FUSE, HOT, TRAP, STAIN, FLOOD, FLOODT, C, F, CHARS, ITEMS, IT, MAPS, rng, idx, inB, ring, speedOf, buildMap, create, step, move, pace, solid, free, jarAt, pcell, drowned, rays, outNow, ventAt, beltDir, tickFx, applyEv, snap, applySnap, setItem, hit };
+  globalThis.JP = { DX, DY, HZ, DT, W, H, FUSE, HOT, TRAP, STAIN, FLOOD, FLOODT, C, F, CHARS, ITEMS, IT, RIDE, MAPS, rng, idx, inB, ring, speedOf, buildMap, create, step, move, pace, solid, aloft, free, open, jarAt, pcell, drowned, rays, outNow, ventAt, beltDir, tickFx, applyEv, snap, applySnap, setItem, hit };
 })();

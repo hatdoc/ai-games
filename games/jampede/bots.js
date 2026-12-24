@@ -46,29 +46,30 @@
     if (D[me] < 1e8) { // get out of the way
       let best = null, bs = 1e9; for (const i of R.q) if (D[i] > 1e8) { const v = R.dist[i] + r() * 0.5; if (v < bs) { bs = v; best = i; } }
       if (best !== null) { A.path = pathTo(R, best); return; }
-      if (D[me] < 0.6 && r() < L.skill) { if (p.held.includes(IT.lid)) out.item = 1; else if (['nub', 'marrow', 'pogo'].includes(id)) out.skill = 1; }
+      if (D[me] < 0.6 && r() < L.skill && ['nub', 'marrow', 'pogo'].includes(id)) out.skill = 1;
       let late = me; for (const i of R.q) if (D[i] > D[late]) late = i; A.path = pathTo(R, late); return;
     }
-    if (jarsLeft && r() < L.aggr && !J.jarAt(S, x, y) && wouldHit(S, p, x, y) && canLeave(S, p, x, y)) { out.jar = 1; A.t = 0; return; }
-    if (jarsLeft && r() < L.aggr && !J.jarAt(S, x, y)) { // hem a rival in: does a jar here leave them (almost) nowhere to go?
+    if (jarsLeft && r() < L.aggr && J.free(S, x, y) && wouldHit(S, p, x, y) && canLeave(S, p, x, y)) { out.jar = 1; A.t = 0; return; }
+    if (jarsLeft && r() < L.aggr && J.free(S, x, y)) { // hem a rival in: does a jar here leave them (almost) nowhere to go?
       const q = S.P.find((q) => q.alive && q.team !== p.team && !q.trap && !(q.hide > 0) && Math.abs(q.x - p.x) + Math.abs(q.y - p.y) < 5.5);
       if (q) { const E = danger(S, { x, y, t: J.FUSE, r: p.range }), from = J.pcell(q), Q = reach(S, q, E, from), was = reach(S, q, D, from); let a = 0, b = 0; for (const i of Q.q) if (E[i] > 1e8) a++; for (const i of was.q) if (D[i] > 1e8) b++;
         if ((a < 4 || a < b * 0.55 || r() < 0.12 * L.aggr) && canLeave(S, p, x, y)) { out.jar = 1; A.t = 0; return; } }
     }
     if (r() < L.skill * 0.12 && useful(S, p, id, x, y)) { out.skill = 1; return; }
-    if (p.held.length && r() < 0.04 * p.bot) { const h = p.held.find((t) => t !== IT.fork); if (h === IT.butter || h === IT.snap || h === IT.cork && S.jars.some((j) => j.o === p.i && lined(p, j) && wouldHit(S, { team: p.team, range: j.r }, Math.round(j.x), Math.round(j.y)))) { out.item = 1; return; } }
+    if (p.held.length && r() < 0.04 * p.bot) { const h = p.held.find((t) => t !== IT.fork); if (h === IT.snap || h === IT.cork && S.jars.some((j) => j.o === p.i && lined(p, j) && wouldHit(S, { team: p.team, range: j.r }, Math.round(j.x), Math.round(j.y)))) { out.item = 1; return; } }
     const strong = p.jars + p.range > 6, hunt = strong || S.t > 80 ? 1.9 : 0.7;
     let best = null, bs = -1e9;
     for (const i of R.q) {
       if (D[i] < 1e8) continue; const X = i % W, Y = (i / W) | 0; let v = -R.dist[i] * 1.1 + r() * 2, why = 0;
       if (S.items[i]) v += S.items[i] === IT.pickle ? -30 : 26;
-      if (jarsLeft) { let n = 0; for (let d = 1; d < 5; d++) for (let k = 1; k <= Math.min(3, p.range); k++) { const a = X + DX[d] * k, b = Y + DY[d] * k; if (!inB(a, b)) break; const c = S.cell[idx(a, b)]; if (c === C.CRATE || c === C.BARREL) { n++; break; } if (c === C.WALL) break; } if (n) { v += 5 + n * 5; why = 1; } }
+      if (jarsLeft && (!S.cell[i] || S.cell[i] === C.BUSH)) { let n = 0; // on a saucer they can reach crate tops, but no jar goes there
+         for (let d = 1; d < 5; d++) for (let k = 1; k <= Math.min(3, p.range); k++) { const a = X + DX[d] * k, b = Y + DY[d] * k; if (!inB(a, b)) break; const c = S.cell[idx(a, b)]; if (c === C.CRATE || c === C.BARREL) { n++; break; } if (c === C.WALL) break; } if (n) { v += 5 + n * 5; why = 1; } }
       for (const q of S.P) if (q.alive && q !== p) { const dd = Math.abs(q.x - X) + Math.abs(q.y - Y); if (q.trap > 0) { if (dd < 1.1 && R.dist[i] / J.pace(S, p) < q.trap) v += q.team === p.team ? 60 : 45; } else if (q.team !== p.team && !(q.hide > 0)) { v += Math.max(0, 14 - dd) * hunt * L.aggr; if (jarsLeft && dd > 0.5 && dd < 2.5) why = why || 2; } }
       if (S.left < 66) v -= Math.max(0, S.flood + 3 - J.ring(i)) * 5;
       if (v > bs) { bs = v; best = i; A.why = why; }
     }
     if (best === null) return;
-    if (best === me) { if (A.why && jarsLeft && !J.jarAt(S, x, y) && (canLeave(S, p, x, y) || r() < L.slip * 0.15)) { out.jar = 1; A.t = 0; } else { const o = R.q.filter((i) => D[i] > 1e8 && R.dist[i] === 1); if (o.length && r() < 0.3) A.path = [o[(r() * o.length) | 0]]; } return; }
+    if (best === me) { if (A.why && jarsLeft && J.free(S, x, y) && (canLeave(S, p, x, y) || r() < L.slip * 0.15)) { out.jar = 1; A.t = 0; } else { const o = R.q.filter((i) => D[i] > 1e8 && R.dist[i] === 1); if (o.length && r() < 0.3) A.path = [o[(r() * o.length) | 0]]; } return; }
     A.path = pathTo(R, best);
   }
   const lined = (p, j) => p.d === 1 && Math.abs(p.x - j.x) < 0.3 && j.y < p.y || p.d === 3 && Math.abs(p.x - j.x) < 0.3 && j.y > p.y || p.d === 2 && Math.abs(p.y - j.y) < 0.3 && j.x > p.x || p.d === 4 && Math.abs(p.y - j.y) < 0.3 && j.x < p.x;
