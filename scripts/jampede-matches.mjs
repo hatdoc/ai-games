@@ -8,7 +8,8 @@ for (let g = 0; g < games; g++) {
   while (!S.over && S.t < 300 && !bad) {
     J.bots(S); J.step(S); k++; J.tickFx(G, J.DT); for (const e of S.ev.splice(0)) J.applyEv(G, JSON.parse(JSON.stringify(e)));
     if (k % 4 === 0) J.applySnap(G, JSON.parse(JSON.stringify(J.snap(S))));
-    for (const p of S.P) if (!(p.x >= -0.01 && p.x <= W - 0.99 && p.y >= -0.01 && p.y <= H - 0.99)) bad = `player at ${p.x},${p.y}`; else if (p.alive && !p.burrow && !p.hop && [1, 2, 3].includes(S.cell[J.pcell(p)])) bad = `${J.CHARS[p.c].id} inside a block`;
+    const at = S.jars.filter((j) => !j.fly && !j.held).map((j) => Math.round(j.y) * W + Math.round(j.x)); if (new Set(at).size < at.length) bad = 'two jars on one tile'; if (at.some((i) => S.items[i])) bad = 'a jar on top of an item'; if (at.some((i) => S.cell[i] && S.cell[i] !== 4)) bad = 'a jar inside a block';
+    for (const p of S.P) if (!(p.x >= -0.01 && p.x <= W - 0.99 && p.y >= -0.01 && p.y <= H - 0.99)) bad = `player at ${p.x},${p.y}`; else if (p.alive && !p.burrow && !p.hop && p.mount !== J.RIDE.saucer && [1, 2, 3].includes(S.cell[J.pcell(p)])) bad = `${J.CHARS[p.c].id} inside a block`;
   }
   o.ms += performance.now() - t0; o.ticks += k; if (bad || !S.over) o.bad.push(`#${g}: ${bad || 'never ended'}`);
   if (S.cell.join() !== G.cell.join() || S.items.join() !== G.items.join()) o.bad.push(`#${g}: guest world differs`);
