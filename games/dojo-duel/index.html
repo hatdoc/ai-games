@@ -149,6 +149,7 @@
 // then player 1's browser runs the fight and streams it to player 2 over a direct WebRTC connection.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
 import { getFirestore, doc, onSnapshot, runTransaction, collection, query, where, limit, getDocs } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
+import { link } from '../p2p.js';
 
 const $ = (id) => document.getElementById(id);
 const IDS = Object.keys(FD.CHARS);
@@ -517,14 +518,14 @@ const db = getFirestore(fb);
 const ROOMS = 'dojoDuel';
 const net = { on: false, host: false, code: '', room: null, unsub: null, peer: null, guestIn: {}, picks: {}, names: {}, lastIn: '', lag: 0, lastRecv: 0, sendT: 0, rematchVotes: new Set() };
 const gathered = (pc) => new Promise((res) => { if (pc.iceGatheringState === 'complete') return res(); const t = setTimeout(res, 3000); pc.addEventListener('icegatheringstatechange', () => pc.iceGatheringState === 'complete' && (clearTimeout(t), res())); });
-const sendOn = (m) => { const p = net.peer; const ch = m.k === 's' ? p?.u : p?.r; if (ch?.readyState === 'open') ch.send(JSON.stringify(m)); };
+const sendOn = (m) => { const p = net.peer; const ch = m.k === 's' && !m.ev ? p?.u : p?.r; /* events (hits, the end of the match) must not get lost */ if (ch?.readyState === 'open') ch.send(JSON.stringify(m)); };
 function wire(peer) {
-  for (const ch of [peer.r, peer.u]) ch.onmessage = (e) => { try { onNet(JSON.parse(e.data)); } catch {} };
-  let closed = false; const close = () => { if (!closed && net.on) { closed = true; toast('Your opponent left'); leaveRoom(); } };
-  peer.pc.onconnectionstatechange = () => { if (['failed', 'closed', 'disconnected'].includes(peer.pc.connectionState)) close(); };
-  peer.r.onclose = close;
-  peer.r.onopen = () => { sendOn({ k: 'hi', name: myName() }); lobbyStatus(); };
-  if (peer.r.readyState === 'open') peer.r.onopen(); // the host's channel can already be open when it arrives
+  link(peer, {
+    app: fb, host: net.host, code: net.code, two: true, ask: (w) => mutate((r) => { if (!r.sig[me.id]) return null; r.sig[me.id].w = w; return r; }),
+    onmsg: (d) => { try { onNet(JSON.parse(d)); } catch {} },
+    onopen: () => { sendOn({ k: 'hi', name: myName() }); lobbyStatus(); },
+    onclose: (was) => { if (!net.on) return; toast(was ? 'Your opponent left' : "Couldn't connect to that player. Try again in a moment.", 5000); leaveRoom(); },
+  });
 }
 async function mutate(fn) {
   try { await runTransaction(db, async (t) => { const ref = doc(db, ROOMS, net.code), s = await t.get(ref); if (!s.exists()) return; const r = fn(s.data()); if (r) t.set(ref, r); }); } catch (e) { console.warn(e); }
@@ -545,13 +546,13 @@ async function createRoom(pub) {
 }
 let answering = false;
 async function hostSignal() {
-  const r = net.room; if (!r || net.peer || answering) return;
+  const r = net.room; net.peer?.heed(r?.sig); if (!r || net.peer || answering) return;
   const [pid, s] = Object.entries(r.sig || {}).find(([, v]) => v.o && !v.a) || []; if (!pid) return;
   answering = true;
   const pc = new RTCPeerConnection(ICE), peer = { pc };
-  pc.ondatachannel = (e) => { peer[e.channel.label] = e.channel; if (peer.r && peer.u) wire(peer); };
+  pc.ondatachannel = (e) => { peer[e.channel.label] = e.channel; peer.bind?.(); };
   await pc.setRemoteDescription({ type: 'offer', sdp: s.o }); await pc.setLocalDescription(await pc.createAnswer()); await gathered(pc);
-  net.peer = peer; net.guest = pid;
+  net.peer = peer; wire(peer); net.guest = pid;
   await mutate((r) => { if (!r.sig[pid]) return null; r.sig[pid].a = pc.localDescription.sdp; r.phase = 'play'; return r; }); // full: hide from Quick Match
   answering = false;
 }
@@ -574,11 +575,10 @@ async function joinRoom(c) {
   wire(peer);
   net.unsub = onSnapshot(ref, async (s) => {
     net.room = s.data(); if (!net.room) return;
-    const a = net.room.sig?.[me.id]?.a; if (a && !pc.remoteDescription) await pc.setRemoteDescription({ type: 'answer', sdp: a });
+    const a = net.room.sig?.[me.id]?.a; if (a && !pc.remoteDescription && pc.signalingState === 'have-local-offer') await pc.setRemoteDescription({ type: 'answer', sdp: a }); peer.heed(net.room?.sig);
     if (!net.room.players[net.room.host]) { toast('The host left'); leaveRoom(); }
     lobbyStatus();
   });
-  setTimeout(() => { if (net.on && net.code === c && peer.r.readyState !== 'open') { toast("Couldn't connect to that player (some networks block direct connections). Try again or use Wi-Fi.", 5000); leaveRoom(); } }, 16000);
   showLobby(); return true;
 }
 async function quickMatch() {

@@ -1058,8 +1058,9 @@ window.startDemo = () => startMatch({ mode: 'duel', demo: true, diff: 'hard' });
 // Online rooms: a Firestore doc holds the lobby and the WebRTC handshake (same shape as Memory Duel's); the match itself runs peer to peer.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
 import { getFirestore, doc, onSnapshot, runTransaction, collection, query, where, limit, getDocs } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
+import { link } from '../p2p.js';
 const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
-const db = getFirestore(initializeApp({ apiKey: 'AIzaSyDz5J34ahi7fP48CU2cPrp1FNmqK-20D5E', authDomain: 'hatdoc-blog-1048.firebaseapp.com', projectId: 'hatdoc-blog-1048' }));
+const app = initializeApp({ apiKey: 'AIzaSyDz5J34ahi7fP48CU2cPrp1FNmqK-20D5E', authDomain: 'hatdoc-blog-1048.firebaseapp.com', projectId: 'hatdoc-blog-1048' }), db = getFirestore(app);
 const ROOMS = 'craterClash', ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const rid = (n, a = ALPHA) => Array.from(crypto.getRandomValues(new Uint32Array(n)), (x) => a[x % a.length]).join('');
 let meId = null; try { meId = localStorage.getItem('cc-id'); } catch { /* private mode */ } if (!meId) { meId = rid(10, 'abcdefghijklmnopqrstuvwxyz0123456789'); try { localStorage.setItem('cc-id', meId); } catch { /* ignore */ } }
@@ -1069,12 +1070,12 @@ const changed = () => N.onchange?.();
 const gathered = (pc) => new Promise((res) => { if (pc.iceGatheringState === 'complete') return res(); const t = setTimeout(res, 3000); pc.addEventListener('icegatheringstatechange', () => pc.iceGatheringState === 'complete' && (clearTimeout(t), res())); });
 N.send = (m) => { const ch = st.peer?.r; if (ch?.readyState === 'open') ch.send(JSON.stringify(m)); };
 function wire(peer) {
-  peer.r.onmessage = (e) => { try { N.onmsg?.(JSON.parse(e.data)); } catch (err) { console.warn(err); } };
-  let closed = false; const close = () => { if (!closed && st.on) { closed = true; N.onclose?.(); N.leave(true); } };
-  peer.pc.onconnectionstatechange = () => { if (['failed', 'closed', 'disconnected'].includes(peer.pc.connectionState)) close(); };
-  peer.r.onclose = close;
-  peer.r.onopen = () => { st.open = true; N.onopen?.(); changed(); };
-  if (peer.r.readyState === 'open') peer.r.onopen();
+  link(peer, {
+    app: app, host: st.host, code: st.code, ask: (w) => mutate((r) => { if (!r.sig[meId]) return null; r.sig[meId].w = w; return r; }),
+    onmsg: (d) => { try { N.onmsg?.(JSON.parse(d)); } catch (err) { console.warn(err); } },
+    onopen: () => { st.open = true; N.onopen?.(); changed(); },
+    onclose: (was) => { if (!st.on) return; const n = N.leave(true); if (was) N.onclose?.(); else n.then(() => N.fail?.("Couldn't connect to that player. Try again in a moment."));  },
+  });
 }
 async function mutate(fn) { try { await runTransaction(db, async (t) => { const ref = doc(db, ROOMS, st.code), s = await t.get(ref); if (!s.exists()) return; const r = fn(s.data()); if (r) t.set(ref, r); }); } catch (e) { console.warn(e); } }
 N.createRoom = async (pub, name) => {
@@ -1094,13 +1095,13 @@ N.createRoom = async (pub, name) => {
 };
 let answering = false;
 async function hostSignal() {
-  const r = st.room; if (!r || st.peer || answering) return;
+  const r = st.room; st.peer?.heed(r?.sig); if (!r || st.peer || answering) return;
   const [pid, s] = Object.entries(r.sig || {}).find(([, v]) => v.o && !v.a) || []; if (!pid) return;
   answering = true;
   const pc = new RTCPeerConnection(ICE), peer = { pc };
-  pc.ondatachannel = (e) => { if (e.channel.label === 'r') { peer.r = e.channel; wire(peer); } };
+  pc.ondatachannel = (e) => { peer[e.channel.label] = e.channel; peer.bind?.(); };
   await pc.setRemoteDescription({ type: 'offer', sdp: s.o }); await pc.setLocalDescription(await pc.createAnswer()); await gathered(pc);
-  st.peer = peer;
+  st.peer = peer; wire(peer);
   await mutate((r) => { if (!r.sig[pid]) return null; r.sig[pid].a = pc.localDescription.sdp; r.phase = 'play'; return r; });
   answering = false;
 }
@@ -1122,11 +1123,10 @@ N.joinRoom = async (c, name) => {
   wire(peer);
   st.unsub = onSnapshot(ref, async (s) => {
     st.room = s.data(); if (!st.room) return;
-    const a = st.room.sig?.[meId]?.a; if (a && !pc.remoteDescription) await pc.setRemoteDescription({ type: 'answer', sdp: a });
+    const a = st.room.sig?.[meId]?.a; if (a && !pc.remoteDescription && pc.signalingState === 'have-local-offer') await pc.setRemoteDescription({ type: 'answer', sdp: a }); peer.heed(st.room?.sig);
     if (!st.room.players[st.room.host]) { N.onclose?.(); N.leave(true); }
     changed();
   });
-  setTimeout(() => { if (st.on && st.code === c && peer.r.readyState !== 'open') { N.fail?.("Couldn't connect to that player (some networks block direct connections)."); N.leave(true); } }, 16000);
   changed(); return '';
 };
 N.quickMatch = async (name) => {

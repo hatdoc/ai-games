@@ -103,7 +103,7 @@ cv.addEventListener('pointerdown', (e) => {
   Snd.init();
   if (e.pointerType === 'mouse') { if (G.phase === 'play' && !document.pointerLockElement) { try { const pl = cv.requestPointerLock(); if (pl && pl.catch) pl.catch(() => {}); } catch {} } drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; }
   else if (e.clientX < innerWidth / 2) tstick = { id: e.pointerId, x: e.clientX, y: e.clientY }; else drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
-  cv.setPointerCapture(e.pointerId);
+  try { cv.setPointerCapture(e.pointerId); } catch { /* not allowed once the mouse is locked */ }
 });
 let tstick = null;
 cv.addEventListener('pointermove', (e) => {
