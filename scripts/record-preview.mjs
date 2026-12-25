@@ -113,19 +113,16 @@ const BOTS = {
     await page.evaluate(() => { tadUI.play('birthday'); tad.setDemo(true); tad.H.timer = 3; });
     await page.waitForTimeout(12000);
   } },
-  'gym-rat': { skip: 1, len: 9, poster: 4, async play(page) { // mid-run save: a bot clicks through training, meals and events
+  'gym-rat': { skip: 0.5, len: 11, poster: 9.5, async play(page) { // skinny to Earth: unlocks and level-ups at five points of a run, then the final lift
     await page.evaluate(() => {
-      gr.setS(Object.assign(gr.fresh(), { day: 25, muscle: 7, fat: 1, mood: 80, cash: 150, streak: 4, items: { member: 1, belt: 1 }, lift: { bench: 70, squat: 95, dead: 120 }, msg: 'Day 25. The skinny kid is gone. Keep lifting.' }));
-      gr.render(); let n = 0;
-      setInterval(() => {
-        const ok = document.querySelector('#modal:not([hidden]) #mopts button');
-        if (ok) return ok.click();
-        const tab = (t) => document.querySelector(`#tabs [data-t=${t}]`).click(), S = gr.S;
-        if (S.fuel < 60) { tab('eat'); document.querySelectorAll('#panel button')[1].click(); return; }
-        tab('train'); const b = [...document.querySelectorAll('#panel button')].slice(0, 3)[n++ % 3];
-        if (S.sore > 60) { tab('rest'); document.querySelector('#panel button').click(); } else if (!b.disabled) b.click();
-      }, 1100);
+      const tab = (t) => document.querySelector(`#tabs [data-t=${t}]`).click();
+      const go = (i, pow, cash) => { const S = Object.assign(gr.fresh(), { pow, cash, evT: 1e9, fuel: 90, secs: 60 * i, food: { m: 2.3, t: 75, n: '🥩' } }); S.tl = S.tl.map((x, k) => (k < i ? 6 : 0)); S.hl = S.hl.map((x, k) => (k < i ? 5 : 0)); gr.setS(S); tab('train'); gr.render(); };
+      const press = (a) => document.querySelector(`#panel [data-a=${a}]`)?.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+      const list = [[1, 0.45, 300], [3, 5.2, 9e3], [5, 36, 4e5], [8, 2100, 5e7], [10, 47000, 9e9]];
+      list.forEach(([i, pow, cash], k) => { setTimeout(() => go(i, pow, cash), k * 1700); setTimeout(() => press('U' + i), k * 1700 + 500); setTimeout(() => press('T' + i), k * 1700 + 1200); });
+      setTimeout(() => { go(14, 3e7, 9e12); }, 8300); setTimeout(() => { const f = window.setTimeout; window.setTimeout = (fn, ms) => f(fn, ms === 380 ? 60 : ms); gr.win(); }, 8800);
     });
+    await page.waitForTimeout(14000);
   } },
   'lights-out-please': { skip: 2, len: 10, poster: 1, async play(page) { // lights: bait lines and the hand-over-eyes cue, one fake-out for the stare; then the 쉿 crowd meter
     await page.evaluate(() => { lo.start(false, 'lights'); lo.S.round = 4; Object.assign(lo.S.z, { fake: false, fight: null, wait: 1.0, win: 5, line: lo.REAL[0] }); setTimeout(() => { lo.S.bot = true; }, 3600); document.getElementById('hud').hidden = false; setInterval(lo.hud, 50);
