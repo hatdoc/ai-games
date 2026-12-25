@@ -102,7 +102,10 @@ const GAMES = {
       await see(p, () => jam.L && jam.L.slots.filter(Boolean).length === 2); say('both in the lobby');
       if (me) await p.click('.btn.go'); else { await see(p, () => jam.L.slots[1]?.ready); await p.click('text=Start match'); }
       await see(p, () => jam.G && jam.G.count <= 0 && jam.G.S.t > 1); say('match starts'); await p.keyboard.press('Space');
-      await see(p, () => { const o = (window.__o ||= new Set()); for (const j of jam.G.S.jars) o.add(j.o); if (Math.random() < 0.02) dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ' })), dispatchEvent(new KeyboardEvent('keyup', { code: 'Space', key: ' ' })); return o.has(0) && o.has(1); }); say("both players' jars land on this screen");
+      await p.evaluate(() => { const o = window.__o = new Set(), w = window.__w = { frames: 0, msgs: 0, t: jam.G.S.t }, f = () => { w.frames++; requestAnimationFrame(f); }, on = NET.onmsg; f(); NET.onmsg = (...a) => { w.msgs++; on(...a); };
+        setInterval(() => { for (const j of jam.G?.S.jars || []) o.add(j.o); }, 30); setInterval(() => { for (const t of ['keydown', 'keyup']) dispatchEvent(new KeyboardEvent(t, { code: 'Space', key: ' ' })); }, 400); });
+      const stats = () => p.evaluate(() => JSON.stringify({ ...__w, now: jam.G?.S.t, jarsFrom: [...__o], phase: jam.G?.S.over, P: jam.G?.S.P.map((q) => [q.x, q.y, q.out, q.trap].join()) })); await wait(8000); say('stats ' + await stats());
+      await p.waitForFunction(() => __o.has(0) && __o.has(1), null, { timeout: 30000, polling: 200 }).catch(async (e) => { console.log('     jampede', me, await stats()); throw e; }); say("both players' jars land on this screen");
     },
     leave: (p) => p.evaluate(() => jam.acts.leave()), bye: (p) => see(p, () => jam.G.S.P.some((q) => q.bot === 2)),
   },
