@@ -1,5 +1,5 @@
-// Headless check for Gym Rat Raising: `node scripts/check-gym-rat.mjs` (needs playwright). Exits non-zero on failure.
-// Plays whole 90-day runs with bots: a smart bot must beat a lazy bot, every event must resolve, and the UI must render.
+// Headless check for Gym Rat Raising (idle): `node scripts/check-gym-rat.mjs` (needs playwright). Exits non-zero on failure.
+// A bot only buys upgrades (the game plays itself) for a simulated run: it must reach "lift the Earth" in a sane time, and a do-nothing run must not.
 import { chromium } from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -9,7 +9,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const server = http.createServer((req, res) => {
   const f = path.join(ROOT, 'games', decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
   if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
-  res.writeHead(200, { 'Content-Type': f.endsWith('.js') ? 'text/javascript' : 'text/html' }); fs.createReadStream(f).pipe(res);
+  res.writeHead(200, { 'Content-Type': f.endsWith('.js') ? 'text/javascript' : f.endsWith('.webp') ? 'image/webp' : 'text/html' }); fs.createReadStream(f).pipe(res);
 }).listen(0);
 const browser = await chromium.launch(), page = await browser.newPage(), errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
@@ -19,48 +19,67 @@ const fails = []; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m
 
 const r = await page.evaluate(() => {
   const g = gr, out = {};
-  const play = (policy, seed) => {
-    g.newGame(); const S = g.S;
-    for (let guard = 0; guard < 5000 && !S.over; guard++) {
-      if (S.ev) { g.resolveEvent(0); continue; }
-      const k = `${S.day}.${S.slot}.${S.cash}.${S.energy}.${S.fuel}`;
-      policy(S);
-      if (k === `${S.day}.${S.slot}.${S.cash}.${S.energy}.${S.fuel}`) g.sleep(); // bot got stuck: end the day
+  const run = (buys, maxSecs) => {
+    g.newGame(); const S = g.S, marks = {};
+    for (let s = 0; s < maxSecs && !S.won; s++) {
+      if (S.ev) { const e = g.EVENTS.find((x) => x.id === S.ev); e.o[0][1](); S.ev = null; }
+      if (buys) {
+        g.TRAIN.forEach((x, i) => g.unlockT(i)); g.HUSTLE.forEach((x, i) => g.unlockH(i));
+        const f = g.FOODS.map((x, i) => [x, i]).filter(([x]) => x.c <= S.cash * 0.1 && (!S.food || x.m > S.food.m || S.food.t < 3) && S.fuel < 75).pop();
+        if (f && !S.gear.autoeat) g.eat(f[1]);
+        for (let b = 0; b < 4; b++) {
+          const opts = [];
+          g.GEAR.forEach((x) => { if (!S.gear[x.id]) opts.push([x.c, () => g.buyGear(x.id)]); });
+          g.TRAIN.forEach((x, i) => { if (!x.boss && g.unlockedT(i)) opts.push([g.costTL(i), () => g.buyTL(i)]); });
+          g.HUSTLE.forEach((x, i) => { if (g.unlockedH(i)) opts.push([g.costHL(i), () => g.buyHL(i)]); });
+          opts.sort((a, b) => a[0] - b[0]); const o = opts[0]; if (o && o[0] <= S.cash) o[1](); else break;
+        }
+      }
+      g.tick(1);
+      if (g.earthReady()) g.win();
+      for (let i = 0; i < g.TRAIN.length; i++) if (g.unlockedT(i) && marks[i] === undefined) marks[i] = s;
     }
-    return { total: g.total(), muscle: S.muscle, fat: S.fat, cash: S.cash, day: S.day };
+    return { won: S.won, secs: Math.round(S.secs), marks, pow: S.pow, cash: S.cash };
   };
-  // smart: eat well, work only when needed, train 2x/day, rest when sore
-  const smart = (S) => {
-    const need = S.day % 7 >= 4 && S.cash < 45;
-    if (S.fuel < 70 && S.cash >= 4) { g.eat(1); if (S.fuel < 70 && S.cash >= 3) g.eat(2); }
-    if (!S.items.member && S.cash >= 65) { g.buy('member'); return; }
-    if (S.items.member && S.cash >= 60) for (const id of ['creatine', 'belt', 'straps', 'wraps', 'roller', 'app']) if (!S.items[id] && S.cash >= 60) { g.buy(id); break; }
-    if (S.cash < 12 || need) { g.work(0); return; }
-    if (S.sore > 55 || S.injured) { g.rest('nap'); return; }
-    const lifts = ['bench', 'squat', 'dead']; const l = lifts.sort((a, b) => S.lift[a] / ({ bench: 200, squat: 280, dead: 330 })[a] - S.lift[b] / ({ bench: 200, squat: 280, dead: 330 })[b])[0];
-    g.train(l);
-  };
-  const lazy = (S) => { if (S.fuel < 40 && S.cash >= 1) g.eat(0); if (S.cash < 10) g.work(0); else if (S.slot === 0) g.train('bench'); else g.sleep(); };
-  const gym = (S) => { while (S.fuel < 70 && S.cash >= 4 && S.fuel < 130) g.eat(1); if (S.cash < 15) { g.work(0); return; } if (S.sore > 60 || S.injured) { g.rest('nap'); return; } g.train(['bench', 'squat', 'dead'][S.day % 3]); };
-  out.smart = [...Array(5)].map(() => play(smart)); out.lazy = [...Array(5)].map(() => play(lazy)); out.avg = [...Array(5)].map(() => play(gym));
-  // every event resolves for every option without NaN
-  out.events = [];
-  for (const e of g.EVENTS) for (let i = 0; i < e[3].length; i++) {
-    g.newGame(); const S = g.S; S.muscle = 10; S.lift = { bench: 100, squat: 120, dead: 150 }; S.ev = e[0]; const m = g.resolveEvent(i);
-    out.events.push(typeof m === 'string' && m.length > 0 && [S.mood, S.energy, S.fuel, S.cash, S.sore].every((v) => Number.isFinite(v)) && S.mood >= 0 && S.mood <= 100);
-  }
-  g.newGame(); g.render(); out.html = document.querySelector('#hero').src.length;
+  out.active = run(true, 4 * 3600); out.lazy = run(false, 3600);
+  g.newGame(); g.render(); out.hero = document.querySelector('#hero').src.length;
+  // every random event resolves without NaN
+  out.events = g.EVENTS.flatMap((e) => e.o.map((o) => { g.newGame(); g.S.pow = 500; g.S.cash = 1e4; const m = o[1](); return typeof m === 'string' && [g.S.pow, g.S.cash, g.S.fuel].every(Number.isFinite); }));
   return out;
 });
-const avg = (a, k) => Math.round(a.reduce((s, x) => s + x[k], 0) / a.length);
-console.log('smart', r.smart.map((x) => x.total), 'avg', r.avg.map((x) => x.total), 'lazy', r.lazy.map((x) => x.total));
-console.log('smart muscle/fat', avg(r.smart, 'muscle'), avg(r.smart, 'fat'));
-ok(r.smart.every((x) => x.day > 90), 'smart runs reach day 90');
-ok(avg(r.smart, 'total') > avg(r.lazy, 'total') + 100, 'smart play beats lazy play by 100+ kg');
-ok(avg(r.smart, 'total') >= 300 && avg(r.smart, 'total') <= 700, `smart total in a sane range (${avg(r.smart, 'total')})`);
-ok(avg(r.lazy, 'total') < 260, `lazy total stays low (${avg(r.lazy, 'total')})`);
+// real mouse presses held across several re-renders must still register (regression: tabs/buttons "sometimes" ignored clicks)
+await page.evaluate(() => { document.querySelector('#modal').hidden = true; localStorage.clear(); gr.newGame(); gr.S.pow = 0.06; gr.S.cash = 100; gr.render(); });
+let clicked = 0;
+for (let i = 0; i < 6; i++) {
+  const tabBtn = page.locator('#tabs button', { hasText: i % 2 ? 'Train' : 'Jobs' });
+  const b = await tabBtn.boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down(); await page.waitForTimeout(700); await page.mouse.up(); await page.waitForTimeout(100);
+  if (await page.evaluate((w) => document.querySelector('#tabs button.on').textContent.includes(w), i % 2 ? 'Train' : 'Jobs')) clicked++;
+}
+ok(clicked === 6, `slow tab presses all register (${clicked}/6)`);
+await page.evaluate(() => { gr.S.pow = 0.06; gr.render(); });
+await page.locator('#tabs button', { hasText: 'Jobs' }).click();
+const unl = page.locator('#panel button', { hasText: 'UNLOCK' }); const ub = await unl.boundingBox();
+await page.mouse.move(ub.x + ub.width / 2, ub.y + ub.height / 2); await page.mouse.down(); await page.waitForTimeout(700); await page.mouse.up();
+ok(await page.evaluate(() => gr.unlockedH(0)), 'a button held across re-renders still unlocks the job');
+// a hidden tab counts as time away (browsers all but stop its timers), a cloud save loads in place, a new game outranks the old one in the cloud
+const c = await page.evaluate(async () => {
+  const wait = (ms) => new Promise((f) => setTimeout(f, ms)), hide = (h) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange')); }, box = document.querySelector('#modal'), out = {};
+  gr.newGame(); gr.S.evT = 1e9; hide(true); const p0 = gr.S.pow; await wait(400); out.paused = gr.S.pow === p0; gr.S.last -= 600e3; hide(false); out.away = gr.S.pow > 0.4 && gr.S.secs > 599 && !box.hidden; box.hidden = true;
+  hide(true); const s0 = gr.S.secs; gr.S.last -= 30e3; hide(false); out.short = Math.abs(gr.S.secs - s0 - 30) < 2 && box.hidden;
+  const rev = gr.S.rev; gr.newGame(); out.rev = gr.S.rev > rev;
+  localStorage.setItem('gymrat3-save', JSON.stringify({ ...gr.S, pow: 77, rev: 999, last: Date.now() })); window.cloudSaveChanged(); out.cloud = gr.S.pow >= 77 && gr.S.rev === 999;
+  gr.S.pow = 3e7; gr.S.secs = 3000; gr.S.ev = 'cat'; gr.win(); await wait(9000); const lb = document.querySelector('#lb'), h = document.querySelector('#lb h3'), ol = document.querySelector('#lb ol');
+  out.card = /50m 0s/.test(document.querySelector('#mbody').textContent); out.board = !!ol && ol.getBoundingClientRect().top >= h.getBoundingClientRect().bottom && ol.clientWidth > 200;
+  return out;
+});
+for (const [k, m] of Object.entries({ paused: 'a hidden tab does not half-run', away: '10 minutes hidden is paid out with a welcome back', short: '30 seconds hidden is made up quietly', rev: 'a new game beats the old one in the cloud', cloud: 'a cloud save loads in place', card: 'the win card shows the time', board: 'the leaderboard on the win card is laid out in rows' })) ok(c[k], m);
+console.log('active bot:', r.active.won, r.active.secs + 's', 'unlock times', Object.values(r.active.marks).join(','));
+ok(r.active.won, 'active bot lifts the Earth');
+ok(r.active.secs >= 600 && r.active.secs <= 5400, `win time is sane (${r.active.secs}s)`);
+ok(!r.lazy.won, `buying nothing never wins (power ${Math.round(r.lazy.pow)})`);
 ok(r.events.every(Boolean), `all ${r.events.length} event options resolve cleanly`);
-ok(r.html > 10, 'hero image set');
+ok(r.hero > 10, 'hero image set');
 ok(errors.length === 0, 'no page errors ' + errors.join('|'));
 await browser.close(); server.close();
 process.exit(fails.length ? 1 : 0);

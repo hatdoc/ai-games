@@ -4,379 +4,333 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Gym Rat Raising</title>
-<script src="../cloudsave.js" data-game="gym-rat" data-keys="gymrat-save gymrat-best"></script>
+<script src="../cloudsave.js" data-game="gym-rat" data-keys="gymrat3-save" data-whole="rev"></script>
 <script src="../share.js"></script>
 <style>
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: #14161f; color: #fff; font: 15px system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: #14161f; color: #fff; font: 15px system-ui, sans-serif; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
   body { background: radial-gradient(circle at 50% -10%, #2a2f55, #14161f 60%); min-height: 100dvh; display: flex; justify-content: center; }
   #app { width: min(480px, 100%); padding: 10px 12px 28px; }
-  button { font: 700 14px system-ui, sans-serif; border: 0; border-radius: 10px; cursor: pointer; color: #fff; background: #2b3050; box-shadow: 0 3px 0 #0006; padding: 10px 12px; }
-  button:disabled { opacity: .35; cursor: default; }
-  button:not(:disabled):active { transform: scale(.97); }
-  header { display: flex; align-items: center; gap: 10px; font-weight: 800; }
+  button { font: 700 14px system-ui, sans-serif; border: 0; border-radius: 10px; cursor: pointer; color: #fff; background: #2b3050; box-shadow: 0 3px 0 #0006; padding: 10px 12px; touch-action: manipulation; }
+  button:disabled { opacity: .38; cursor: default; }
+  button:not(:disabled):active { transform: translateY(2px) scale(.98); box-shadow: 0 1px 0 #0006; }
+  header { display: flex; align-items: center; gap: 8px; font-weight: 800; background: #ffffff0f; border: 1px solid #fff2; border-radius: 14px; padding: 7px 10px; }
   header a { color: #fffc; text-decoration: none; font-size: 13px; background: #0005; padding: 5px 9px; border-radius: 8px; }
-  #day { flex: 1; }
-  #slots span { margin-left: 3px; transition: opacity .2s; }
-  #cash { color: #7dff9a; }
-  #stage { position: relative; margin-top: 8px; height: 310px; border-radius: 16px; overflow: hidden;
-    background: #1b1f3a url(img/bg.webp) center / cover; border: 1px solid #fff3; box-shadow: 0 8px 24px #0008; }
-  #tint { position: absolute; inset: 0; transition: background 1s; }
-  #hero { position: absolute; left: 50%; bottom: 6px; height: 82%; transform: translateX(-50%); transform-origin: 50% 100%; filter: drop-shadow(0 8px 6px #0007); transition: height .4s; pointer-events: none; }
-  #hero.pump { animation: heropump .8s ease-in-out; }
-  @keyframes heropump { 0%,100% { translate: 0 0 } 25% { translate: 0 -10px } 50% { translate: 0 0 } 75% { translate: 0 -6px } }
-  
-  .pump { animation: pump .8s ease-in-out; transform-origin: 50% 100%; }
-  @keyframes pump { 0%,100% { transform: translateY(0) } 25% { transform: translateY(-7px) scaleY(1.02) } 50% { transform: translateY(0) } 75% { transform: translateY(-5px) } }
-  #bubble { position: absolute; z-index: 2; left: 8px; right: 8px; top: 8px; background: #fffef2; box-shadow: 0 3px 0 #0006; color: #111; border-radius: 12px; padding: 8px 10px; font-size: 13px; font-weight: 600; min-height: 36px; }
-  .fx { position: absolute; left: 50%; top: 45%; font-weight: 900; font-size: 22px; color: #ffd84a; text-shadow: 0 2px 0 #000a; animation: fx 1.3s ease-out forwards; pointer-events: none; }
-  @keyframes fx { to { transform: translateY(-60px); opacity: 0; } }
-  #bars { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin: 10px 0; }
-  .bar { font-size: 11px; font-weight: 800; letter-spacing: .5px; }
-  .bar i { display: block; height: 9px; border-radius: 6px; background: #ffffff1c; margin-top: 3px; overflow: hidden; }
-  .bar b { display: block; height: 100%; border-radius: 6px; transition: width .35s; }
-  #lifts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .lift { background: linear-gradient(#262b4a, #1b1f36); border: 1px solid #fff2; border-radius: 12px; padding: 7px 4px; text-align: center; }
-  .lift small { display: block; opacity: .65; font-size: 11px; font-weight: 700; }
-  .lift b { font-size: 21px; font-variant-numeric: tabular-nums; }
-  #rank { display: flex; justify-content: space-between; align-items: center; margin: 8px 2px; font-weight: 800; }
-  #title { color: #ffd84a; }
-  #tabs { display: flex; gap: 5px; margin: 4px 0 8px; }
-  #tabs button { flex: 1; padding: 9px 2px; font-size: 13px; background: #1d2136; }
-  #tabs button.on { background: #ffd84a; color: #111; }
+  #cash { color: #7dff9a; flex: 1; text-align: center; font-size: 17px; } #pow { color: #ffd84a; font-size: 17px; }
+  #mute { background: none; box-shadow: none; padding: 2px 4px; font-size: 16px; }
+  #stage { position: relative; margin-top: 8px; height: 280px; border-radius: 16px; overflow: hidden; background: #1b1f3a url(img/bg.webp) center / cover; border: 1px solid #fff3; box-shadow: 0 8px 24px #0008; }
+  #hero { position: absolute; left: 50%; bottom: 40px; height: 74%; max-width: 92%; object-fit: contain; object-position: bottom; transform: translateX(-50%); transform-origin: 50% 100%; filter: drop-shadow(0 8px 6px #0007); transition: height .4s; pointer-events: none; }
+  #hero.work { animation: work 1.1s ease-in-out infinite; }
+  @keyframes work { 50% { translate: 0 -8px; } }
+  #hero.walk { animation: walk 1s ease-in-out infinite; }
+  @keyframes walk { 25% { translate: -4px -3px; rotate: -1.2deg; } 75% { translate: 4px -3px; rotate: 1.2deg; } }
+  #bubble { position: absolute; z-index: 2; left: 8px; right: 8px; bottom: 8px; background: #fffef2; box-shadow: 0 3px 0 #0006; color: #111; border-radius: 12px; padding: 7px 10px; font-size: 13px; font-weight: 600; min-height: 34px; }
+  .fx { position: absolute; font-weight: 900; font-size: 19px; color: #ffd84a; text-shadow: 0 2px 0 #000a; animation: fx 1s ease-out forwards; pointer-events: none; z-index: 3; }
+  .fx.money { color: #7dff9a; } .fx.big { font-size: 28px; color: #fff; text-shadow: 0 0 12px #ffd84a, 0 3px 0 #c00; animation-duration: 1.8s; }
+  @keyframes fx { to { transform: translateY(-70px); opacity: 0; } }
+  #bars { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; font-size: 12px; font-weight: 800; }
+  #fuelbar { flex: 1; height: 12px; border-radius: 7px; background: #ffffff1c; overflow: hidden; box-shadow: inset 0 1px 2px #0008; } #fuelbar b { display: block; height: 100%; background: linear-gradient(90deg, #ff9f43, #ffd84a); transition: width .3s; }
+  #chip { background: #3d3a8c; border-radius: 99px; padding: 3px 9px; font-size: 12px; } #chip:empty { display: none; }
+  #rates { text-align: center; font-size: 13px; font-weight: 800; color: #cfd6ff; margin: 2px 0; }
+  #rank { display: flex; justify-content: space-between; align-items: center; margin: 6px 2px 8px; font-weight: 800; font-size: 13px; }
+  #lift { color: #ffd84a; }
+  #tabs { display: flex; gap: 5px; margin: 0 0 8px; }
+  #tabs button { flex: 1; padding: 9px 2px; font-size: 12.5px; background: #1d2136; position: relative; }
+  #tabs button.on { background: #ffd84a; color: #111; box-shadow: 0 3px 0 #a8870a; }
+  #tabs button i { position: absolute; top: -4px; right: -2px; background: #ff4d6d; color: #fff; font-style: normal; border-radius: 99px; font-size: 10px; padding: 1px 5px; }
   #panel { display: grid; gap: 6px; }
-  #panel button { display: flex; justify-content: space-between; align-items: center; text-align: left; gap: 8px; }
-  #panel button span { opacity: .65; font-size: 12px; font-weight: 600; text-align: right; }
-  #panel button.own { background: #1f4a2d; }
-  #sleep { width: 100%; margin-top: 10px; background: #3d3a8c; }
+  .row { display: flex; align-items: center; gap: 10px; background: linear-gradient(#2e3458, #262b4a); border: 1px solid #fff1; border-radius: 12px; padding: 8px 10px; }
+  .row .ic { font-size: 26px; width: 34px; text-align: center; } .row .tx { flex: 1; min-width: 0; } .row .tx b { display: block; font-size: 14px; } .row .tx small { opacity: .7; font-size: 12px; }
+  .row button { min-width: 84px; padding: 11px 8px; } .row button.go { background: linear-gradient(#ffd84a, #f0b400); color: #111; box-shadow: 0 3px 0 #a8870a; font-size: 15px; }
+  .row.new { background: linear-gradient(#5a4a12, #3d3208); border-color: #ffd84a; animation: glow 1.2s ease-in-out infinite; } @keyframes glow { 50% { box-shadow: 0 0 14px #ffd84a88; } }
+  .row.locked { opacity: .45; } .row.own { background: linear-gradient(#25603a, #1c4a2d); }
+  .row .go.cash { background: linear-gradient(#7dff9a, #2fcf62); box-shadow: 0 3px 0 #1d8a40; }
+  .hint { opacity: .65; font-size: 12px; margin: 2px 4px; text-align: center; }
   #modal { position: fixed; inset: 0; background: #000b; display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 5; overflow-y: auto; }
   #modal[hidden] { display: none; }
-  #mbox { width: min(420px, 100%); background: #1d2136; border: 1px solid #fff3; border-radius: 16px; padding: 18px; max-height: 94dvh; overflow-y: auto; text-align: center; }
-  #mbox h2 { margin: 0 0 8px; }
-  #mbox p { margin: 6px 0; line-height: 1.4; }
-  #mopts { display: grid; gap: 8px; margin-top: 14px; }
-  #mopts button { background: #ffd84a; color: #111; padding: 12px; }
-  #mopts button:nth-child(n+2) { background: #2b3050; color: #fff; }
-  .big { font-size: 64px; font-weight: 900; line-height: 1; color: #ffd84a; }
-  .ba { display: flex; justify-content: center; gap: 4px; }
-  .ba img { height: 200px; max-width: 46%; object-fit: contain; background: url(img/bg.webp) center / cover; border-radius: 12px; padding: 6px 4px 0; }
-  #lb { margin: 10px 0; display: flex; justify-content: center; }
-  .sm { opacity: .7; font-size: 13px; }
-  header { background: #ffffff0f; backdrop-filter: blur(6px); border: 1px solid #fff2; border-radius: 14px; padding: 7px 10px; }
-  #mute { background: none; box-shadow: none; padding: 2px 4px; font-size: 16px; }
-  #av { filter: drop-shadow(0 0 1px #000c) drop-shadow(0 4px 0 #0003); }
-  #av g > g, #av .idle { transform-box: fill-box; }
-  .idle { animation: breathe 3s ease-in-out infinite; transform-origin: 50% 100%; }
-  @keyframes breathe { 50% { transform: scale(1.012, 1.02); } }
-  .fx.pr { font-size: 30px; color: #fff; text-shadow: 0 0 12px #ffd84a, 0 3px 0 #c00; animation-duration: 1.8s; top: 28%; }
-  .bar { display: flex; align-items: center; gap: 6px; } .bar div { flex: 1; } .bar em { font-style: normal; font-size: 14px; }
-  .bar i { height: 11px; box-shadow: inset 0 1px 2px #0008; } .bar b { background-image: linear-gradient(#fff4, #0002); }
-  #title { background: linear-gradient(90deg, #ffd84a, #ff9f43); color: #111; padding: 3px 10px; border-radius: 99px; font-size: 13px; box-shadow: 0 2px 0 #0006; }
-  .lift { position: relative; overflow: hidden; } .lift::after { content: ""; position: absolute; left: 0; bottom: 0; height: 4px; width: var(--p); background: linear-gradient(90deg, #ffd84a, #ff6b8b); }
-  .lift b { font-size: 24px; } .lift i { display: block; font-style: normal; font-size: 16px; }
-  #tabs button { box-shadow: 0 3px 0 #0006; } #tabs button.on { box-shadow: 0 3px 0 #a8870a; transform: translateY(-1px); }
-  #panel button { background: linear-gradient(#2e3458, #262b4a); border: 1px solid #fff1; padding: 11px 12px; font-size: 15px; }
-  #panel button.own { background: linear-gradient(#25603a, #1c4a2d); }
-  #panel button:not(:disabled):hover { filter: brightness(1.15); }
-  #sleep { background: linear-gradient(#5a55c8, #3d3a8c); padding: 13px; font-size: 15px; }
-  #mbox { background: linear-gradient(#252a4a, #1b1f36); box-shadow: 0 20px 60px #000a; animation: pop .25s ease-out; }
+  #mbox { width: min(420px, 100%); background: linear-gradient(#252a4a, #1b1f36); border: 1px solid #fff3; border-radius: 16px; padding: 18px; max-height: 94dvh; overflow-y: auto; text-align: center; box-shadow: 0 20px 60px #000a; animation: pop .25s ease-out; }
   @keyframes pop { from { transform: scale(.85); opacity: 0; } }
-  #mopts button { box-shadow: 0 4px 0 #a8870a; } #mopts button:nth-child(n+2) { box-shadow: 0 4px 0 #0007; }
+  #mbox h2 { margin: 0 0 8px; } #mbox p { margin: 6px 0; line-height: 1.4; }
+  #mopts { display: grid; gap: 8px; margin-top: 14px; } #mopts button { background: #ffd84a; color: #111; padding: 12px; box-shadow: 0 4px 0 #a8870a; } #mopts button:nth-child(n+2) { background: #2b3050; color: #fff; box-shadow: 0 4px 0 #0007; }
+  .big { font-size: 56px; font-weight: 900; line-height: 1; color: #ffd84a; }
+  .ba { display: flex; justify-content: center; gap: 4px; } .ba img { height: 190px; max-width: 46%; object-fit: contain; background: url(img/bg.webp) center / cover; border-radius: 12px; padding: 6px 4px 0; }
+  #lb { margin: 10px auto; }
+  @media (max-height: 640px) { #stage { height: 210px; } }
 </style>
 </head>
 <body>
 <div id="app">
-  <header>
-    <a id="home" href="https://rank-game.com/">← Home</a><script>if (top !== self) home.remove();</script>
-    <span id="day"></span><span id="slots"></span><span id="cash"></span><button id="mute" title="Sound">🔊</button>
-  </header>
-  <div id="stage"><div id="tint"></div><img id="hero" alt="" draggable="false"><div id="bubble"></div></div>
-  <div id="bars"></div>
-  <div id="rank"><span id="bw"></span><span id="title"></span></div>
-  <div id="lifts"></div>
+  <header><a id="home" href="https://rank-game.com/">← Home</a><script>if (top !== self) home.remove();</script><span id="cash"></span><span id="pow"></span><button id="mute" title="Sound">🔊</button></header>
+  <div id="stage"><img id="hero" alt="" draggable="false"><div id="bubble"></div></div>
+  <div id="bars"><span>🍽️ FUEL</span><div id="fuelbar"><b></b></div><span id="chip"></span></div>
+  <div id="rates"></div>
+  <div id="rank"><span id="bw"></span><span id="lift"></span></div>
   <div id="tabs"></div>
   <div id="panel"></div>
-  <button id="sleep">😴 Call it a day (sleep)</button>
 </div>
 <div id="modal" hidden><div id="mbox"><div id="mbody"></div><div id="mopts"></div></div></div>
 <script src="../leaderboard.js"></script>
 <script src="../ad.js"></script>
 <script>
-const MAXDAY = 90, SLOTS = 3, RENT = 30;
-const CAP = { bench: 200, squat: 280, dead: 330 };
-const LNAME = { bench: 'Bench', squat: 'Squat', dead: 'Deadlift' };
-const FOODS = [
-  { n: 'Instant noodles', e: '🍜', c: 1, fuel: 25, prot: 3, fat: 0.4, mood: 1 },
-  { n: 'Chicken & rice', e: '🍗', c: 4, fuel: 35, prot: 30, fat: 0, mood: 2 },
-  { n: 'Protein shake', e: '🥤', c: 3, fuel: 10, prot: 25, fat: 0, mood: 1 },
-  { n: 'Bulk-up feast', e: '🍱', c: 9, fuel: 60, prot: 45, fat: 0.3, mood: 4 },
-  { n: 'Burger & fries', e: '🍔', c: 6, fuel: 45, prot: 12, fat: 1.2, mood: 8 },
+// ---------- data ----------
+// Training ladder: each exercise starts by itself once your Power (kg you can lift) reaches `at`; `g` = Power per second per level.
+const TRAIN = [
+  { n: 'Walk around the block', e: '🚶', at: 0, g: 0.0022, say: 'Left foot, right foot. You feel slightly less like a noodle.' },
+  { n: 'Pushups on the floor', e: '🤸', at: 0.4, g: 0.0083, say: 'One pushup! Then your face meets the floor.' },
+  { n: 'Dumbbell curls', e: '💪', at: 1.5, g: 0.028, say: 'A 2 kg dumbbell. It feels like a boulder.' },
+  { n: 'Bench press', e: '🛋️', at: 5, g: 0.078, say: 'The empty bar. Baby steps.' },
+  { n: 'Squats', e: '🦵', at: 14, g: 0.088, say: 'Legs shake. Brad nods in approval.' },
+  { n: 'Deadlift', e: '🏗️', at: 35, g: 0.092, say: 'Pick it up, put it down. Repeat forever.' },
+  { n: 'Tire flip', e: '🛞', at: 80, g: 0.21, say: 'A tractor tire. Why does it hate you?' },
+  { n: 'Lift a car', e: '🚗', at: 410, g: 0.48, say: 'The owner screams from the roof.' },
+  { n: 'Lift a bus', e: '🚌', at: 2020, g: 1.0, say: 'The kids on board cheer.' },
+  { n: 'Lift a house', e: '🏠', at: 9680, g: 2.3, say: 'The family inside says thanks for the elevator ride.' },
+  { n: 'Lift the Eiffel Tower', e: '🗼', at: 46450, g: 5.0, say: 'Paris is now 3 seconds closer to your gym.' },
+  { n: 'Lift a cruise ship', e: '🚢', at: 222950, g: 11.0, say: 'Ten thousand tourists wave from the deck.' },
+  { n: 'Lift Mount Everest', e: '🏔️', at: 1051070, g: 23.0, say: 'Climbers are now carried free of charge.' },
+  { n: 'Lift the Moon', e: '🌙', at: 5045120, g: 51.0, say: 'The tides stopped. Werewolves filed a complaint.' },
+  { n: 'LIFT THE EARTH', e: '🌍', at: 24216570, g: 0, boss: true },
 ];
-const JOBS = [
-  { n: 'Convenience store shift', e: '🏪', pay: 30, en: 25, mood: -3, fat: 0 },
-  { n: 'Bike food delivery', e: '🚲', pay: 40, en: 40, mood: -2, fat: 0.4, sore: 8 },
+const HUSTLE = [ // p = money per second per level
+  { n: 'Collect cans', e: '♻️', at: 0.05, p: 0.3 }, { n: 'Walk the neighbor\'s dogs', e: '🐕', at: 0.3, p: 1.4 }, { n: 'Hand out flyers', e: '📣', at: 1, p: 6.3 },
+  { n: 'Sell homemade protein bars', e: '🍫', at: 3, p: 29.0 }, { n: 'Carry grannies\' groceries', e: '👵', at: 8, p: 130.0 }, { n: 'Move furniture', e: '🛋️', at: 20, p: 620.0 },
+  { n: 'Arm-wrestle bets', e: '🤝', at: 45, p: 2800.0 }, { n: 'Club bouncer', e: '🕶️', at: 240, p: 13000.0 }, { n: 'Street strongman show', e: '🎪', at: 1270, p: 60000.0 },
+  { n: 'YouTube lifting channel', e: '🎥', at: 6220, p: 280000.0 }, { n: 'Car-lift ad sponsor', e: '🚙', at: 29860, p: 1300000.0 }, { n: 'Bus-lift movie stunt', e: '🎬', at: 143330, p: 5900000.0 },
+  { n: 'Mountain-moving contracts', e: '⛰️', at: 687970, p: 27000000.0 }, { n: 'Alien weightlifting deals', e: '👽', at: 3210530, p: 120000000.0 },
 ];
-const ITEMS = [
-  { id: 'member', n: 'Gym membership', e: '🏋️', c: 45, d: 'sessions are free' },
-  { id: 'wraps', n: 'Wrist wraps', e: '🩹', c: 30, d: 'bench +10%' },
-  { id: 'belt', n: 'Lifting belt', e: '🥋', c: 50, d: 'squat +12%, deadlift +8%' },
-  { id: 'straps', n: 'Lifting straps', e: '🪢', c: 25, d: 'deadlift +15%' },
-  { id: 'shoes', n: 'Flat gym shoes', e: '👟', c: 60, d: 'all lifts +5%' },
-  { id: 'creatine', n: 'Creatine tub', e: '🧪', c: 45, d: 'muscle growth +25%' },
-  { id: 'roller', n: 'Foam roller', e: '🧻', c: 20, d: 'recover 15 extra soreness a night' },
-  { id: 'prep', n: 'Meal-prep boxes', e: '🥡', c: 30, d: 'food costs 25% less' },
-  { id: 'app', n: 'Workout log app', e: '📱', c: 20, d: '+3 mood every session' },
+const FOODS = [ // m = Power multiplier while it lasts, t = seconds, f = fuel restored
+  { n: 'Stale bread', e: '🍞', c: 2, f: 30, m: 1.1, t: 30 }, { n: 'Boiled eggs', e: '🥚', c: 25, f: 35, m: 1.3, t: 45 }, { n: 'Chicken & rice', e: '🍗', c: 250, f: 45, m: 1.7, t: 60 },
+  { n: 'Juicy steak', e: '🥩', c: 2500, f: 55, m: 2.3, t: 75 }, { n: 'Protein shake feast', e: '🥤', c: 28000, f: 65, m: 3, t: 90 }, { n: 'Dragon steak', e: '🐉', c: 300000, f: 80, m: 4.5, t: 100 },
+  { n: 'Cosmic burger', e: '🍔', c: 3500000, f: 100, m: 7, t: 120 },
 ];
-const IB = { wraps: { bench: 1.1 }, belt: { squat: 1.12, dead: 1.08 }, straps: { dead: 1.15 }, shoes: { bench: 1.05, squat: 1.05, dead: 1.05 } };
-const TITLES = [[0, 'Human Twig'], [110, 'Skinny Newbie'], [160, 'Gym Curious'], [210, 'Gym Regular'], [270, 'Gym Rat'], [340, 'Iron Addict'],
-  [420, 'Local Beast'], [500, 'Gym Legend'], [600, 'Mr. Olympia Dreamer']];
-const titleOf = (t) => TITLES.filter((x) => t >= x[0]).pop()[1];
+const GEAR = [ // pw = Power multiplier, mo = money multiplier
+  { id: 'sneakers', n: 'Decent sneakers', e: '👟', c: 36, pw: 1.25, d: 'Power x1.25' }, { id: 'cards', n: 'Business cards', e: '💳', c: 120, mo: 1.4, d: 'Money x1.4' },
+  { id: 'mat', n: 'Yoga mat', e: '🧘', c: 360, pw: 1.25, d: 'Power x1.25' }, { id: 'autoeat', n: 'Meal-prep plan', e: '🥡', c: 2400, d: 'Auto-eats the best food you can afford (max 10% of your cash)' }, { id: 'chalk', n: 'Chalk bucket', e: '🪣', c: 1500, pw: 1.3, d: 'Power x1.3' },
+  { id: 'phone', n: 'Smartphone', e: '📱', c: 2700, mo: 1.5, d: 'Money x1.5' }, { id: 'wraps', n: 'Wrist wraps', e: '🩹', c: 10500, pw: 1.3, d: 'Power x1.3' },
+  { id: 'social', n: 'Social media account', e: '📸', c: 27000, mo: 1.6, d: 'Money x1.6' }, { id: 'belt', n: 'Lifting belt', e: '🥋', c: 75000, pw: 1.4, d: 'Power x1.4' },
+  { id: 'straps', n: 'Lifting straps', e: '🪢', c: 240000, pw: 1.4, d: 'Power x1.4' }, { id: 'agent', n: 'Talent agent', e: '🕴️', c: 360000, mo: 1.8, d: 'Money x1.8' },
+  { id: 'creatine', n: 'Creatine tub', e: '🧪', c: 1200000, pw: 1.5, d: 'Power x1.5' }, { id: 'merch', n: 'Merch store', e: '👕', c: 2700000, mo: 2, d: 'Money x2' },
+  { id: 'boots', n: 'Gravity boots', e: '🥾', c: 7500000, pw: 1.6, d: 'Power x1.6' }, { id: 'empire', n: 'Sponsor empire', e: '🏢', c: 24000000, mo: 2.2, d: 'Money x2.2' },
+  { id: 'alien', n: 'Alien dumbbell', e: '👽', c: 60000000, pw: 1.8, d: 'Power x1.8' }, { id: 'armor', n: 'Power armor', e: '🤖', c: 450000000, pw: 2, d: 'Power x2' },
+  { id: 'hole', n: 'Black hole barbell', e: '🕳️', c: 2700000000, pw: 2.2, d: 'Power x2.2' },
+];
+const STEPS = [0, 3, 60, 2500, 40000]; // Power where each body picture starts
+const DRAIN = 100 / 150; // fuel lost per second
 
+// ---------- state ----------
+const fresh = () => ({ pow: 0, cash: 0, fuel: 60, food: null, boost: null, tl: TRAIN.map((t, i) => (i === 0 ? 1 : 0)), hl: HUSTLE.map(() => 0), gear: {}, secs: 0, won: false, rev: 0, last: Date.now(), evT: 70, ev: null, msg: 'You weigh 48 kg and Brad called you "a coat hanger". He starts walking on his own. Everything starts small.' });
+const read = () => { let s; try { s = JSON.parse(localStorage.getItem('gymrat3-save')); } catch {} return s && s.tl ? s : fresh(); };
+let S = read();
+const save = () => { S.last = Date.now(); S.rev = (S.rev || 0) + 1; // the cloud keeps the save with the higher rev whole
+  try { localStorage.setItem('gymrat3-save', JSON.stringify(S)); } catch {} };
 const rnd = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), $ = (s) => document.querySelector(s);
-const has = (id) => !!S.items[id];
-const total = () => Math.round(S.lift.bench + S.lift.squat + S.lift.dead);
-const price = (c) => Math.ceil(c * (has('prep') ? 0.75 : 1));
-const fresh = () => ({ day: 1, slot: 0, cash: 20, energy: 100, fuel: 50, prot: 20, mood: 60, sore: 0, muscle: 0, fat: 0, stim: 0, injured: 0, streak: 0, trained: false,
-  lift: { bench: 20, squat: 30, dead: 40 }, items: {}, buff: null, ev: null, lastEv: '', over: false, msg: 'Day 1. You weigh 48 kg and the gym bro called you "a coat hanger". Time to change that.' });
-let S;
-try { S = JSON.parse(localStorage.getItem('gymrat-save')); } catch {}
-if (!S || !S.lift) S = fresh();
-const save = () => { try { localStorage.setItem('gymrat-save', JSON.stringify(S)); } catch {} };
-const say = (m) => { S.msg = m; return m; };
+const fmt = (n) => { if (n < 1000) return n < 10 ? (+n.toFixed(n < 0.1 ? 4 : 2)) + '' : n < 100 ? n.toFixed(1).replace(/\.0$/, '') : Math.round(n) + ''; const u = ['K', 'M', 'B', 'T', 'Qa', 'Qi']; let i = -1; while (n >= 1000 && i < u.length - 1) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.round(n)) + u[i]; };
+const clock = (s) => `${s >= 3600 ? Math.floor(s / 3600) + 'h ' : ''}${Math.floor(s / 60) % 60}m ${Math.floor(s % 60)}s`;
 
-// ---------- game logic (returns a message; no DOM) ----------
-function quality() {
-  const eF = 0.5 + S.energy / 200, mF = 0.7 + S.mood / 200, sF = 1 - S.sore / 200;
-  const fF = S.fuel < 20 ? 0.5 : S.fuel < 45 ? 0.8 : S.fuel <= 110 ? 1 : 0.9;
-  return eF * mF * sF * fF * (S.streak >= 5 ? 1.1 : 1) * (S.buff ? S.buff.m : 1);
-}
-function useSlot() { if (++S.slot >= SLOTS) return night(); return ''; }
-function can(cost) { return !S.over && !S.ev && S.energy >= cost && S.slot < SLOTS; }
-function train(l) { // l: bench | squat | dead | cardio | home
-  const home = l === 'home', cardio = l === 'cardio', gymFee = home ? 0 : has('member') ? 0 : 3;
-  const cost = home ? 15 : cardio ? 20 : 30;
-  if (!can(cost) || S.injured || S.cash < gymFee) return '';
-  S.cash -= gymFee; S.energy -= cost; S.fuel = Math.max(0, S.fuel - (cardio ? 15 : 10));
-  if (cardio) { const b = Math.min(S.fat, 0.7 * (0.6 + S.mood / 200)); S.fat -= b; S.mood = clamp(S.mood + 2, 0, 100); return say(`Cardio done. ${b ? `Burned ${b.toFixed(1)} kg of fat.` : 'You have no fat to lose, you are a noodle.'}`) + useSlot(); }
-  if (S.sore > 70 && rnd() < (S.sore - 70) / 100) {
-    S.injured = 2; S.mood = clamp(S.mood - 15, 0, 100);
-    return say('Ouch! You trained while wrecked and tweaked something. No lifting for 2 days.') + useSlot();
-  }
-  const lift = home ? 'bench' : l, q = quality() * (home ? 0.35 : 1);
-  const bonus = Object.keys(IB).reduce((a, id) => a * (has(id) && IB[id][lift] || 1), 1);
-  const g = 3.6 * Math.max(0.03, 1 - S.lift[lift] / CAP[lift]) * q * bonus * (0.85 + rnd() * 0.3);
-  S.lift[lift] += g; S.stim += (home ? 3 : 10) * (0.7 + S.mood / 200);
-  S.sore = clamp(S.sore + (home ? 8 : 22), 0, 100); S.mood = clamp(S.mood + 3 + (has('app') ? 3 : 0), 0, 100); S.trained = true;
-  if (S.buff && !home && --S.buff.n <= 0) S.buff = null;
-  const lines = g > 3 ? ['New PR energy!', 'Smooth and heavy.', 'The bar flew up.'] : g > 1.5 ? ['Solid set.', 'Felt good.', 'Grind, grind, grind.'] : ['Slow day...', 'The bar felt heavy.', 'Eat and rest more!'];
-  const msg = `${home ? 'Pushups on the floor' : LNAME[lift]}: +${g.toFixed(1)} kg. ${lines[rnd() * 3 | 0]}`;
-  S.lastGain = { lift, g };
-  return say(msg) + useSlot();
-}
-function eat(i) {
-  const f = FOODS[i], c = price(f.c);
-  if (S.over || S.ev || S.cash < c || S.fuel >= 130) return '';
-  S.cash -= c; S.fuel = Math.min(150, S.fuel + f.fuel); S.prot = Math.min(100, S.prot + f.prot); S.fat += f.fat; S.mood = clamp(S.mood + f.mood, 0, 100);
-  return say(`${f.n}. ${S.fuel > 110 ? 'You are STUFFED. Extra food turns into fat tonight.' : f.prot >= 25 ? 'Muscle building material.' : 'Fuel in the tank.'}`);
-}
-function work(i) {
-  const j = JOBS[i];
-  if (!can(j.en)) return '';
-  S.cash += j.pay; S.energy -= j.en; S.mood = clamp(S.mood + j.mood, 0, 100); S.fat = Math.max(0, S.fat - j.fat); S.sore = clamp(S.sore + (j.sore || 0), 0, 100);
-  return say(`${j.n}: +$${j.pay}. Rent is due every 7th day ($${RENT}).`) + useSlot();
-}
-function rest(kind) {
-  if (!can(0)) return '';
-  if (kind === 'mirror') { S.mood = clamp(S.mood + 8 + Math.min(8, S.muscle / 2), 0, 100); S.energy = Math.max(0, S.energy - 5); return say(S.muscle < 3 ? 'You flex at the mirror. Two veins and a dream.' : 'You flex. The mirror flexes back. Confidence up.') + useSlot(); }
-  S.sore = Math.max(0, S.sore - 30); S.energy = Math.min(100, S.energy + 35); S.mood = clamp(S.mood + 2, 0, 100);
-  return say('Nap, stretch, scroll. Soreness down, energy up.') + useSlot();
-}
-function buy(id) {
-  const it = ITEMS.find((x) => x.id === id);
-  if (S.over || S.ev || has(id) || S.cash < it.c) return '';
-  S.cash -= it.c; S.items[id] = 1; return say(`Bought ${it.n}: ${it.d}.`);
-}
-function sleep() { // skip the remaining slots of the day
-  if (S.over || S.ev) return '';
-  S.slot = SLOTS; return night();
-}
-function night() {
-  let out = [], kg0 = S.muscle;
-  const protF = Math.min(1, S.prot / 45), grow = S.stim * 0.0065 * protF * (has('creatine') ? 1.25 : 1) * (0.8 + S.mood / 250);
-  S.muscle += grow;
-  if (S.fuel < 15) { S.muscle = Math.max(0, S.muscle - 0.15); S.mood = clamp(S.mood - 8, 0, 100); out.push('You went to bed starving and lost a little muscle.'); }
-  S.fat = Math.max(0, S.fat + Math.max(0, S.fuel - 100) * 0.04 - (S.fuel < 35 ? 0.15 : 0.03));
-  S.fuel = Math.max(0, S.fuel - 45); S.prot *= 0.25; S.stim = 0;
-  S.sore = Math.max(0, S.sore - 35 - (has('roller') ? 15 : 0));
-  S.energy = S.mood < 25 ? 80 : 100;
-  if (S.injured) S.injured--;
-  if (S.trained) { S.streak++; S.mood = clamp(S.mood + 2, 0, 100); } else { S.streak = 0; S.mood = clamp(S.mood - 4, 0, 100); }
-  S.mood += (50 - S.mood) * 0.08;
-  if (S.day % 7 === 0) {
-    const paid = Math.min(RENT, S.cash); S.cash -= paid;
-    if (paid < RENT) { S.mood = clamp(S.mood - 20, 0, 100); out.push(`Rent day: you could only pay $${paid}. Mom gave you THE LOOK. Mood hit.`); } else out.push(`Rent day: paid Mom $${RENT}.`);
-  }
-  const gained = S.muscle - kg0;
-  out.unshift(S.trained ? `Muscle while you slept: +${gained.toFixed(2)} kg${protF < 0.6 ? ' (eat more protein!)' : ''}.` : 'No training today. Streak lost.');
-  S.recap = out; S.trained = false; S.slot = 0; S.day++;
-  if (S.day > MAXDAY) { S.over = true; S.ev = null; try { localStorage.setItem('gymrat-best', Math.max(+localStorage.getItem('gymrat-best') || 0, total())); } catch {} return ''; }
-  S.ev = rnd() < 0.55 ? pickEvent() : null;
-  return '';
+// ---------- rules ----------
+const gearMult = (k) => GEAR.reduce((a, g) => a * (S.gear[g.id] && g[k] || 1), 1);
+const fuelF = () => 0.5 + 0.5 * S.fuel / 100;
+const foodM = () => (S.food ? S.food.m : 1) * (S.boost ? S.boost.m : 1);
+const pMult = () => gearMult('pw') * fuelF() * foodM();
+const mMult = () => gearMult('mo') * (S.boost ? S.boost.m : 1);
+const unlockedT = (i) => S.tl[i] > 0, unlockedH = (i) => S.hl[i] > 0;
+const readyT = (i) => !TRAIN[i].boss && !S.tl[i] && S.pow >= TRAIN[i].at, readyH = (i) => !S.hl[i] && S.pow >= HUSTLE[i].at;
+function unlockT(i) { if (!readyT(i) || S.won) return false; S.tl[i] = 1; return true; }
+function unlockH(i) { if (!readyH(i) || S.won) return false; S.hl[i] = 1; return true; }
+const costTL = (i) => Math.ceil(20 * 5 ** i * 1.5 ** Math.max(0, S.tl[i] - 1)), costHL = (i) => Math.ceil(12 * 5 ** i * 1.5 ** Math.max(0, S.hl[i] - 1));
+const pps = () => TRAIN.reduce((a, t, i) => a + S.tl[i] * t.g, 0) * pMult();
+const cps = () => HUSTLE.reduce((a, h, i) => a + S.hl[i] * h.p, 0) * mMult();
+const topT = () => { let k = 0; TRAIN.forEach((t, i) => { if (unlockedT(i) && !t.boss) k = i; }); return k; };
+const topH = () => { let k = 0; HUSTLE.forEach((h, i) => { if (unlockedH(i)) k = i; }); return k; };
+const earthReady = () => !S.won && S.pow >= TRAIN[TRAIN.length - 1].at;
+function eat(i) { const f = FOODS[i]; if (S.cash < f.c || S.won) return false; S.cash -= f.c; S.fuel = Math.min(100, S.fuel + f.f); if (!S.food || f.m >= S.food.m || S.food.t < 10) S.food = { m: f.m, t: f.t, n: f.e }; else S.food.t += f.t / 2; return true; }
+function buyGear(id) { const g = GEAR.find((x) => x.id === id); if (S.gear[id] || S.cash < g.c || S.won) return false; S.cash -= g.c; S.gear[id] = 1; return true; }
+function buyTL(i) { const c = costTL(i); if (S.cash < c || !unlockedT(i) || TRAIN[i].boss || S.won) return false; S.cash -= c; S.tl[i]++; return true; }
+function buyHL(i) { const c = costHL(i); if (S.cash < c || !unlockedH(i) || S.won) return false; S.cash -= c; S.hl[i]++; return true; }
+function tick(dt) {
+  if (S.won) return;
+  S.secs += dt; S.fuel = Math.max(0, S.fuel - DRAIN * dt);
+  if (S.food && (S.food.t -= dt) <= 0) S.food = null;
+  if (S.boost && (S.boost.t -= dt) <= 0) S.boost = null;
+  S.pow += pps() * dt; S.cash += cps() * dt;
+  if (S.gear.autoeat && !S.food) { const k = FOODS.map((f, i) => [f, i]).filter(([f]) => f.c <= S.cash * 0.1).pop(); if (k) eat(k[1]); }
+  if (!S.ev && (S.evT -= dt) <= 0) { S.evT = 80 + rnd() * 60; { const pool = EVENTS.filter((e) => !!e.bad === (rnd() < 0.35)); S.ev = pool[rnd() * pool.length | 0].id; } }
 }
 
-// ---------- morning events: [id, when, text, [[label, fn]]] ----------
+// ---------- random events (rewards scale with your current income) ----------
+const ev$ = (sec) => Math.max(5, (cps() + HUSTLE[topH()].p * mMult() * 2) * sec), evP = (sec) => Math.max(0.002, (pps() + TRAIN[topT()].g * pMult() * 2) * sec);
 const EVENTS = [
-  ['spot', () => total() > 100, '🦍 A huge guy at the rack grunts: "Need a spot, bro?"', [
-    ['Go heavy with the spotter', () => { if (rnd() < 0.6) { const l = ['bench', 'squat', 'dead'][rnd() * 3 | 0]; S.lift[l] += 5; S.mood += 8; return `He yells "LIGHT WEIGHT!" You hit a ${LNAME[l]} PR: +5 kg.`; } S.sore = clamp(S.sore + 30, 0, 100); S.mood -= 8; return 'The bar crushed you. He lifted it off with one finger. Embarrassing.'; }],
-    ['Politely decline', () => 'You keep it safe today.']]],
-  ['pre', () => true, '⚡ A gym bro offers a scoop of his pre-workout. "It is only 400mg of caffeine."', [
-    ['Chug it', () => { S.energy = 100; S.mood += 10; if (rnd() < 0.3) { S.fuel = Math.max(0, S.fuel - 20); S.mood -= 12; return 'Your heart is in your ears and you cannot sit still. Fuel and mood drop.'; } S.buff = { m: 1.25, n: 2 }; return 'COLORS ARE LOUDER. Next 2 sessions hit +25%.'; }],
-    ['No thanks', () => 'You pass. Your heart thanks you.']]],
-  ['mom', () => true, '👩 Mom left a giant breakfast on the table: "Eat, you are too skinny!"', [
-    ['Eat it all', () => { S.fuel = Math.min(150, S.fuel + 35); S.prot = Math.min(100, S.prot + 20); S.mood += 5; return 'Eggs, rice, more eggs. Mom smiles.'; }],
-    ['Skip it', () => 'Mom sighs. You feel bad.']]],
-  ['cash', () => true, '💵 You find $15 on the sidewalk on the way to the gym.', [['Nice!', () => { S.cash += 15; return '+$15.'; }]]],
-  ['laugh', () => S.muscle < 4, '🤡 Classmates call you "Twig" in the hallway.', [
-    ['Ignore it', () => { S.mood -= 8; return 'It stings more than you let on.'; }],
-    ['Vow revenge', () => { S.mood += 6; S.buff = { m: 1.2, n: 3 }; return 'Rage fuel! Next 3 sessions hit +20%.'; }]]],
-  ['rack', () => true, '🙄 Someone is doing curls in the squat rack. Again.', [
-    ['Wait politely', () => { S.energy -= 10; return 'You wait 20 minutes. Energy -10.'; }],
-    ['Ask to work in', () => { if (rnd() < 0.6) { S.mood += 5; return 'He says "sure bro". Gym friendship unlocked.'; } S.mood -= 6; return 'He gives you the dead-eyed stare. Mood -6.'; }]]],
-  ['selfie', () => S.muscle > 6, '📸 Someone filmed your workout and it is going semi-viral!', [
-    ['Embrace it', () => { S.cash += 25; S.mood += 10; return '+$25 from a sponsor DM, +10 mood.'; }],
-    ['Delete the app', () => 'You stay humble.']]],
-  ['sushi', () => true, '🍣 Gas-station sushi for $2. The label says "best before: yesterday".', [
-    ['Eat it', () => { S.cash -= 2; if (rnd() < 0.5) { S.energy -= 40; S.fuel = Math.max(0, S.fuel - 30); S.mood -= 10; return 'Food poisoning. You will not be lifting well today.'; } S.fuel += 20; S.prot = Math.min(100, S.prot + 10); return 'Somehow fine. Cheap protein!'; }],
-    ['Pass', () => 'Good call.']]],
-  ['crush', () => S.muscle > 8, '👀 Someone glances at your arms across the gym.', [
-    ['Flex casually', () => { S.mood += 12; if (rnd() < 0.25) { S.sore = clamp(S.sore + 20, 0, 100); return 'You dropped a dumbbell on your foot. Smooth. Mood up anyway.'; } return 'Confidence +12.'; }],
-    ['Pretend not to notice', () => { S.mood += 4; return 'Mood +4.'; }]]],
-  ['sale', () => true, '🛒 Supplement store flash sale: protein bars $8 for a whole box.', [
-    ['Buy a box ($8)', () => { if (S.cash < 8) return 'You cannot afford it.'; S.cash -= 8; S.prot = Math.min(100, S.prot + 40); S.fuel += 20; return 'Protein +40, fuel +20.'; }],
-    ['Pass', () => 'Maybe next time.']]],
-  ['wrist', () => true, '🦴 Your wrist has a weird twinge this morning.', [
-    ['Wrap it and rest', () => { S.sore = Math.max(0, S.sore - 10); S.energy -= 5; return 'Probably fine now.'; }],
-    ['Train through it', () => { if (rnd() < 0.3) { S.injured = 2; return 'It was not fine. No lifting for 2 days.'; } S.mood += 3; return 'It was fine. Probably.'; }]]],
-  ['coach', () => total() > 80, '🧓 A retired powerlifter watches you and offers a free form tip.', [
-    ['Listen carefully', () => { S.buff = { m: 1.25, n: 3 }; return 'Chest up, tight back. Next 3 sessions hit +25%.'; }],
-    ['"I got this"', () => { S.mood += 2; return 'He shrugs and walks away.'; }]]],
-  ['bbq', () => true, '🍖 Friends invite you to all-you-can-eat BBQ. They are paying.', [
-    ['Eat like a champion', () => { S.fuel = Math.min(150, S.fuel + 50); S.prot = Math.min(100, S.prot + 30); S.fat += 0.8; S.mood += 10; return 'Fuel +50, protein +30, a little fat. Worth it.'; }],
-    ['Stay disciplined', () => { S.mood -= 2; return 'You eat a boiled egg alone.'; }]]],
+  { id: 'cat', t: '🐈 A cat has fallen asleep on your equipment and will not move.', o: [['Train with the cat on top', () => { S.boost = { m: 2, t: 40 }; return 'Cat-assisted gains! x2 for 40 seconds.'; }], ['Wait for the cat', () => 'The cat wakes up. Nothing happens. It judges you.']] },
+  { id: 'granny', t: '👵 A tiny grandma asks you to carry her shopping bags. They weigh 40 kg. What is in them?!', o: [['Carry them', () => { const c = ev$(45); S.cash += c; S.pow += evP(15); return `Bricks! She tips you $${fmt(c)}.`; }], ['Refuse politely', () => 'She carries them herself. Faster than you.']] },
+  { id: 'pigeon', t: '🐦 A pigeon snatches your lunch and flies off.', o: [['Chase it', () => { if (rnd() < 0.5) { S.fuel = Math.min(100, S.fuel + 40); return 'You caught it! (The sandwich, not the bird.) Fuel +40.'; } S.fuel = Math.max(0, S.fuel - 20); return 'The pigeon wins. Fuel -20.'; }], ['Let it go', () => 'May it enjoy the gains.']] },
+  { id: 'guru', t: '🧙 A mysterious guru offers "ancient protein powder" for a small fee. The jar glows slightly.', o: [['Pay him', () => { const c = Math.min(S.cash, ev$(30)); S.cash -= c; const r = rnd(); if (r < 0.45) { S.boost = { m: 3, t: 60 }; return 'IT WORKS! x3 Power for 60 seconds.'; } if (r < 0.75) { S.fuel = 100; return 'Strawberry flavored placebo. Fuel full anyway.'; } return 'It was gravel. You lost the money.'; }], ['No thanks', () => 'The guru vanishes in smoke.']] },
+  { id: 'viral', t: '📱 A video of your workout blew up online. Comments are mostly "WHAT IS HE LIFTING".', o: [['Lean into the meme', () => { const c = ev$(90); S.cash += c; return `Brand deals roll in: +$${fmt(c)}.`; }], ['Delete the app', () => 'You stay humble.']] },
+  { id: 'brad', t: '😤 Brad the gym bro challenges you to an arm-wrestling match for his lunch money.', o: [['Accept', () => { if (rnd() < 0.6) { const c = ev$(60); S.cash += c; return `You slammed his hand down! +$${fmt(c)}. Brad blames the pigeon.`; } S.fuel = Math.max(0, S.fuel - 15); return 'Brad won. He will talk about it for weeks. Fuel -15.'; }], ['"Not today, Brad"', () => 'Brad flexes at his own reflection instead.']] },
+  { id: 'bus', t: '🚌 A city bus broke down in front of the gym. The driver asks if anyone can push it.', o: [['PUSH THE BUS', () => { const p = evP(60), c = ev$(40); S.pow += p; S.cash += c; return `The passengers applaud! +${fmt(p)} Power and +$${fmt(c)}.`; }], ['Call a tow truck', () => 'Responsible and boring.']] },
+  { id: 'ghost', t: '👻 A ghost in the old squat rack whispers: "Ten thousand years... of leg day."', o: [['Train with the ghost', () => { S.boost = { m: 2.5, t: 45 }; return 'Spooky gains! x2.5 for 45 seconds.'; }], ['Leave quickly', () => 'You skip the haunted rack.']] },
+  { id: 'alien', t: '👽 A UFO lands in the parking lot. An alien walks in and politely asks for a spot on the bench.', o: [['Spot the alien', () => { const p = evP(120); S.pow += p; S.boost = { m: 2, t: 60 }; return `It leaves a glowing plate. +${fmt(p)} Power and x2 for 60 s.`; }], ['Run away', () => 'The alien shrugs and does cardio.']] },
+  { id: 'bbq', t: '🍖 Friends invite you to all-you-can-eat BBQ. They are paying.', o: [['Eat like a champion', () => { S.fuel = 100; S.food = { m: 2, t: 60, n: '🍖' }; return 'Fuel full and x2 for 60 seconds.'; }], ['Stay disciplined', () => 'You eat a boiled egg alone.']] },
+  { id: 'contest', t: '🏆 A local strongman contest flyer: winner gets a trophy and a big check.', o: [['Enter!', () => { if (rnd() < 0.7) { const c = ev$(150); S.cash += c; return `YOU WON! Trophy and $${fmt(c)}.`; } return 'Second to last. The last guy was a mannequin.'; }], ['Skip it', () => 'There will be other contests.']] },
+  // ---- bad news (about a third of events): debuffs are boosts below x1, money losses are a share of your cash
+  { id: 'pull', bad: 1, t: '🤕 RIP. You felt something pop in your shoulder mid-set.', o: [['Push through the pain', () => { if (rnd() < 0.5) { S.boost = { m: 0.4, t: 90 }; return 'Bad idea. Power x0.4 for 90 seconds.'; } return 'You got lucky. It was just a cramp.'; }], ['Rest and ice it ($)', () => { const c = Math.min(S.cash, S.cash * 0.06); S.cash -= c; S.boost = { m: 0.8, t: 25 }; return `Paid $${fmt(c)} for ice and sulking. Power x0.8 for 25 seconds.`; }]] },
+  { id: 'thief', bad: 1, t: '🦹 A pickpocket grabs your wallet in the gym lobby!', o: [['Chase him!', () => { if (rnd() < 0.5) return 'You tackled him and got it back. He apologized.'; const c = S.cash * 0.15; S.cash -= c; S.fuel = Math.max(0, S.fuel - 15); return `He got away. You lost $${fmt(c)} and your breath.`; }], ['Let him go', () => { const c = S.cash * 0.08; S.cash -= c; return `Gone: $${fmt(c)}. Always lock your locker.`; }]] },
+  { id: 'rent', bad: 1, t: '🏠 The landlord knocks: "Rent is due. Now."', o: [['Pay up', () => { const c = S.cash * 0.12; S.cash -= c; return `Paid $${fmt(c)}. Brad offers a fist bump of sympathy.`; }], ['Hide in the closet', () => { if (rnd() < 0.5) return 'He gave up and left a sticky note.'; S.boost = { m: 0.6, t: 60 }; return 'He found you. Embarrassing. Income and Power x0.6 for 60 seconds.'; }]] },
+  { id: 'closed', bad: 1, t: '🚧 The gym is closed for a surprise health inspection.', o: [['Train in the parking lot', () => { S.boost = { m: 0.7, t: 45 }; return 'Asphalt gains. Power x0.7 for 45 seconds.'; }], ['Wait it out', () => { S.boost = { m: 0.3, t: 30 }; return 'Boredom is a debuff. x0.3 for 30 seconds.'; }]] },
+  { id: 'sushi', bad: 1, t: '🍣 Gas-station sushi, $2. The label says "best before: yesterday".', o: [['Eat it', () => { if (rnd() < 0.5) { S.fuel = 0; S.boost = { m: 0.5, t: 50 }; return 'Food poisoning. Fuel 0 and Power x0.5 for 50 seconds.'; } S.fuel = Math.min(100, S.fuel + 30); return 'Somehow fine. Cheap fuel!'; }], ['Pass', () => 'Good call.']] },
+  { id: 'rumor', bad: 1, t: '🗣️ Brad spread a rumor that you use fake weights. The whole gym is whispering.', o: [['Prove him wrong', () => { if (rnd() < 0.5) { S.boost = { m: 1.5, t: 40 }; return 'You lifted in front of everyone! Respect. x1.5 for 40 seconds.'; } S.boost = { m: 0.6, t: 45 }; return 'You choked under the pressure. x0.6 for 45 seconds.'; }], ['Ignore it', () => { S.boost = { m: 0.85, t: 40 }; return 'Awkward vibes. x0.85 for 40 seconds.'; }]] },
+  { id: 'dark', t: '🔌 Power outage! The gym is pitch black but the weights still work.', o: [['Train in the dark', () => { const p = evP(40); S.pow += p; return `Ninja mode: +${fmt(p)} Power.`; }], ['Take a nap', () => { S.fuel = Math.min(100, S.fuel + 15); return 'Free rest. Fuel +15.'; }]] },
 ];
-function pickEvent() {
-  const ok = EVENTS.filter((e) => e[1]() && e[0] !== S.lastEv);
-  const e = ok[rnd() * ok.length | 0]; S.lastEv = e[0]; return e[0];
-}
-function resolveEvent(i) {
-  const e = EVENTS.find((x) => x[0] === S.ev);
-  if (!e) return '';
-  const m = e[3][i][1](); S.ev = null;
-  S.mood = clamp(S.mood, 0, 100); S.sore = clamp(S.sore, 0, 100); S.energy = clamp(S.energy, 0, 100); S.cash = Math.max(0, S.cash);
-  return say(m);
-}
 
-// ---------- drawing ----------
-const BARS = [['ENERGY', 'energy', '#4ad3ff', '⚡'], ['FULLNESS', 'fuel', '#ffb84a', '🍽️'], ['PROTEIN', 'prot', '#ff6b8b', '🥩'], ['MOOD', 'mood', '#7dff9a', '😊'], ['SORENESS', 'sore', '#b46bff', '🔥']];
-let tab = 'train', busy = false;
-function modal(html, opts) {
-  $('#mbody').innerHTML = html; const b = $('#mopts'); b.innerHTML = '';
-  for (const [label, fn] of opts) { const el = document.createElement('button'); el.textContent = label; el.onclick = () => { $('#modal').hidden = true; fn(); }; b.append(el); }
-  $('#modal').hidden = false;
-}
-const stage = (m) => m < 2 ? 0 : m < 7 ? 1 : m < 14 ? 2 : 3, STAGE_LO = [0, 2, 7, 14], STAGE_HI = [2, 7, 14, 24];
-function setHero(pump) {
-  const st = stage(S.muscle), t = clamp((S.muscle - STAGE_LO[st]) / (STAGE_HI[st] - STAGE_LO[st]), 0, 1), h = $('#hero');
-  if (!h.src.endsWith(`c${st}.webp`)) h.src = `img/c${st}.webp`;
-  h.style.transform = `translateX(-50%) scale(${(0.94 + 0.12 * t + Math.min(S.fat, 12) * 0.022).toFixed(3)}, ${(0.98 + 0.04 * t).toFixed(3)})`;
-  h.style.height = `${[78, 80, 78, 84][st]}%`;
-  h.classList.toggle('pump', !!pump);
-}
-function render(pump) {
-  $('#day').textContent = `Day ${Math.min(S.day, MAXDAY)}/${MAXDAY}${S.injured ? ' 🤕' : ''}`;
-  $('#slots').innerHTML = ['🌅', '☀️', '🌙'].map((e, i) => `<span style="opacity:${i < S.slot ? 0.2 : 1}">${e}</span>`).join('');
-  $('#cash').textContent = `$${S.cash}`;
-  $('#tint').style.background = ['#ff9f4333', '#ffffff00', '#2b1a7a66'][Math.min(2, S.slot)];
-  $('#bubble').textContent = S.msg;
-  setHero(pump);
-  $('#bars').innerHTML = BARS.map(([n, k, c, e]) => `<div class="bar"><em>${e}</em><div>${n}<i><b style="width:${clamp(S[k], 0, 100)}%;background-color:${c}"></b></i></div></div>`).join('');
-  $('#bw').textContent = `${(48 + S.muscle + S.fat).toFixed(1)} kg · streak ${S.streak}🔥`;
-  $('#title').textContent = titleOf(total());
-  $('#lifts').innerHTML = Object.keys(CAP).map((k) => `<div class="lift" style="--p:${Math.min(100, S.lift[k] / CAP[k] * 100)}%"><i>${{ bench: '🛋️', squat: '🦵', dead: '🏗️' }[k]}</i><small>${LNAME[k]} kg</small><b>${Math.round(S.lift[k])}</b></div>`).join('');
-  $('#tabs').innerHTML = [['train', '🏋️ Train'], ['eat', '🍗 Eat'], ['work', '💼 Work'], ['rest', '😴 Rest'], ['shop', '🛒 Shop']].map(([k, n]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('');
-  $('#tabs').onclick = (e) => { const t = e.target.dataset.t; if (t) { tab = t; render(); } };
-  const rows = []; const row = (e, n, r, fn, dis, cls) => rows.push({ h: `<button ${dis ? 'disabled' : ''} class="${cls || ''}">${e} ${n}<span>${r}</span></button>`, fn });
-  const free = has('member') ? 'free' : '$3';
-  if (tab === 'train') {
-    for (const l of Object.keys(CAP)) row('🏋️', LNAME[l], `${free} · -30 energy`, () => act(() => train(l), true), !can(30) || S.injured || (!has('member') && S.cash < 3));
-    row('🏃', 'Cardio (burn fat)', `${free} · -20 energy`, () => act(() => train('cardio')), !can(20) || (!has('member') && S.cash < 3));
-    row('🤸', 'Pushups at home', 'free · -15 energy · weak', () => act(() => train('home'), true), !can(15) || S.injured);
-  } else if (tab === 'eat') {
-    FOODS.forEach((f, i) => row(f.e, f.n, `$${price(f.c)} · fuel +${f.fuel}${f.prot > 10 ? ` · protein +${f.prot}` : ''}`, () => act(() => eat(i)), S.cash < price(f.c) || S.fuel >= 130 || S.ev || S.over));
-    rows.push({ h: '<p class="sm" style="margin:4px">Eating is free of time. Fuel drops 45 every night. Protein turns your workouts into muscle. Over 100 fuel becomes fat.</p>' });
-  } else if (tab === 'work') {
-    JOBS.forEach((j, i) => row(j.e, j.n, `+$${j.pay} · -${j.en} energy`, () => act(() => work(i)), !can(j.en)));
-    rows.push({ h: `<p class="sm" style="margin:4px">Rent is $${RENT} every 7th day. Skip it and Mom ruins your mood.</p>` });
-  } else if (tab === 'rest') {
-    row('🛋️', 'Nap & stretch', 'soreness -30 · energy +35', () => act(() => rest('nap')), !can(0));
-    row('🪞', 'Flex in the mirror', 'mood up', () => act(() => rest('mirror')), !can(0));
-  } else {
-    for (const it of ITEMS) row(it.e, it.n, has(it.id) ? 'owned ✓' : `$${it.c} · ${it.d}`, () => act(() => buy(it.id)), has(it.id) || S.cash < it.c || S.ev || S.over, has(it.id) ? 'own' : '');
-  }
-  $('#panel').innerHTML = rows.map((r) => r.h).join('');
-  [...$('#panel').children].forEach((el, i) => { const r = rows[i]; if (r.fn) el.onclick = r.fn; });
-  $('#sleep').disabled = !!(S.ev || S.over);
-}
-let ac, muted = false; try { muted = localStorage.getItem('gymrat-mute') === '1'; } catch {}
+// ---------- audio / fx ----------
+let ac, muted = false; try { muted = localStorage.getItem('gymrat3-mute') === '1'; } catch {}
 function beep(f, d = 0.08, type = 'square', v = 0.05) {
   if (muted) return;
   try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
     o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(g).connect(ac.destination); o.start(); o.stop(t + d); } catch {}
 }
-const sfx = { clank: () => { beep(140, 0.12, 'sawtooth', 0.08); setTimeout(() => beep(90, 0.15, 'sawtooth', 0.08), 90); }, pr: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.14, 'triangle', 0.08), i * 90)), coin: () => { beep(880, 0.06); setTimeout(() => beep(1175, 0.1), 60); }, click: () => beep(500, 0.04, 'triangle') };
+const sfx = { tap: (i) => beep(160 + i * 25, 0.07, 'triangle', 0.06), coin: () => { beep(880, 0.05); setTimeout(() => beep(1175, 0.08), 50); }, buy: () => [523, 659, 784].forEach((f, i) => setTimeout(() => beep(f, 0.1, 'triangle', 0.07), i * 70)), up: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.14, 'triangle', 0.08), i * 90)) };
 $('#mute').textContent = muted ? '🔇' : '🔊';
-$('#mute').onclick = () => { muted = !muted; $('#mute').textContent = muted ? '🔇' : '🔊'; try { localStorage.setItem('gymrat-mute', muted ? '1' : '0'); } catch {} sfx.click(); };
-function fx(t, cls = '') { const el = document.createElement('div'); el.className = 'fx ' + cls; el.textContent = t; $('#stage').append(el); setTimeout(() => el.remove(), 1300); }
-function act(fn, lifted) {
-  if (busy) return;
-  const l0 = { ...S.lift }, cash0 = S.cash, t0 = titleOf(total());
-  const m = fn(); if (m === undefined) return;
-  save();
-  const d = Object.keys(CAP).map((k) => [k, S.lift[k] - l0[k]]).find((x) => x[1] > 0);
-  if (d) { fx(`+${d[1].toFixed(1)} kg`); if (d[1] > 3) { setTimeout(() => fx('💥 BIG PR! 💥', 'pr'), 250); sfx.pr(); } else sfx.clank(); if (navigator.vibrate) navigator.vibrate(30); }
-  else if (S.cash > cash0) sfx.coin(); else sfx.click();
-  if (titleOf(total()) !== t0) setTimeout(() => { fx(`⭐ ${titleOf(total())}!`, 'pr'); sfx.pr(); }, 700);
-  if (lifted && d) { busy = true; render(true); setTimeout(() => { busy = false; after(); }, 850); } else { render(); after(); }
+$('#mute').onclick = () => { muted = !muted; $('#mute').textContent = muted ? '🔇' : '🔊'; try { localStorage.setItem('gymrat3-mute', muted ? '1' : '0'); } catch {} };
+function fx(t, cls = '', x = 50) { const el = document.createElement('div'); el.className = 'fx ' + cls; el.textContent = t; el.style.left = (x + (rnd() - 0.5) * 16) + '%'; el.style.top = (cls === 'big' ? 25 : 40 + rnd() * 10) + '%'; $('#stage').append(el); setTimeout(() => el.remove(), 1800); }
+function modal(html, opts) {
+  $('#mbody').innerHTML = html; const b = $('#mopts'); b.innerHTML = '';
+  for (const [label, fn] of opts) { const el = document.createElement('button'); el.textContent = label; el.onclick = () => { $('#modal').hidden = true; fn(); }; b.append(el); }
+  $('#modal').hidden = false;
 }
-function after() {
-  render();
-  if (S.over) return finale();
-  if (!S.slot && S.recap) { const r = S.recap; S.recap = null; modal(`<h2>🌙 Day ${S.day - 1} done</h2>${r.map((x) => `<p>${x}</p>`).join('')}<p class="sm">Bodyweight ${(48 + S.muscle + S.fat).toFixed(1)} kg</p>`, [['Next day ☀️', () => { render(); if (S.ev) showEvent(); }]]); return; }
-  if (S.ev) showEvent();
+function say(m) { S.msg = m; $('#bubble').textContent = m; }
+
+// ---------- UI ----------
+let lastTabs = '', tab = 'train', lastRender = 0, lastKey = '', shownPow = S.pow, fxT = 0;
+const stageOf = (p) => STEPS.filter((x) => p >= x).length - 1;
+const TABS = [['train', '🏋️ Train'], ['jobs', '💰 Jobs'], ['food', '🍗 Food'], ['gear', '🛠️ Gear']];
+const alert_ = { train: () => TRAIN.some((t, i) => readyT(i) || (!t.boss && S.tl[i] && S.cash >= costTL(i))) || earthReady(), jobs: () => HUSTLE.some((h, i) => readyH(i) || (S.hl[i] && S.cash >= costHL(i))), food: () => !S.gear.autoeat && !S.food && S.cash >= FOODS[0].c, gear: () => GEAR.some((g) => !S.gear[g.id] && S.cash >= g.c) };
+const ACT_FR = [2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1]; // pictures per exercise: 2 = two poses that swap, 1 = one pose that bobs
+const CUT = [10, 13]; // Eiffel Tower and Moon are cut off at the top of the picture: they touch the top of the scene, so they look like they go on
+let frame = 0;
+function heroUpdate() {
+  const i = topT(), h = $('#hero'), src = ACT_FR[i] === 2 ? `img/a${i}_${frame}.webp` : `img/a${i}.webp`;
+  if (!h.src.endsWith(src)) h.src = src;
+  h.onerror = () => { h.onerror = null; h.src = `img/c${clamp(stageOf(S.pow), 0, 3)}.webp`; };
+  h.style.transform = 'translateX(-50%)'; h.style.height = CUT.includes(i) ? 'calc(100% - 40px)' : '74%';
+  h.classList.toggle('work', ACT_FR[i] === 1); h.classList.toggle('walk', i === 0);
 }
+setInterval(() => { frame ^= 1; heroUpdate(); }, 650);
+function render() {
+  $('#cash').textContent = `$${fmt(S.cash)}`; $('#pow').textContent = `💪 ${fmt(S.pow)}`;
+  $('#fuelbar b').style.width = S.fuel + '%';
+  $('#chip').textContent = (S.food ? `${S.food.n} x${S.food.m} ${Math.ceil(S.food.t)}s ` : '') + (S.boost ? `${S.boost.m < 1 ? '🤕' : '⚡'} x${S.boost.m} ${Math.ceil(S.boost.t)}s` : '');
+  $('#rates').textContent = `+${fmt(pps())} Power/s · ${cps() > 0 ? `+$${fmt(cps())}/s` : 'no income yet: unlock a job in the Jobs tab!'}`;
+  $('#bw').textContent = `${(48 + 40 * (1 - Math.exp(-S.pow / 250))).toFixed(1)} kg · ${clock(S.secs)}`;
+  $('#lift').textContent = `${TRAIN[topT()].e} ${TRAIN[topT()].n}`;
+  heroUpdate();
+  const tabsHtml = TABS.map(([k, n]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${n}${k !== tab && alert_[k]() ? '<i>!</i>' : ''}</button>`).join('');
+  if (tabsHtml !== lastTabs) { lastTabs = tabsHtml; $('#tabs').innerHTML = tabsHtml; }
+  panel();
+}
+const row = (cls, ic, name, small, btn, id, dis, bcls = '') => `<div class="row ${cls}"><div class="ic">${ic}</div><div class="tx"><b>${name}</b><small>${small}</small></div>${btn ? `<button class="${bcls}" data-a="${id}" ${dis ? 'disabled' : ''}>${btn}</button>` : ''}</div>`;
+function panel() {
+  const rows = [], P = pMult(), M = mMult();
+  if (tab === 'train') {
+    let next = null;
+    TRAIN.forEach((t, i) => { if (t.boss) return; if (unlockedT(i)) rows.push(row('', t.e, t.n, `Lv ${S.tl[i]} · +${fmt(S.tl[i] * t.g * P)} Power/s`, `Lv up $${fmt(costTL(i))}`, 'T' + i, S.cash < costTL(i), 'go')); else if (readyT(i)) rows.push(row('new', t.e, `NEW! ${t.n}`, `You are strong enough. Start training it: +${fmt(t.g * P)} Power/s`, 'UNLOCK', 'U' + i, false, 'go')); else if (!next) next = t; });
+    rows.reverse();
+    if (earthReady()) rows.unshift(row('', '🌍', 'LIFT THE EARTH', 'You are ready. Do it.', 'LIFT!', 'W', false, 'go'));
+    else if (next) rows.push(row('locked', '🔒', next.n, `Unlocks at ${fmt(next.at)} Power`));
+    rows.push('<p class="hint">He trains by himself. Unlock new exercises when they appear, and spend cash to level them up.</p>');
+  } else if (tab === 'jobs') {
+    let next = null; const r = [];
+    HUSTLE.forEach((h, i) => { if (unlockedH(i)) r.push(row('', h.e, h.n, `Lv ${S.hl[i]} · +$${fmt(S.hl[i] * h.p * M)}/s`, `Lv up $${fmt(costHL(i))}`, 'J' + i, S.cash < costHL(i), 'go cash')); else if (readyH(i)) r.push(row('new', h.e, `NEW JOB! ${h.n}`, `Start this job: +$${fmt(h.p * M)}/s`, 'UNLOCK', 'V' + i, false, 'go cash')); else if (!next) next = h; });
+    r.reverse(); if (next) r.push(row('locked', '🔒', next.n, `Opens at ${fmt(next.at)} Power`));
+    rows.push(...r, '<p class="hint">Jobs earn cash automatically. Stronger = new ways to make money.</p>');
+  } else if (tab === 'food') {
+    FOODS.forEach((f, i) => rows.push(row(S.cash >= f.c ? '' : 'locked', f.e, f.n, `Fuel +${f.f} · Power x${f.m} for ${f.t}s`, `$${fmt(f.c)}`, 'f' + i, S.cash < f.c)));
+    rows.push('<p class="hint">Fuel drains constantly. At 0 fuel you train at half speed. Better food = bigger boost. The Meal-prep plan in Gear eats for you.</p>');
+  } else {
+    GEAR.filter((g) => !S.gear[g.id]).slice(0, 4).forEach((g) => rows.push(row('', g.e, g.n, g.d, `$${fmt(g.c)}`, 'g' + g.id, S.cash < g.c)));
+    GEAR.filter((g) => S.gear[g.id]).reverse().forEach((g) => rows.push(row('own', g.e, g.n, g.d, '✓')));
+    rows.push('<p class="hint">Gear is permanent. Power gear multiplies your training, money gear multiplies your jobs.</p>');
+  }
+  const html = rows.join(''), key = tab + html;
+  if (key === lastKey) return; lastKey = key;
+  $('#panel').innerHTML = html;
+}
+function panelAct(a) {
+  const k = a[0], i = +a.slice(1) || 0, id = a.slice(1);
+  if (k === 'U') { if (unlockT(i)) { sfx.up(); say(`New exercise unlocked: ${TRAIN[i].e} ${TRAIN[i].n}! ${TRAIN[i].say}`); fx('UNLOCKED!', 'big'); } }
+  else if (k === 'V') { if (unlockH(i)) { sfx.up(); say(`New job: ${HUSTLE[i].e} ${HUSTLE[i].n}. Cash starts flowing.`); fx('NEW JOB!', 'big'); } }
+  else if (k === 'T') { if (buyTL(i)) { sfx.buy(); say(`${TRAIN[i].e} ${TRAIN[i].n} is now level ${S.tl[i]}. ${TRAIN[i].say}`); } }
+  else if (k === 'J') { if (buyHL(i)) { sfx.coin(); say(`${HUSTLE[i].e} ${HUSTLE[i].n} is now level ${S.hl[i]}.`); } }
+  else if (k === 'f') { if (eat(i)) { sfx.buy(); say(`${FOODS[i].e} ${FOODS[i].n}! Fuel up.`); } }
+  else if (k === 'g') { if (buyGear(id)) { sfx.buy(); say(`Bought ${GEAR.find((g) => g.id === id).n}!`); } }
+  else if (k === 'W') { if (earthReady()) win(); }
+  lastKey = ''; render(); save();
+}
+// The panel and tabs are rebuilt several times a second, which swallows normal "click" events (the button under the finger gets
+// replaced between press and release). So match the press and the release by button id instead of by element.
+function tapOn(el, attr, fn) {
+  let down = null; const id = (n) => n?.closest?.(`[${attr}]`);
+  el.addEventListener('pointerdown', (e) => { down = id(e.target)?.getAttribute(attr) ?? null; });
+  el.addEventListener('pointerup', (e) => { const b = id(document.elementFromPoint(e.clientX, e.clientY)); if (down !== null && b && b.getAttribute(attr) === down && !b.disabled) fn(down); down = null; });
+  el.addEventListener('pointercancel', () => { down = null; });
+  el.addEventListener('click', (e) => { const b = id(e.target); if (e.detail === 0 && b && !b.disabled) fn(b.getAttribute(attr)); }); // keyboard
+}
+tapOn($('#panel'), 'data-a', panelAct);
+tapOn($('#tabs'), 'data-t', (t) => { tab = t; lastKey = ''; render(); });
+
+// ---------- events, offline, win ----------
 function showEvent() {
-  const e = EVENTS.find((x) => x[0] === S.ev); if (!e) return;
-  modal(`<h2>Day ${S.day}</h2><p>${e[2]}</p>`, e[3].map(([l], i) => [l, () => { resolveEvent(i); save(); render(); }]));
+  const e = EVENTS.find((x) => x.id === S.ev); if (!e) return;
+  modal(`<h2${e.bad ? ' style="color:#ff6b6b"' : ''}>${e.bad ? 'Bad news!' : 'Random event!'}</h2><p>${e.t}</p>`, e.o.map(([l, fn]) => [l, () => { say(fn()); S.ev = null; sfx.buy(); lastKey = ''; render(); save(); }]));
 }
-function finale() {
-  const t = total(), best = +(localStorage.getItem('gymrat-best') || 0), look = S.muscle >= 14 && S.fat < 4 ? 'Shredded. People ask if you are on a cutting cycle.' : S.muscle >= 14 ? 'Big and a little soft. A proper bulk.' : S.fat >= 8 ? 'Strong, but mostly pizza.' : S.muscle >= 7 ? 'A real gym build. Your shirts are tighter.' : 'Still lean, but nobody calls you Twig anymore.';
-  modal(`<h2>Day ${MAXDAY} · Gym Showdown</h2><div class="big">${t}</div><p><b>kg total</b> (${Math.round(S.lift.bench)} / ${Math.round(S.lift.squat)} / ${Math.round(S.lift.dead)})</p><p style="font-size:20px;font-weight:900;color:#ffd84a">${titleOf(t)}</p>
-    <div class="ba"><img src="img/c0.webp"><img src="img/c${stage(S.muscle)}.webp"></div>
-    <p>${(48).toFixed(0)} kg → ${(48 + S.muscle + S.fat).toFixed(1)} kg. ${look}</p><div id="lb"></div>`,
-    [['Share', share], ['Raise another rat', newGame]]);
-  leaderboard($('#lb'), 'gym-rat').show(Math.min(999, t));
-  void best;
+function win() {
+  S.won = true; S.ev = null; save();
+  const t = Math.floor(S.secs), objs = TRAIN.filter((x) => !x.boss).map((x) => [x.e, x.n]).concat([['🌍', 'THE EARTH']]); let i = 0;
+  modal(`<h2>🏆 THE FINAL LIFT</h2><div style="position:relative;height:250px;border-radius:14px;background:url(img/bg.webp) center/cover;overflow:hidden"><div id="flo" style="position:absolute;left:50%;top:6px;transform:translateX(-50%);font-size:40px;transition:font-size .3s;filter:drop-shadow(0 4px 3px #0008)"></div><img id="flh" src="img/c3.webp" style="position:absolute;left:50%;bottom:0;height:70%;transform:translateX(-50%)"></div><p id="flt" style="font-weight:800;min-height:44px"></p>`, []);
+  const pic = $('#flh');
+  const step = () => {
+    if (!pic.isConnected) return; // something else took over the window
+    const o = objs[i]; if (!o) return setTimeout(() => { if (pic.isConnected) card(t); }, 1500);
+    const last = i === objs.length - 1; pic.src = last ? 'img/a14.webp' : 'img/c3.webp'; pic.style.height = last ? '100%' : '70%'; $('#flo').textContent = last ? '' : o[0]; $('#flo').style.fontSize = (40 + i * 5) + 'px'; $('#flt').textContent = last ? 'You lift THE EARTH!' : /^Lift /.test(o[1]) ? `You l${o[1].slice(1)}!` : `${o[1]}: easy!`; beep(160 + i * 55, 0.16, 'sawtooth', 0.07); i++;
+    setTimeout(step, i === objs.length ? 900 : 380);
+  };
+  step();
 }
-async function share(e) {
-  const t = total(), text = `I raised a skinny kid into a "${titleOf(t)}" with a ${t} kg total in Gym Rat Raising! Can you beat me?`, url = 'https://rank-game.com/games/gym-rat';
+function card(t) {
+  const score = Math.max(1, 1000000 - t);
+  modal(`<h2>You lifted the Earth!</h2><div class="big">${clock(t)}</div><p><b>Total time from skinny to planet lifter</b></p><p>Everyone you know is standing on it. Brad is speechless. The pigeon is impressed.</p>
+    <div class="ba"><img src="img/c0.webp"><img src="img/c3.webp"></div><p>48 kg noodle → Earth Lifter. Faster time = higher rank!</p><div id="lb"></div>`,
+    [['Share', shareWin], ['Raise another rat', newGame]]);
+  leaderboard($('#lb'), 'gym-rat', (g) => clock(1000000 - g)).show(score);
+}
+async function shareWin() {
+  const text = `I raised a skinny kid into someone who can lift THE EARTH in ${clock(Math.floor(S.secs))} in Gym Rat Raising! Can you beat my time?`, url = 'https://rank-game.com/games/gym-rat';
   try { if (navigator.share) await navigator.share({ title: 'Gym Rat Raising', text, url }); else await navigator.clipboard.writeText(`${text} ${url}`); } catch {}
-  finale();
+  card(Math.floor(S.secs));
 }
-function newGame() { S = fresh(); save(); tab = 'train'; render(); }
-$('#sleep').onclick = () => act(sleep);
+function newGame() { S = { ...fresh(), rev: S.rev }; lastKey = ''; save(); render(); say(S.msg); }
+function offline() {
+  const dt = Math.min(8 * 3600, (Date.now() - S.last) / 1000);
+  if (S.won) return;
+  if (dt < 60) { for (let i = 1; i < dt; i++) tick(1); return; } // a short look at another tab: nothing to announce
+  const p0 = S.pow, c0 = S.cash; S.food = null; S.boost = null; S.fuel = 0;
+  S.pow += pps() * dt; S.cash += cps() * dt; S.secs += dt;
+  if (S.pow - p0 > 0 || S.cash - c0 > 0) modal(`<h2>Welcome back!</h2><p>You were away for ${clock(dt)}.</p><p>He kept training and working without you (hungry, at half speed):</p><p style="font-size:20px">💪 +${fmt(S.pow - p0)} Power<br>💰 +$${fmt(S.cash - c0)}</p>`, [['Nice!', () => {}]]);
+}
+
+// ---------- loop ----------
+let prev = performance.now();
+setInterval(() => {
+  if (document.hidden) return; // browsers slow hidden tabs to a crawl, so that time is counted as time away instead
+  const n = performance.now(), dt = Math.min(1, (n - prev) / 1000); prev = n;
+  tick(dt); if ((fxT += dt) > 1.6 && !S.won) { fxT = 0; if (S.pow > shownPow) fx(`+${fmt(S.pow - shownPow)}`); shownPow = S.pow; } if (S.ev && $('#modal').hidden) showEvent(); if (n - lastRender > 250) { lastRender = n; render(); }
+}, 100);
+setInterval(() => { if (!document.hidden) save(); }, 20000); // each save of a signed-in player is a database write; buying, unlocking and leaving save too
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else { prev = performance.now(); offline(); shownPow = S.pow; lastKey = ''; render(); } });
 leaderboard(document.createElement('div'), 'gym-rat'); // tells rank-game.com this game has a board (shows the nickname box)
-window.gr = { get S() { return S; }, fresh, newGame, train, eat, work, rest, buy, sleep, resolveEvent, total, titleOf, EVENTS, FOODS, ITEMS, setS(s) { S = s; }, render, after };
-render(); if (S.over) finale(); else if (S.ev) showEvent();
+window.gr = { get S() { return S; }, fresh, newGame, tick, eat, buyGear, buyTL, buyHL, pps, cps, pMult, mMult, costTL, costHL, topT, topH, unlockedT, unlockedH, earthReady, win, unlockT, unlockH, readyT, readyH, TRAIN, HUSTLE, FOODS, GEAR, EVENTS, setS(s) { S = s; }, render, fmt };
+function boot() { $('#modal').hidden = true; offline(); shownPow = S.pow; lastKey = ''; render(); say(S.msg); if (S.won) card(Math.floor(S.secs)); }
+window.cloudSaveChanged = () => { S = read(); boot(); }; // in place: a reload would save the old game over the new one on its way out
+boot();
 </script>
 </body>
 </html>
