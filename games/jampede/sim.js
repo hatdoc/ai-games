@@ -387,13 +387,14 @@
   const snap = (S) => ({ t: R(S.t), l: R(S.left, 10), f: R(S.floodT, 10),
     p: S.P.map((p) => [R(p.x), R(p.y), R(p.z), p.d, FL.reduce((a, k, i) => a | (p[k] ? 1 << i : 0), 0), R(p.trap, 10), 0, R(p.inv, 10), R(p.shield, 10), R(p.hide, 10), R(p.burrow, 10), R(p.stun, 10), R(p.curse, 10), p.jars, p.range, p.spd, R(p.cd, 10), p.mount, p.carry, p.held, p.score, p.kos, p.dash > 0 || p.skid > 0 || p.hop ? 1 : 0, p.caught, p.saves, p.crates]),
     j: S.jars.map((j) => [j.id, j.o, R(j.x), R(j.y), R(j.t, 20), j.held, j.fly ? R(Math.sin(Math.min(1, j.fly.t / j.fly.T) * Math.PI) * 1.2) : 0]), s: S.shots.map((s) => [s.id, R(s.x), R(s.y), s.d]) });
-  function applySnap(S, m) { // sets targets (tx, ty); the caller eases x, y towards them
+  function applySnap(S, m, ack = Infinity) { // sets targets (tx, ty); the caller eases x, y towards them. ack = the last input the host had seen
     S.t = m.t / 100; S.left = m.l / 10; S.floodT = m.f / 10;
     m.p.forEach((a, i) => { const p = S.P[i]; if (!p) return;
       p.tx = a[0] / 100; p.ty = a[1] / 100; p.z = a[2] / 100; p.sd = a[3]; FL.forEach((k, b) => { p[k] = k === 'mv' ? a[4] >> b & 1 : !!(a[4] >> b & 1); });
       p.trap = a[5] / 10; p.inv = a[7] / 10; p.shield = a[8] / 10; p.hide = a[9] / 10; p.burrow = a[10] / 10; p.stun = a[11] / 10; p.curse = a[12] / 10; p.jars = a[13]; p.range = a[14]; p.spd = a[15]; p.cd = a[16] / 10; p.mount = a[17]; p.carry = a[18]; p.held = a[19]; p.score = a[20]; p.kos = a[21]; p.forced = a[22]; p.caught = a[23]; p.saves = a[24]; p.crates = a[25]; });
-    const old = new Map(S.jars.map((j) => [j.id, j]));
-    S.jars = m.j.map((a) => { const j = old.get(a[0]) || { id: a[0], o: a[1], x: a[2] / 100, y: a[3] / 100, v: 0, fly: null }; j.tx = a[2] / 100; j.ty = a[3] / 100; j.t = a[4] / 20; j.held = a[5]; j.z = a[6] / 100; return j; });
+    const old = new Map(S.jars.map((j) => [j.id, j])), early = S.jars.filter((j) => j.q); // jars this guest drew before the host answered
+    S.jars = m.j.map((a) => { const j = old.get(a[0]) || { id: a[0], o: a[1], x: a[2] / 100, y: a[3] / 100, v: 0, fly: null }; j.tx = a[2] / 100; j.ty = a[3] / 100; j.t = a[4] / 20; j.held = a[5]; j.z = a[6] / 100; if (!old.has(j.id)) j.look = early.find((e) => e.o === j.o && e.x === j.x && e.y === j.y)?.id; return j; });
+    for (const e of early) if (e.q > ack && !S.jars.some((j) => j.x === e.x && j.y === e.y)) S.jars.push(e); // still waiting for its answer
     S.shots = m.s.map((a) => ({ id: a[0], x: a[1] / 100, y: a[2] / 100, d: a[3] }));
   }
 

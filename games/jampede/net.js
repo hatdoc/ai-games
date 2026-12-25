@@ -29,7 +29,7 @@ async function viaRelay(pid) {
     const chan = (send) => ({ get readyState() { return p.open && peers.get(pid) === p ? 'open' : 'closed'; }, bufferedAmount: 0, send });
     D.goOnline(base); p.end = () => { off.forEach((f) => f()); D.remove(root).catch(quiet).finally(() => { if (![...peers.values()].some((q) => q.relay)) D.goOffline(base); }); };
     let last = 0, waiting = 0; p.r = chan((s) => { D.set(D.push(at(my + 'r')), s).catch(quiet); });
-    p.u = chan((s) => { const now = performance.now(); if (now - last < 40 || waiting > 10) return; last = now; waiting++; D.set(at(my + 'u'), s).catch(quiet).finally(() => { waiting--; }); }); // about 20 a second; skips when the line is slow
+    p.u = chan((s) => { const now = performance.now(); if (now - last < 25 || waiting > 16) return; last = now; waiting++; D.set(at(my + 'u'), s).catch(quiet).finally(() => { waiting--; }); }); // up to 30 a second; skips when the line is slow
     await D.onDisconnect(root).remove(); if (peers.get(pid) !== p) return; await D.set(at(my + 'on'), true); if (peers.get(pid) !== p) return p.end();
     off.push(D.onValue(at(their + 'on'), (s) => { if (!s.val()) return seen && drop(pid); seen = true; if (!p.open) { p.open = true; clearTimeout(p.limit); N.onjoin?.(pid); } }, quiet));
     off.push(D.onChildAdded(at(their + 'r'), (s) => { D.remove(s.ref).catch(quiet); take(pid, s.val()); }, quiet), D.onValue(at(their + 'u'), (s) => s.val() && take(pid, s.val()), quiet));
@@ -42,7 +42,7 @@ function wire(pid, p) {
   p.limit = p.limit || setTimeout(() => !p.open && drop(pid), 20000); ready();
 }
 N.send = (m, un, to) => { const s = JSON.stringify(m); for (const [id, p] of peers) if (p.open && (!to || to === id)) { const c = un ? p.u : p.r; if (c.readyState === 'open' && (!un || c.bufferedAmount < 60000)) c.send(s); } };
-N.kick = drop;
+N.kick = drop; N.viaRelay = () => [...peers.values()].some((p) => p.relay);
 N.create = async (info) => { // info: { name, pub, map, mode }
   await N.leave();
   for (let i = 0; i < 5; i++) {

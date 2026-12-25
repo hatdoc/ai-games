@@ -173,7 +173,8 @@
 
     // ---- camera. Shows at least 11 tiles across (9 on an upright phone).
     const look = new V3(); let size = [1, 1], dist = 20;
-    function resize(w, h) { const pr = Math.min(devicePixelRatio || 1, phone ? 1.6 : 2); size = [w, h]; R.setPixelRatio(w * h * pr * pr > 3.4e6 ? Math.sqrt(3.4e6 / (w * h)) : pr); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); const t = Math.tan(cam.fov * Math.PI / 360); dist = Math.max(10.2 / (2 * t), (w < h ? 9.6 : 14) / (2 * t * cam.aspect)); }
+    let lv = 0; function easy(n) { lv = n; sun.castShadow = !n; resize(...size); }
+    function resize(w, h) { const pr = Math.min(devicePixelRatio || 1, [phone ? 1.6 : 2, 1, 0.7][lv]); size = [w, h]; R.setPixelRatio(w * h * pr * pr > 3.4e6 ? Math.sqrt(3.4e6 / (w * h)) : pr); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); const t = Math.tan(cam.fov * Math.PI / 360); dist = Math.max(10.2 / (2 * t), (w < h ? 9.6 : 14) / (2 * t * cam.aspect)); }
     const TILT = 0.98, vis = [];
     function frame(S, me, dt, o = {}) {
       if (world !== S) build(S); if (stage) stage.visible = false; arena.visible = true;
@@ -201,7 +202,7 @@
       for (const s of S.shots) if (A.cork.count < 12) put(A.cork, s.x, 0.5, s.y, 1, 1, 1, s.d === 2 || s.d === 4 ? Math.PI / 2 : 0); done(A.snap); done(A.cork);
       // jars
       while (A.jars.length < S.jars.length) { const g = new T3.Group(), m = new T3.Mesh(jarG[0], MAT.jamv), q = new T3.Mesh(glassG, MAT.glass); m.castShadow = true; g.add(m, q); arena.add(g); A.jars.push({ g, m }); }
-      A.jars.forEach((k, n) => { const j = S.jars[n]; k.g.visible = !!j; if (!j) return; k.m.geometry = jarG[flavour(S, j.o)]; let y = j.fly ? Math.sin(Math.min(1, j.fly.t / j.fly.T) * Math.PI) * 1.2 + 0.3 : j.z || 0; if (j.held) y = 1.15; const hurry = Math.max(0, 1 - j.t / J.FUSE), w = 1 + Math.sin(T * (9 + hurry * 22) + j.id) * (0.04 + hurry * 0.075); k.g.position.set(j.x, y, j.y); k.g.scale.set(w, (2 - w) * 0.96, w); k.g.rotation.y = j.id; });
+      A.jars.forEach((k, n) => { const j = S.jars[n]; k.g.visible = !!j; if (!j) return; k.m.geometry = jarG[flavour(S, j.o)]; let y = j.fly ? Math.sin(Math.min(1, j.fly.t / j.fly.T) * Math.PI) * 1.2 + 0.3 : j.z || 0; if (j.held) y = 1.15; const hurry = Math.max(0, 1 - j.t / J.FUSE), w = 1 + Math.sin(T * (9 + hurry * 22) + (j.look || j.id)) * (0.04 + hurry * 0.075); k.g.position.set(j.x, y, j.y); k.g.scale.set(w, (2 - w) * 0.96, w); k.g.rotation.y = j.look || j.id; });
       // critters
       vis.length = 0;
       S.P.forEach((p, n) => {
@@ -247,7 +248,7 @@
       const keep = size.slice(), s2 = new T3.Scene(); s2.environment = scene.environment; const l = new T3.DirectionalLight(0xffffff, 0.95); l.position.set(-2, 4, 5); s2.add(l, new T3.HemisphereLight(0xffffff, 0xb08a7a, 0.5)); const c = new T3.PerspectiveCamera(24, 1, 0.1, 20); c.position.set(0.5, 1.15, 3.1); c.lookAt(0, 0.82, 0);
       const T = document.createElement('canvas'); T.width = T.height = n; const g = T.getContext('2d'); R.setPixelRatio(1); R.setSize(n, n, false); R.setClearColor(0, 0); const out = J.CHARS.map((_, i) => { const k = man(i, i); k.ring.visible = false; k.in.rotation.y = 0.15; s2.add(k.g); R.render(s2, c); s2.remove(k.g); g.clearRect(0, 0, n, n); g.drawImage(canvas, 0, 0); return T.toDataURL('image/webp', 0.9); }); resize(keep[0], keep[1]); return out;
     }
-    return { frame, menu, event, resize, portraits, toScreen, vis, info: () => R.info.render, reset: () => { world = null; } };
+    return { frame, menu, event, resize, easy, portraits, toScreen, vis, info: () => R.info.render, reset: () => { world = null; } };
   }
   globalThis.JV = { View, flavour };
 })();

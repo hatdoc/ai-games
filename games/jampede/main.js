@@ -114,7 +114,7 @@
     else if (m.k === 'start') { const me = m.conf.who.indexOf(N().st.me); if (me < 0) return; begin({ ...m.conf, kind: 'net', me, guest: true }, m.wins, m.round); }
     else if (!G || !G.guest || m.r !== G.round) return;
     else if (m.k === 'e') for (const e of m.e) { J.applyEv(G.S, e); fx(e); }
-    else if (m.k === 's' && m.s.t > (G.snapT || 0)) { G.snapT = m.s.t; J.applySnap(G.S, m.s); reconcile(m.a?.[G.me]); }
+    else if (m.k === 's' && m.s.t > (G.snapT || 0)) { G.snapT = m.s.t; G.snapAt = performance.now(); const ack = m.a?.[G.me] ?? -1; J.applySnap(G.S, m.s, ack); if (ack > 0) G.lag += ((G.seq - ack) * J.DT * 1000 - G.lag) * 0.1; reconcile(ack); }
     else if (m.k === 'round') { G.wins = m.wins; banner(m.w); } else if (m.k === 'end') { G.wins = m.wins; results(m.rows, m.w); }
   }
   function deep() { const c = location.hash.slice(1).toUpperCase(); if (/^[A-Z2-9]{5}$/.test(c) && N() && !N().st.on && screen === 'home') { choose(() => { rooms(); acts.join(c); }, `Join room ${c}`); } }
@@ -124,14 +124,14 @@
   function begin(o, wins, round) {
     const conf = { players: o.players, teams: !!o.teams, need: o.need, time: o.time, map: o.guest ? o.map : o.m < 0 ? (G && G.conf ? (G.S.map + 1 + ((Math.random() * 5) | 0)) % 6 : (Math.random() * 6) | 0) : o.m, seed: o.guest ? o.seed : (Math.random() * 1e9) | 0 };
     const S = J.create(conf); if (T && o.kind === 'tour') for (const k of T.perks) k.f(S.P[0]);
-    G = { S, conf, kind: o.kind, me: o.me, m: o.m, need: o.need, tot: o.tot, wins, round, guest: !!o.guest, count: 3.4, acc: 0, endT: 0, watch: o.me, rem: {}, buf: [], hist: [], seq: 0, press: [0, 0, 0], n: [0, 0, 0], tick: 0, hurry: false };
+    G = { S, conf, kind: o.kind, me: o.me, m: o.m, need: o.need, tot: o.tot, wins, round, guest: !!o.guest, count: 3.4, acc: 0, endT: 0, watch: o.me, rem: {}, buf: [], hist: [], seq: 0, press: [0, 0, 0], n: [0, 0, 0], tick: 0, hurry: false, lag: 0, snapAt: 0, putAt: -1e4 };
     if (o.kind === 'net' && !o.guest) N().send({ k: 'start', conf: { ...conf, who: L.who }, wins, round });
     paused = false; show('play', ''); hud.hidden = false; $('#feed').innerHTML = ''; $('#big').textContent = ''; buildHud(); A.band(true); V.reset();
   }
   // sound and HUD for something that happened; the 3D side is V.event
   function fx(e) {
     const S = G.S, m = S.P[G.me], w = S.P[G.watch] || m, at = e.k === 'burst' ? [e.x, e.y] : e.p !== undefined && S.P[e.p] ? [S.P[e.p].x, S.P[e.p].y] : e.i !== undefined ? [e.i % J.W, (e.i / J.W) | 0] : [w.x, w.y], v = clamp01(1.15 - Math.hypot(at[0] - w.x, at[1] - w.y) / 13), mine = e.p === G.me; V.event(e, S, G.watch);
-    if (e.k === 'take') { if (mine) { const ride = e.v === J.IT.ride, slow = ride && e.m === J.RIDE.sleepy; A.play(slow || e.v === J.IT.pickle ? 'bad' : 'take'); feed(J.ITEMS[e.v].name); if (ride) big(slow ? 'Slowpoke!' : 'Speedy!', slow ? 'You got the sleepy mouse' : 'You got the racing mouse', 1100); } } else if (e.k === 'use') { if (mine) A.play(e.k); } else if (e.k === 'warp' || e.k === 'burst' || e.k === 'smash' || e.k === 'stuck' || e.k === 'free' || e.k === 'ko' || e.k === 'kick' || e.k === 'throw' || e.k === 'skill' || e.k === 'stun' || e.k === 'vent' || e.k === 'put') A.play(e.k, v);
+    if (e.k === 'take') { if (mine) { const ride = e.v === J.IT.ride, slow = ride && e.m === J.RIDE.sleepy; A.play(slow || e.v === J.IT.pickle ? 'bad' : 'take'); feed(J.ITEMS[e.v].name); if (ride) big(slow ? 'Slowpoke!' : 'Speedy!', slow ? 'You got the sleepy mouse' : 'You got the racing mouse', 1100); } } else if (e.k === 'use') { if (mine) A.play(e.k); } else if (e.k === 'warp' || e.k === 'burst' || e.k === 'smash' || e.k === 'stuck' || e.k === 'free' || e.k === 'ko' || e.k === 'kick' || e.k === 'throw' || e.k === 'skill' || e.k === 'stun' || e.k === 'vent' || e.k === 'put') { if (!(e.k === 'put' && mine && performance.now() - G.putAt < 1500)) A.play(e.k, v); }
     else if (e.k === 'parcel') { A.play('parcel'); feed('Fresh items delivered'); } else if (e.k === 'flood') A.play('flood');
     if (e.k === 'ko') { const p = S.P[e.p], b = S.P[e.by]; feed(b ? `${b.name} popped ${p.name}` : e.why === 'boil' ? `${p.name} boiled over` : `${p.name} set in jelly`); if (mine) big('Popped!', 'Watching the others'); } else if (e.k === 'free' && e.by !== e.p && S.P[e.by]) feed(`${S.P[e.by].name} freed ${S.P[e.p].name}`);
     if (e.k === 'over' && !G.guest) G.endT = 2.2;
@@ -152,7 +152,7 @@
     show('end', `<section class="screen"><div class="label center panel"><h2>${esc(title)}</h2><table><tr><th>Player</th><th>Wins</th><th>Pops</th><th>Caught</th><th>Saves</th><th>Crates</th></tr>${rows.map((r, i) => ({ ...r, i })).sort((a, b) => b.w - a.w || b.kos - a.kos).map((r) => `<tr class="${r.i === G.me ? 'me' : ''}"><td><img src="${FACES[clamp(r.c, 0, 7)]}" alt=""><span class="pip" style="background:${FLAV[G.conf.teams ? r.t & 1 : r.i % 8][1]}"></span>${esc(r.n)}</td>${['w', 'kos', 'caught', 'saves', 'crates'].map((k) => `<td>${r[k] | 0}</td>`).join('')}</tr>`).join('')}</table><div class="row" style="justify-content:center">${G.kind === 'net' ? '<button class="btn go" data-a="back">Back to the room</button>' : '<button class="btn go" data-a="sgo">Play again</button><button class="btn" data-a="setupb">Change settings</button><button class="btn" data-a="home">Menu</button>'}</div><div class="dark"><div id="ad"></div></div></div></section>`); adBanner($('#ad'));
   }
   Object.assign(acts, { back() { G = null; if (L) { lobby(); if (L.host) sync(); } else rooms(); }, setupb() { G = null; setup(); }, pause: () => pauseMenu(), resume() { paused = false; show('play', ''); hud.hidden = false; }, quit() { paused = false; if (G.kind === 'net') return acts.leave(); if (G.kind === 'tour') { G = null; hud.hidden = true; return over(); } G = null; home(); } });
-  function pauseMenu() { if (!G || G.done) return; const net = G.kind === 'net'; paused = true; show('pause', `<section class="screen"><div class="label center panel" style="width:320px;text-align:center"><h2>${net ? 'Menu' : 'Paused'}</h2>${net ? '<p class="muted">The match keeps going.</p>' : ''}<button class="btn go" data-a="resume">Keep playing</button>${G.kind === 'quick' ? '<button class="btn" data-a="sgo">Play again from the start</button>' : ''}<button class="btn" data-a="help">How to play</button><div class="row" style="justify-content:center"><button class="btn sm" data-a="mute">${save.mute ? 'Sound off' : 'Sound on'}</button><button class="btn sm" data-a="music">${save.music ? 'Music on' : 'Music off'}</button></div><button class="btn sm" data-a="quit">${net ? 'Leave the room' : G.kind === 'tour' ? 'End the tour' : 'Quit'}</button></div></section>`); }
+  function pauseMenu() { if (!G || G.done) return; const net = G.kind === 'net'; paused = true; show('pause', `<section class="screen"><div class="label center panel" style="width:320px;text-align:center"><h2>${net ? 'Menu' : 'Paused'}</h2>${net ? `<p class="muted">The match keeps going.${G.guest ? `<br>${N().viaRelay() ? 'Backup link' : 'Direct link'}: ${Math.round(G.lag)} ms · ${Math.round(pf.fps)} fps` : ''}</p>` : ''}<button class="btn go" data-a="resume">Keep playing</button>${G.kind === 'quick' ? '<button class="btn" data-a="sgo">Play again from the start</button>' : ''}<button class="btn" data-a="help">How to play</button><div class="row" style="justify-content:center"><button class="btn sm" data-a="mute">${save.mute ? 'Sound off' : 'Sound on'}</button><button class="btn sm" data-a="music">${save.music ? 'Music on' : 'Music off'}</button></div><button class="btn sm" data-a="quit">${net ? 'Leave the room' : G.kind === 'tour' ? 'End the tour' : 'Quit'}</button></div></section>`); }
 
   // ---------- input
   const keys = [], KEY = { ArrowUp: 1, KeyW: 1, ArrowRight: 2, KeyD: 2, ArrowDown: 3, KeyS: 3, ArrowLeft: 4, KeyA: 4 }, BTN = { Space: 0, KeyX: 1, KeyE: 1, KeyZ: 2, KeyQ: 2 }; let stick = 0;
@@ -194,15 +194,26 @@
   }
   const canPredict = (p) => p.alive && !(p.trap > 0) && !(p.stun > 0) && !p.forced;
   function guestTick() {
-    const S = G.S, p = S.P[G.me], d = paused ? 0 : dir(); G.seq++; if (G.press[0] && canPredict(p) && !p.carry && !J.jarAt(S, Math.round(p.x), Math.round(p.y)) && J.outNow(S, p) < p.jars) A.play('put'); G.press = [0, 0, 0];
+    const S = G.S, p = S.P[G.me], d = paused ? 0 : dir(); G.seq++; const jx = Math.round(p.x), jy = Math.round(p.y);
+    if (G.press[0] && canPredict(p) && !p.carry && !(p.burrow > 0) && J.free(S, jx, jy) && !(S.items[J.idx(jx, jy)] && p.mount === J.RIDE.saucer) && J.outNow(S, p) < p.jars) { S.jars.push({ id: -G.seq, q: G.seq, o: p.i, x: jx, y: jy, t: J.FUSE, r: p.range, v: 0, fly: null, held: 0 }); G.putAt = performance.now(); A.play('put'); } // shown at once; the host's answer replaces it
+    G.press = [0, 0, 0];
     if (canPredict(p)) { const dd = p.curse > 0 && d ? ((d + 1) % 4) + 1 : d, f = S.floor[J.pcell(p)], ice = f === J.F.ICE && !J.aloft(p), go = dd || (ice ? p.slide : 0); if (dd) p.d = dd; p.mv = d ? 1 : 0; p.slide = go && J.move(S, p, go, J.pace(S, p) * J.DT) ? go : 0; const b = J.beltDir(f); if (b && !J.aloft(p)) J.move(S, p, b, 1.5 * J.DT); }
     G.hist.push([G.seq, p.x, p.y]); if (G.hist.length > 90) G.hist.shift(); if (G.seq % 2 === 0) N().send({ k: 'i', r: G.round, q: G.seq, d, n: G.n }, true);
     J.tickFx(S, J.DT); S.left = Math.max(0, S.left - J.DT);
   }
   function reconcile(ack) { const p = G.S.P[G.me], h = ack && G.hist.find((x) => x[0] === ack); if (!canPredict(p) || p.tx === undefined) return; const ex = p.tx - (h ? h[1] : p.x), ey = p.ty - (h ? h[2] : p.y), far = Math.hypot(ex, ey), k = far > 1.3 ? 1 : far > 0.04 ? 0.22 : 0; if (!k) return; p.x += ex * k; p.y += ey * k; for (const q of G.hist) { q[1] += ex * k; q[2] += ey * k; } }
-  function ease(dt) { const S = G.S; for (const p of S.P) { if (p.tx === undefined) continue; if (p.i === G.me && canPredict(p)) continue; p.d = p.sd; const far = Math.hypot(p.tx - p.x, p.ty - p.y), k = far > 2.2 ? 1 : 1 - Math.exp(-dt * 16); p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; } for (const j of S.jars) if (j.tx !== undefined) { const k = Math.hypot(j.tx - j.x, j.ty - j.y) > 3 ? 1 : 1 - Math.exp(-dt * 18); j.x += (j.tx - j.x) * k; j.y += (j.ty - j.y) * k; } }
+  function ease(dt) { const S = G.S; for (const p of S.P) { if (p.tx === undefined) continue; if (p.i === G.me && canPredict(p)) continue; p.d = p.sd;
+    if (p.mv && canPredict(p) && !(p.stun > 0) && performance.now() - G.snapAt < 300) { const q = { ...p, x: p.tx, y: p.ty }; J.move(S, q, p.sd, J.pace(S, p) * dt); p.tx = q.x; p.ty = q.y; } // keep walking until the next update says otherwise
+    const far = Math.hypot(p.tx - p.x, p.ty - p.y), k = far > 2.2 ? 1 : 1 - Math.exp(-dt * 16); p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; } for (const j of S.jars) if (j.tx !== undefined) { const k = Math.hypot(j.tx - j.x, j.ty - j.y) > 3 ? 1 : 1 - Math.exp(-dt * 18); j.x += (j.tx - j.x) * k; j.y += (j.ty - j.y) * k; } }
 
-  let last = performance.now(), fps = 60;
+  // A machine that can't keep up gets simpler graphics (0 full, 2 simplest). If that doesn't speed it up, the graphics weren't the problem, so they come back.
+  const pf = { t: 0, n: 0, lv: 0, was: 0, end: false, fps: 60 };
+  function keepUp(ms) {
+    if (document.hidden || ms > 400) { pf.t = pf.n = 0; return; } pf.t += ms; if (++pf.n < 20 || pf.t < 2000) return; const f = pf.t / pf.n; pf.t = pf.n = 0; pf.fps = 1000 / f; if (pf.end) return;
+    if (pf.was && f > pf.was * 0.9) { pf.end = true; V.easy(--pf.lv); return; }
+    if (f > 24 && pf.lv < 2) { pf.was = f; V.easy(++pf.lv); } else pf.was = 0;
+  }
+  let last = performance.now(), drawn = 0;
   function advance(now) { // game time; also driven by a worker while the tab is hidden, so a host switching tabs doesn't freeze the room
     const dt = Math.min(0.25, Math.max(0, (now - last) / 1000)); last = now; if (!G || G.done || paused && G.kind !== 'net') return dt;
     if (G.count > 0) { const a = Math.ceil(G.count), was = G.count; G.count -= dt; const b = Math.ceil(G.count); if (was === 3.4 || a !== b) { if (b > 0) { if (b <= 3) { big(b, G.S && b === 3 ? J.MAPS[G.S.map].name : '', 0); A.play('tick'); } else big(J.MAPS[G.S.map].name, J.MAPS[G.S.map].tip, 0); } else { big('Splat!', '', 700); A.play('go'); } } if (G.count > 0) return dt; G.acc = 0; }
@@ -212,7 +223,7 @@
   // An iframe can start at 0x0 and get its real size with no resize event, so draw() compares sizes every frame. A 0 size would turn the camera into NaN.
   let fitW = 0, fitH = 0; const fit = () => { fitW = innerWidth; fitH = innerHeight; V.resize(fitW || 960, fitH || 600); };
   function draw(now) {
-    requestAnimationFrame(draw); if (innerWidth !== fitW || innerHeight !== fitH) fit(); const t0 = last, dt = Math.min(0.1, advance(now) || (now - t0) / 1000); if (G && !G.done) { if (G.guest) ease(dt); if (!G.S.P[G.watch].alive) nextWatch(); V.frame(G.S, G.me, paused && G.kind !== 'net' ? 0 : dt, { watch: G.watch, calm, all: window.JP_DEMO }); if (!hud.hidden) drawHud(dt); } else if (!G || screen === 'end') V.menu(dt, save.c, screen === 'char', innerWidth > 700 && screen === 'char' ? 2.2 : 0); else V.menu(dt, save.c, false);
+    requestAnimationFrame(draw); if (innerWidth !== fitW || innerHeight !== fitH) fit(); const t0 = last, dt = Math.min(0.1, advance(now) || (now - t0) / 1000); if (G && !G.done) { if (G.count <= 0 && drawn) keepUp(now - drawn); if (G.guest) ease(dt); if (!G.S.P[G.watch].alive) nextWatch(); V.frame(G.S, G.me, paused && G.kind !== 'net' ? 0 : dt, { watch: G.watch, calm, all: window.JP_DEMO }); if (!hud.hidden) drawHud(dt); } else if (!G || screen === 'end') V.menu(dt, save.c, screen === 'char', innerWidth > 700 && screen === 'char' ? 2.2 : 0); else V.menu(dt, save.c, false); drawn = now;
   }
   try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)']))); w.onmessage = () => { if (document.hidden && G && G.kind === 'net') advance(performance.now()); }; } catch { /* no workers: a hidden host just pauses */ }
   addEventListener('visibilitychange', () => { if (document.hidden) { A.band(false); if (screen === 'play' && G && G.kind !== 'net') pauseMenu(); } else { last = performance.now(); A.band(true, G && G.hurry); } });
