@@ -140,7 +140,8 @@ function choose(s) {
   G.tally[win.id].n++; G.tally[win.id].w++; G.tally[lose.id].n++;
   G.out.push(lose); G.next.push(win); G.done++;
   $('#arena').querySelectorAll('.pick').forEach((el) => el.classList.add(+el.dataset.s === s ? 'win' : 'lose'));
-  setTimeout(() => {
+  const g = G; setTimeout(() => {
+    if (G !== g) return; // quit, or started another cup, in the meantime
     if (++G.i * 2 < G.field.length) return match();
     if (G.next.length === 1) return finish(G.next[0]);
     G.field = G.next; G.next = []; G.i = 0; match();

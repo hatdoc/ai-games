@@ -13,7 +13,8 @@ const server = http.createServer((req, res) => {
   if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'Content-Type': f.endsWith('.js') ? 'text/javascript' : 'text/html' }); fs.createReadStream(f).pipe(res);
 }).listen(0);
-const browser = await chromium.launch(), errors = [];
+const [part, parts] = (process.argv[2] || '1/1').split('/').map(Number); // `2/4` plays the second quarter of the cards, so four can run side by side
+const browser = await chromium.launch({ args: process.platform === 'darwin' ? ['--headless=new', '--use-angle=metal', '--enable-gpu'] : [] }), errors = [];
 const pages = await Promise.all([0, 1].map(async (i) => {
   const p = await browser.newPage({ viewport: { width: 480, height: 300 } });
   p.on('pageerror', (e) => errors.push(`[${i ? 'guest' : 'host'}] ${e.message}`));
@@ -39,7 +40,8 @@ await Promise.all(pages.map((p) => p.evaluate(() => { window.__pops = []; const 
   new MutationObserver(() => { if (!el.hidden) window.__pops.push({ text: el.textContent, stopped: tcb.M.paused === 'trap' && !!tcb.M.holdAt }); }).observe(el, { attributes: true, attributeFilter: ['hidden'], childList: true }); })));
 
 let played = 0;
-for (const [n, id] of ids.entries()) {
+const mine = [...ids.entries()].filter(([n]) => (n >> 1) % parts === part - 1); // pairs, so host and guest both play in every part
+for (const [n, id] of mine) {
   const actor = n % 2 ? guest : host, other = actor === host ? guest : host, s = actor === host ? hostMe : 1 - hostMe;
   // on the host: a fresh at-bat where side s can play this card (try a few situations and both halves)
   const setup = await host.evaluate(({ id, s }) => {
@@ -82,7 +84,7 @@ for (const [n, id] of ids.entries()) {
     const inp = { type: 'FB', q: 0.85, ax: 0.2, ay: 0.1 };
     if (hostPitches) await host.evaluate((inp) => tcb.hostPitch(inp), inp); else await guest.evaluate((inp) => tcb.net.peer.r.send(JSON.stringify({ k: 'pi', inp })), inp);
     const both = await until(host, () => tcb.M.p && ['pitch', 'await', 'play'].includes(tcb.M.phase), null, 9000) && await until(guest, () => tcb.M.p && ['pitch', 'await', 'play'].includes(tcb.M.phase), null, 6000);
-    const [pa, pb] = await Promise.all(pages.map((p) => p.evaluate(() => JSON.stringify([tcb.M.p.fx, tcb.M.p.v, tcb.M.p.T, tcb.M.p.strike]))));
+    const [pa, pb] = await Promise.all(pages.map((p) => p.evaluate(() => tcb.M.p ? JSON.stringify([tcb.M.p.fx, tcb.M.p.v, tcb.M.p.T, tcb.M.p.strike]) : "no pitch in " + tcb.M.phase)));
     pitchOk = both && pa === pb;
     // nobody swings: the batter's own screen takes the pitch; then both settle on the same state
     await until(host, () => tcb.M.phase === 'ready' || tcb.M.g.over || tcb.M.phase === 'over', null, 12000);
@@ -94,6 +96,6 @@ for (const [n, id] of ids.entries()) {
   if (good) played++;
   else ok(false, `${id} played by the ${actor === host ? 'host' : 'guest'}: taken ${took}, opponent saw it ${seen}, both stopped ${stopped}, actor's popup ${mineLabel}, states match ${a === b}, pitch effects match ${pitchOk}, match after the pitch ${after}${a === b ? '' : '\n host  ' + a + '\n guest ' + b}`);
 }
-ok(played === ids.length, `${played}/${ids.length} cards work online: taken by the host, shown to the opponent, same state on both screens, game stopped on both while it shows, same pitch effects`);
+ok(played === mine.length, `${played}/${mine.length} cards work online: taken by the host, shown to the opponent, same state on both screens, game stopped on both while it shows, same pitch effects`);
 ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' / ') : ''));
 await browser.close(); server.close(); process.exit(fails.length ? 1 : 0);

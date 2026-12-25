@@ -12,7 +12,7 @@ const server = http.createServer((req, res) => {
   if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'Content-Type': f.endsWith('.js') ? 'text/javascript' : 'text/html' }); fs.createReadStream(f).pipe(res);
 }).listen(0);
-const browser = await chromium.launch(), errors = [];
+const browser = await chromium.launch({ args: process.platform === 'darwin' ? ['--headless=new', '--use-angle=metal', '--enable-gpu'] : [] }), errors = [];
 const pages = await Promise.all([0, 1].map(async (i) => {
   const p = await browser.newPage({ viewport: { width: 480, height: 300 } });
   p.on('pageerror', (e) => errors.push(`[${i ? 'guest' : 'host'}] ${e.message} ${(e.stack || '').split('\n').slice(1, 4).join(' | ')}`));

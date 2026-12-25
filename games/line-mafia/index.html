@@ -196,7 +196,8 @@ store.set('lm-id', me.id);
 $('name').value = me.name;
 
 // ---------- room rules (pure: take a room, return the changed room, or null for no change) ----------
-const now = () => Date.now();
+let skew = 0; const now = () => Date.now() + skew; // everyone's timers run on the server's clock, so a computer set to the wrong time can't skip other people's turns
+fetch('https://rank-game.com/api/time', { cache: 'no-store' }).then((r) => r.json()).then((j) => { if (j.now > 0) skew = j.now - Date.now(); }).catch(() => {});
 const ids = (r) => Object.keys(r.players).sort((a, b) => r.players[a].j - r.players[b].j);
 const secret = (r) => dec(r.secret || '');
 const drawer = (r) => r.order[r.turn % r.order.length];
@@ -394,7 +395,7 @@ function drawPaper(t) {
   for (let y = 80; y < 1000; y += 80) { ctx.beginPath(); ctx.moveTo(30, y); ctx.lineTo(970, y); ctx.stroke(); }
   if (!room) return;
   const S = room.strokes;
-  if (S.length < shown) shown = 0, anim = null;
+  if (S.length < shown || (anim && anim.i >= S.length)) shown = 0, anim = null; // a new round, another room, or my line didn't go through
   if (!anim && shown < S.length) anim = { i: shown, t0: t };
   for (let i = 0; i < shown; i++) strokePath(unpack(S[i].d), colorOf(S[i].p));
   if (anim) {
