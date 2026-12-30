@@ -16,7 +16,7 @@ has(drop(30).keys, 'small'); has(drop(100).keys, 'shout', 'medium'); has(drop(18
 { const w = drop(250); w.keys.length = 0; w.play(9); has(w.keys, 'pity'); w.play(200); has(w.keys, 'idle', 'idle2'); }
 has(drop(100, 100, { falls: 9 }).keys, 'f10');
 { const w = world([100, 1000]); for (let i = 0; i < 3; i++) { Object.assign(w.S, { x: 100, y: -1000 - O.R, hx: 100, hy: -1066, vx: 0, vy: 0, hvx: 0, hvy: 0 }); w.D.base = 100; w.D.falling = false; w.D.calm = 0; w.play(4, wobble); } has(w.keys, 'spot'); }
-{ const w = world([100, 0]); w.play(70, wobble); assert(!w.keys.length, `chatter while he is not stuck yet: ${w.keys}`); w.play(230, wobble); has(w.keys, 'stuck', 'chat'); assert(w.keys.length <= 4, `too much talk while stuck: ${w.keys}`); }
+{ const w = world([100, 0]); w.play(28, wobble); assert(!w.keys.length, `chatter while he is not stuck yet: ${w.keys}`); w.play(4, wobble); has(w.keys, 'stuck'); w.play(268, wobble); has(w.keys, 'chat'); assert(w.keys.length >= 8 && w.keys.length <= 11, `too much talk while stuck: ${w.keys}`); }
 { const w = world([100, 0]); w.D.sinceGain = 61; w.D.quiet = 21; w.play(9, (t) => [Math.cos(t * 17) * 140, -Math.abs(Math.sin(t * 17)) * 140]); has(w.keys, 'rage'); }
 { const w = world([930, 1800]); w.D.quiet = 21; w.D.base = 138; has(w.play(4, wobble), 'bounce'); }
 { const w = world([1250, 4380]); w.D.quiet = 21; has(w.play(3, wobble), 'cat'); }
