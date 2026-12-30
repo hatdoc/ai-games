@@ -199,6 +199,14 @@ OHS.LINES = {
   gnome: ["P: He's standing on the gnome! / M: That gnome's called Desmond. He's had worse.", "P: Hello again, gnome. / M: Look at his little face. The gnome's, I mean."],
   pie: ["P: He's in the pie! Clive is in the pie! / M: Five-second rule. Well. Five-hour rule.", "P: That's apple, I believe. / M: That's tortoise now."],
   cat: ["P: He's on the cat! He's standing on the cat! / M: Nobody move. Oh, it's fine. It's just purring.", "P: The cat is awake! / M: No, it isn't. That's just what its face does."],
+  // ── surprises
+  catwake: ["P: The cat's awake! The cat is actually awake! / M: I did say nobody move.", "P: Up he goes! That cat has a kick on it! / M: Five seconds. That's all the patience a cat has.", "P: It's thrown him! The cat has thrown him! / M: In fairness, he was standing on it."],
+  hare: ["P: Marge! Was that a hare? / M: That's the hare, yes. Don't get excited. He'll be asleep by the crane."],
+  hare2: ["P: There's the hare! He's fast asleep! / M: Every single time. / P: So Clive's in the lead? / M: Keep your voice down, Pip. This is how he wins."],
+  sign: ["P: Hang on, that gnome's keeping score! / M: Somebody has to. I ran out of fingers."],
+  balloon: ["P: What's that by the start? Is that a balloon? / M: I don't know anything about it. / P: It says sorry on it, Marge. / M: Does it? How embarrassing for somebody."],
+  balloon2: ["P: Another balloon! Marge, is this you? / M: I had a spare one. Don't make it a thing."],
+  ride: ["P: He's flying! Clive is flying! / M: It won't take him all the way. I'm sorry, not stupid.", "P: Up, up and away! / M: Enjoy it, love. The gravity's still down here."],
   bounce: ["P: Boing! / M: Very professional, Pip.", "P: Oh, what a bounce! / M: Free height. Take it, and don't ask questions.", "P: Up he pops! / M: He's a tortoise, not a tennis ball. Although."],
   gutter: ["P: The gutter caught him! / M: Saved by leaves and old rainwater. Story of my life."],
   // ── milestones, once each

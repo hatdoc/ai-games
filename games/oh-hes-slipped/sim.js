@@ -17,7 +17,7 @@
 
   O.create = (L, at) => {
     const [x, h] = at || L.start;
-    return { L, x, y: -h - R, vx: 0, vy: 0, hx: x + 60, hy: -h - R - 40, hvx: 0, hvy: 0, ax: 60, ay: -40, t: 0, ground: 0, grip: 0, thud: 0, tick: 0, boing: 0, win: false };
+    return { L, x, y: -h - R, vx: 0, vy: 0, hx: x + 60, hy: -h - R - 40, hvx: 0, hvy: 0, ax: 60, ay: -40, t: 0, ground: 0, grip: 0, thud: 0, tick: 0, boing: 0, win: false, cat: 0, flung: 0, lift: null };
   };
 
   // push a circle out of every solid it touches and take away the speed going in; returns the strongest contact
@@ -53,6 +53,10 @@
   // one 120 Hz tick; (tx, ty) is where the player wants the cane's end, measured from the tortoise
   O.step = (S, tx, ty) => {
     let d = hypot(tx, ty) || 1; const w = Math.max(NEAR, Math.min(REACH, d)) / d; tx *= w; ty *= w;
+    if (S.lift) { // a balloon has him: up the clear strip beside the house, then across to a hold, whatever he does with the cane
+      const [gx, gh] = S.lift, h = -S.y - R, low = gh + 60 - h, off = low > 20 ? 120 - S.x : gx - S.x; S.vx = h > 90 ? Math.max(-260, Math.min(260, off * 4)) : 0; S.vy = -Math.max(-120, Math.min(S.x > 200 && low > 20 ? 150 : 620, low * 4)) - G / 240;
+      if (low < 20 && Math.abs(off) < 8) { S.lift = null; S.vx = S.vy = 0; }
+    }
     S.t++; S.thud = S.tick = S.boing = 0; S.ground = S.grip = 0;
     for (let i = 0; i < SUB; i++) {
       let mx = tx - S.ax, my = ty - S.ay; d = hypot(mx, my); const lim = 2600 * DT; if (d > lim) { mx *= lim / d; my *= lim / d; } S.ax += mx; S.ay += my;
@@ -63,6 +67,8 @@
       let c = collide(S, true); if (c.on) S.grip = 1; if (c.v > S.tick) S.tick = c.v;
       c = collide(S, false); if (c.on === 2) S.ground = 1; if (c.v > S.thud) { S.thud = c.v; S.hitK = c.k; if (c.e > 0.3) S.boing = c.v; }
     }
+    // stand on the cat for five seconds and it wakes up
+    const b = S.L.cat; S.flung = 0; if (S.cat < 0) S.cat++; else if (S.ground && S.x > b[0] && S.x < b[1] && -S.y - R > b[2] && -S.y - R < b[3]) { if (++S.cat > 600) { S.cat = -400; S.flung = 1; S.vx = -430; S.vy = -1100; } } else S.cat = Math.max(0, S.cat - 4);
     const f = S.L.finish; if (!S.win && S.ground && S.x > f[0] && S.x < f[1] && Math.abs(-S.y - R - f[2]) < 12) S.win = true;
   };
   O.height = (S) => Math.max(0, (-S.y - R) / 10); // cm

@@ -27,6 +27,13 @@
       // going down fast: shout before he lands
       if (!D.falling && S.vy > 560 && D.base - h > 40) { D.falling = true; say('shout', 5); }
       if (S.boing > 330 && S.vy < -200) every('bounce', 600, 2);
+      // surprises (the balloon can be taken once it has floated down and he hooks its string)
+      if (S.flung) say('catwake', 5);
+      if (h > 250 && h < 900 && D.calm > 0.2 && D.quiet > 6) once('hare');
+      if (h > 955 && h < 1012 && D.calm > 0.2) once('hare2');
+      if (run.falls >= 5 && h < 45 && S.x > 900 && S.x < 1500 && D.calm > 0.2 && D.quiet > 6) once('sign');
+      if (run.gift && !D.gift && (D.wait += dt) > 8) { D.gift = true; say(run.gifts > 1 ? 'balloon2' : 'balloon', 3); }
+      if (D.gift && !S.lift && (D.wait += dt) > 11 && Math.hypot(S.hx - 120, S.hy + 128) < 42) { S.lift = O.level.drops.findLast(([, q]) => q <= run.gift * 6) || O.level.drops[0]; run.gift = 0; D.gift = false; say('ride', 5); }
       const still = (S.ground || S.grip) && Math.hypot(S.vx, S.vy) < 70; D.calm = still ? D.calm + dt : 0;
       if (D.calm > 0.25) land(S, h);
       if (S.ground && ['gnome', 'pie', 'cat'].includes(S.hitK) && S.thud > 25) once(S.hitK, 2);
@@ -53,6 +60,7 @@
         run.falls++; D.pity = lost > 130; if (lost > D.lost) { D.lost = lost; D.from = from; } D.sinceGain = 0; D.newBest = false; D.lifeBest = Math.max(D.lifeBest, run.best);
         O.onFall?.(lost, from);
         D.spots = [...D.spots.slice(-11), from]; const same = D.spots.filter((q) => Math.abs(q - from) < 5).length;
+        if (run.gift && h < 15) run.gift = Math.max(run.gift, from); else if (from > 250 && h < 15 && S.x < 650 && (!run.gifts || Math.random() < 0.3)) { run.gift = from; run.gifts = (run.gifts || 0) + 1; D.wait = 0; } // somebody feels bad about that one
         if ([10, 25, 50, 100].includes(run.falls) && once('f' + run.falls, 4)) return;
         if (from > 512 && h > 507 && h < 517) return say('gutter', 4);
         if (lost > 130 && h >= 60) return say('lucky', 4);
@@ -61,7 +69,7 @@
         say(lost > 200 && h < 15 ? 'huge' : 'big', 4);
       }
     }
-    D.lifeBest = 0; D.tips = 0;
+    D.lifeBest = 0; D.tips = 0; D.wait = 0; D.gift = false;
     return D;
   };
 

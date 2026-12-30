@@ -18,6 +18,10 @@ async function run(name, br, width, height, touch) {
   await press('#bm'); await p.waitForTimeout(150); ok(await st(() => OHS.save.mute && OHS.log.at(-1) === 'mute'), 'mute is not remarked on'); await press('#bm');
   // a big fall: shouted, felt sorry for, replayed in the corner
   await st(() => { OHS.save.at = [100, 3000]; OHS.start(false); }); await p.waitForFunction(() => OHS.save.run.falls, null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(300); ok(await st(() => OHS.log.includes('shout') && OHS.save.run.falls === 1), 'a three-metre fall went unnoticed'); ok(await p.isVisible('#rep'), 'no replay of a big fall'); await snap('fall');
+  // a surprise: after a terrible fall to the lawn a balloon turns up and carries him part of the way back
+  await st(() => { OHS.save.at = [150, 7000]; OHS.save.run.gifts = 0; OHS.start(false); OHS.log.length = 0; }); await st(async () => { OHS.hold = true; OHS.bot = () => [0, -60]; for (let i = 0; i < 120 * 14; i++) OHS.tick(); OHS.hold = false; }); ok(await st(() => OHS.log.includes('balloon')), 'no balloon after a terrible fall'); await p.waitForTimeout(3300); await snap('balloon');
+  await st(() => { OHS.hold = true; OHS.bot = () => (OHS.log.includes('ride') ? [0, -60] : [120 - OHS.S.x, -128 - OHS.S.y]); for (let i = 0; i < 120 * 25; i++) OHS.tick(); OHS.hold = false; OHS.bot = null; }); ok(await st(() => OHS.log.includes('ride') && OHS.height(OHS.S) > 200), 'the balloon did not carry him');
+  await st(() => { OHS.save.at = [1000, 215]; OHS.save.run.falls = 12; OHS.start(false); }); await p.waitForTimeout(700); await snap('gnome');
   // leave and come back: he waits where he was
   await st(() => { OHS.save.at = [1000, 700]; OHS.start(false); }); await p.waitForTimeout(700); await p.reload(); ok(/Carry on from (69|70|71) cm/.test(await p.textContent('#pg')), `did not keep his place: ${await p.textContent('#pg')}`); await snap('title');
   // the whole climb, through the page's own loop, to the results

@@ -19,7 +19,7 @@
     if (!l) return; const cap = $('cap'), b = document.createElement('b'); b.textContent = { P: 'Pip Fairweather', M: 'Marge Bogg', C: 'Clive' }[l.who]; cap.replaceChildren(b, l.text); O.shock = key === 'shout' || key === 'huge';
   } });
   let mouth = 0; O.talk = (who) => ({ open: sp.cur?.who === who ? mouth : 0, shock: O.shock && !!sp.cur });
-  const say = (key, pri) => { log.push(key); if (log.length > 400) log.shift(); sp.say(key, pri); }, log = [];
+  const say = (key, pri) => { if (key === 'hare') hare = { t: 0, x: S.x, y: S.y, d: S.x < 950 ? 1 : -1 }; if (key.startsWith('balloon')) giftT = 0; log.push(key); if (log.length > 400) log.shift(); sp.say(key, pri); }, log = []; let hare = null, giftT = 0;
   const faces = () => { for (const [id, f, y] of [['cp', O.pip, 108], ['cm', O.marge, 104]]) { const c = $(id).getContext('2d'); c.clearRect(0, 0, 184, 184); c.save(); c.translate(92, y); c.scale(0.86, 0.86); f(c, O.talk(id === 'cp' ? 'P' : 'M')); c.restore(); } };
 
   // ── slow-motion replay of a bad fall, in the corner while play goes on
@@ -35,7 +35,7 @@
   function start(anew) {
     A.init(); sp.preload(); const at = !anew && save.at; if (anew) { save.run = fresh(); save.at = null; }
     S = O.create(L, at ? [at[0], at[1] + 2] : undefined); if (at) { S.hx = S.x; S.ax = 0; S.ay = -40; } cam = camAt(S); tape.length = 0; rep = null; $('rep').hidden = true; dust = []; acc = 0; rel = [S.ax, S.ay]; mouse = null;
-    D = O.Director(say, save.run); D.lifeBest = save.top; mode = 'play'; show(null); sp.clear(); A.fx('jingle'); D.start(O.height(S), at ? 'back' : save.wins ? 'again' : 'intro');
+    D = O.Director(say, save.run); hare = null; D.lifeBest = save.top; mode = 'play'; show(null); sp.clear(); A.fx('jingle'); D.start(O.height(S), at ? 'back' : save.wins ? 'again' : 'intro');
     $('tip').textContent = touch ? 'Drag anywhere to swing the cane. Push it into the ground to hop.' : 'Move the mouse to swing the cane. Push it into the ground to hop.'; tip = at ? 0 : 1; $('tip').hidden = !tip; store();
   }
   function won() {
@@ -64,7 +64,7 @@
   }
 
   function tick() {
-    aim = readAim(); O.step(S, aim[0], aim[1]); D.tick(S, aim[0], aim[1], !!sp.cur);
+    const held = S.lift; aim = readAim(); O.step(S, aim[0], aim[1]); if ((held && !S.lift) || S.flung) { A.fx('boing'); for (let i = 0; i < 12; i++) dust.push({ x: S.x + (Math.random() - 0.5) * 60, y: S.y - (held ? 130 : -20), vx: (Math.random() - 0.5) * 260, vy: (Math.random() - 0.5) * 200, r: 4 + Math.random() * 6, a: 0.8 }); } D.tick(S, aim[0], aim[1], !!sp.cur);
     if (S.tick > 170) A.fx('tick', (S.tick - 170) / 900); if (S.thud > 120) { A.fx('thud', (S.thud - 120) / 900); if (S.thud > 330 && !calm) for (let i = 0; i < 9; i++) dust.push({ x: S.x + (Math.random() - 0.5) * 40, y: S.y + O.R, vx: (Math.random() - 0.5) * 160, vy: -Math.random() * 90, r: 4 + Math.random() * 7, a: 0.7 }); } if (S.boing > 200) A.fx('boing');
     if (Math.abs(S.ax) > 25) dir = S.ax > 0 ? 1 : -1; ang += (Math.max(-0.5, Math.min(0.5, S.vx / 900)) + (S.ground ? 0 : Math.max(-0.4, Math.min(0.9, S.vy / 1500)) * dir) - ang) * 0.06;
     if (S.t % 2 === 0) { tape.push([S.x, S.y, S.hx, S.hy, ang, dir]); if (tape.length > 480) tape.shift(); }
@@ -77,10 +77,11 @@
     if (mode === 'play' && !O.hold) { acc += dt * 120; while (acc >= 1 && mode === 'play') { acc--; tick(); } }
     else if (mode === 'won') { for (let i = 0; i < 2; i++) O.step(S, 60, -60); }
     const T = mode === 'title' ? { x: 300, y: -330 } : S, want = camAt(T); if (!cam) cam = want; const k = mode === 'title' ? 1 : 1 - Math.exp(-dt * 14); cam = { x: cam.x + (want.x - cam.x) * k, y: cam.y + (want.y - cam.y) * k, s: want.s };
+    giftT += dt; if (hare && mode === 'play' && (hare.t += dt / 2.6) > 1) hare = null;
     for (const p of dust) { p.x += p.vx * dt; p.y += p.vy * dt; p.a -= dt * 1.2; } dust = dust.filter((p) => p.a > 0);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     if (mode === 'title') O.scene(ctx, W, H, W < 700 ? { x: 1000, y: -330, s: H / 1050 } : { x: 940, y: -330, s: H / 800 }, O.poster, { best: 0, dir: 1, ang: 0.35, wide: true });
-    else O.scene(ctx, W, H, cam, S, { ang, dir, wide: S.vy > 420, best: save.top, dust, aim: true });
+    else O.scene(ctx, W, H, cam, S, { ang, dir, wide: S.vy > 420, best: save.top, dust, aim: true, falls: save.run.falls, hare, gift: D.gift ? Math.min(1, giftT / 3) : 0 });
     replay(dt); if (!$('desk').hidden) faces();
     if (mode === 'play' || mode === 'won') { A.wind(O.height(S)); $('hh').textContent = `${Math.round(O.height(S))} cm`; $('hb').textContent = Math.round(Math.max(save.top, save.run.best)); $('ht').textContent = clock(save.run.t * 100); $('hf').textContent = save.run.falls; }
   }
