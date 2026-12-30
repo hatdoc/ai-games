@@ -12,55 +12,56 @@
     heard[key] = [...used, i]; return parse(list[i]);
   };
 
+  // They keep quiet while he climbs. They speak when something important happens (a new area, a real fall, a save, height won back, a record)
+  // or when he has been stuck for a long time.
   // say(key, priority): 1 small talk · 2 progress · 3 events · 4 what a fall cost · 5 shouts that cut across anything · 9 the finish
   O.Director = (say, run) => {
     const D = { base: 0, sinceMove: 0, sinceGain: 0, quiet: 0, calm: 0, streak: 0, streakT: 0, falling: false, lost: 0, from: 0, pity: false, swing: 0, spots: [], cd: {}, px: null, py: 0, run };
-    const every = (key, sec, pri) => { if ((D.cd[key] ?? -1e9) + sec > run.t) return false; D.cd[key] = run.t; say(key, pri); return true; };
+    const every = (key, sec, pri) => { if (pri < 3 && D.quiet < 20) return false; if ((D.cd[key] ?? -1e9) + sec > run.t) return false; D.cd[key] = run.t; say(key, pri); return true; };
     const once = (key, pri = 3) => { if (run.said[key]) return false; run.said[key] = 1; say(key, pri); return true; };
     D.start = (h, how) => { D.base = h; say(how, 3); };
     D.tick = (S, tx, ty, speaking) => {
       const dt = 1 / 120, h = O.height(S), moved = D.px === null ? 0 : Math.hypot(tx - D.px, ty - D.py); D.px = tx; D.py = ty; run.t += dt;
       D.sinceMove = moved > 0.15 ? 0 : D.sinceMove + dt; D.sinceGain += dt; D.quiet = speaking ? 0 : D.quiet + dt; D.swing = Math.max(0, D.swing + Math.min(moved, 120) - 1500 * dt); D.streakT += dt;
       if (S.win) return;
-      if (moved > 0.15 && !run.said.first) once('first');
       // going down fast: shout before he lands
-      if (!D.falling && S.vy > 560 && D.base - h > 20) { D.falling = true; say('shout', 5); }
-      if (S.boing > 330 && S.vy < -200) every('bounce', 45, 3);
+      if (!D.falling && S.vy > 560 && D.base - h > 40) { D.falling = true; say('shout', 5); }
+      if (S.boing > 330 && S.vy < -200) every('bounce', 600, 2);
       const still = (S.ground || S.grip) && Math.hypot(S.vx, S.vy) < 70; D.calm = still ? D.calm + dt : 0;
       if (D.calm > 0.25) land(S, h);
-      if (S.ground && ['gnome', 'pie', 'cat'].includes(S.hitK) && S.thud > 25) every(S.hitK, 400, 3);
-      if (D.swing > 3600) { D.swing = 0; every('rage', 75, 2); }
+      if (S.ground && ['gnome', 'pie', 'cat'].includes(S.hitK) && S.thud > 25) once(S.hitK, 2);
+      if (D.swing > 3600) { D.swing = 0; if (D.sinceGain > 60) every('rage', 240, 2); }
       if (D.pity && D.sinceMove > 4) { D.pity = false; say('pity', 2); }
-      else if (D.sinceMove > 45) every('idle2', 32, 1); else if (D.sinceMove > 14) every('idle', 30, 1);
-      if (D.sinceMove < 6 && D.sinceGain > 50) every('stuck', 48, 2);
+      else if (D.sinceMove > 180) every('idle2', 180, 1); else if (D.sinceMove > 60) every('idle', 180, 1);
+      if (D.sinceMove < 6 && D.sinceGain > 75 && run.t > (D.stuckAt ?? 0)) { const k = D.tips++ % 2 ? 'chat' : 'stuck'; if (every(k, 60, 2)) D.stuckAt = run.t + 75; }
       for (const m of [60, 30, 15, 5]) if (run.t > m * 60 && run.t < m * 60 + 30) { once('m' + m); break; }
-      if (D.quiet > 8 && D.sinceMove < 12 && D.calm > 0.1) { D.quiet = 0; say('chat', 1); }
     };
     function land(S, h) {
       const d = h - D.base, fell = D.falling; D.falling = false;
       if (d > 5) {
-        D.base = h; D.sinceGain = 0; D.pity = false; if (D.streakT > 45) { D.streak = 0; D.streakT = 0; } D.streak++;
+        const long = D.sinceGain > 75; D.base = h; D.sinceGain = 0; D.pity = false; D.tips = 0; if (D.streakT > 45) { D.streak = 0; D.streakT = 0; } D.streak++;
         const zone = O.level.zones.findLastIndex(([z]) => h >= z), was = run.best; run.best = Math.max(run.best, h);
         if (zone > 0 && was < O.level.zones[zone][0] && once('z' + zone)) return;
-        if (h > 1180) return void every('near', 60, 2);
+        if (h > 1180 && once('near', 2)) return;
         if (D.lost > 60 && h > D.from - 4) { D.lost = 0; return say('regain', 3); }
-        if (D.streak >= 9) { D.streak = 0; D.streakT = 0; if (every('streak', 60, 2)) return; }
+        if (D.streak >= 12) { D.streak = 0; D.streakT = 0; if (every('streak', 240, 2)) return; }
         if (h > was && was > D.lifeBest && D.lifeBest > 40 && !D.newBest) { D.newBest = true; return say('record', 3); }
-        if (Math.random() < 0.45) every('up', 9, 1);
+        if (long) every('up', 60, 2); // unstuck at last
       } else if (d < -10) {
         const lost = -d, from = D.base; D.base = h; D.streak = 0; D.streakT = 0;
         if (fell && !S.ground && lost < 60) { D.sinceGain = 0; return say('save', 4); }
-        run.falls++; D.pity = lost > 45; if (lost > D.lost) { D.lost = lost; D.from = from; } D.sinceGain = 0; D.newBest = false; D.lifeBest = Math.max(D.lifeBest, run.best);
+        run.falls++; D.pity = lost > 130; if (lost > D.lost) { D.lost = lost; D.from = from; } D.sinceGain = 0; D.newBest = false; D.lifeBest = Math.max(D.lifeBest, run.best);
         O.onFall?.(lost, from);
         D.spots = [...D.spots.slice(-11), from]; const same = D.spots.filter((q) => Math.abs(q - from) < 5).length;
         if ([10, 25, 50, 100].includes(run.falls) && once('f' + run.falls, 4)) return;
         if (from > 512 && h > 507 && h < 517) return say('gutter', 4);
         if (lost > 130 && h >= 60) return say('lucky', 4);
         if (lost < 200 && same >= 3 && every('spot', 60, 4)) return;
-        say(lost > 200 && h < 15 ? 'huge' : lost > 130 ? 'big' : lost > 45 ? 'medium' : 'small', lost > 45 ? 4 : 3);
+        if (lost < 130) return void every(lost > 45 ? 'medium' : 'small', lost > 45 ? 45 : 150, 3);
+        say(lost > 200 && h < 15 ? 'huge' : 'big', 4);
       }
     }
-    D.lifeBest = 0;
+    D.lifeBest = 0; D.tips = 0;
     return D;
   };
 

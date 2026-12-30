@@ -15,12 +15,7 @@ OHS.LINES = {
     "P: He's going again! From the very bottom! / M: He's done it once. Nobody made him do this.",
     "P: A brand new attempt! Fresh legs! / M: Same legs, Pip. Very old legs.",
   ],
-  first: [
-    "P: And he's moving! The cane is out! / M: Lovely. That's the last bit of dignity we'll see today.",
-    "P: There's the first push of the day! / M: He pushes the cane, the cane pushes back. That's the whole sport, really.",
-    "P: He's under way! / M: Is he? Oh, yes. So he is.",
-  ],
-  // ── small talk while things go normally
+  // ── small talk, for when he has been stuck a long time
   chat: [
     "P: Marge, what goes through a climber's mind at this point? / M: Lettuce, mostly.",
     "P: What's he climbing for, do you think? Glory? / M: At his age? He's probably left his glasses up there.",

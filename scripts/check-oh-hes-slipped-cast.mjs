@@ -13,16 +13,16 @@ function world(from, run = {}) { const w = { keys: [], busy: 0, run: { t: 0, fal
 const has = (keys, ...want) => { for (const k of want) assert(keys.includes(k), `expected "${k}", heard: ${keys.join(' ')}`); }, wobble = (t) => [Math.sin(t) * 60, -60];
 const drop = (h, x = 100, run) => { const w = world([x, h * 10], run); w.play(6, wobble); return w; };
 has(drop(30).keys, 'small'); has(drop(100).keys, 'shout', 'medium'); has(drop(180).keys, 'shout', 'big'); has(drop(700, 450).keys, 'shout', 'lucky'); has(drop(600).keys, 'shout', 'huge');
-{ const w = drop(250); w.keys.length = 0; w.play(9); has(w.keys, 'pity'); w.play(60); has(w.keys, 'idle', 'idle2'); }
+{ const w = drop(250); w.keys.length = 0; w.play(9); has(w.keys, 'pity'); w.play(200); has(w.keys, 'idle', 'idle2'); }
 has(drop(100, 100, { falls: 9 }).keys, 'f10');
 { const w = world([100, 1000]); for (let i = 0; i < 3; i++) { Object.assign(w.S, { x: 100, y: -1000 - O.R, hx: 100, hy: -1066, vx: 0, vy: 0, hvx: 0, hvy: 0 }); w.D.base = 100; w.D.falling = false; w.D.calm = 0; w.play(4, wobble); } has(w.keys, 'spot'); }
-{ const w = world([100, 0]); w.play(130, wobble); has(w.keys, 'stuck', 'chat'); }
-{ const w = world([100, 0]); w.play(9, (t) => [Math.cos(t * 17) * 140, -Math.abs(Math.sin(t * 17)) * 140]); has(w.keys, 'rage'); }
-{ const w = world([930, 1800]); has(w.play(4, wobble), 'bounce'); }
-{ const w = world([1250, 4380]); has(w.play(3, wobble), 'cat'); }
+{ const w = world([100, 0]); w.play(70, wobble); assert(!w.keys.length, `chatter while he is not stuck yet: ${w.keys}`); w.play(230, wobble); has(w.keys, 'stuck', 'chat'); assert(w.keys.length <= 4, `too much talk while stuck: ${w.keys}`); }
+{ const w = world([100, 0]); w.D.sinceGain = 61; w.D.quiet = 21; w.play(9, (t) => [Math.cos(t * 17) * 140, -Math.abs(Math.sin(t * 17)) * 140]); has(w.keys, 'rage'); }
+{ const w = world([930, 1800]); w.D.quiet = 21; w.D.base = 138; has(w.play(4, wobble), 'bounce'); }
+{ const w = world([1250, 4380]); w.D.quiet = 21; has(w.play(3, wobble), 'cat'); }
 // a clean climb from lawn to box: the zones are announced, there is praise, and nobody claims he slipped
 const w = world([180, 0], { said: {} }), plan = JSON.parse(fs.readFileSync(at('oh-hes-slipped-climb.json'))); w.S = O.create(L);
 for (const [x, y, t] of plan) for (let k = 0; k < t && !w.S.win; k++) { O.step(w.S, x, y); w.D.tick(w.S, x, y, w.busy-- > 0); }
-assert(w.S.win, 'the saved climb no longer reaches the box'); has(w.keys, 'first', 'z1', 'z2', 'z3', 'z4', 'z5', 'z6', 'z7', 'z8', 'near', 'up', 'streak');
+assert(w.S.win, 'the saved climb no longer reaches the box'); has(w.keys, 'z1', 'z2', 'z3', 'z4', 'z5', 'z6', 'z7', 'z8', 'near'); assert(w.keys.length <= 14, `too chatty on a clean climb: ${w.keys}`);
 const wrong = w.keys.filter((k) => ['shout', 'medium', 'big', 'huge', 'save'].includes(k)); assert(wrong.length <= 1, `false alarms on a clean climb: ${wrong}`);
 console.log(`commentary ok: ${Object.keys(O.LINES).length} scenarios, ${Object.values(O.LINES).flat().length} exchanges, ${all.length} lines, ${missing} not recorded yet\nclean climb said: ${w.keys.join(' ')}`);

@@ -1,5 +1,5 @@
 // Proves the whole climb in Oh, He's Slipped can be done, hop by hop, with the real physics:
-//   node scripts/check-oh-hes-slipped.mjs [from] [to]     (`chain` instead: one unbroken climb, saved to scripts/oh-hes-slipped-climb.json)
+//   node scripts/check-oh-hes-slipped.mjs [from] [to]     (`traps`: from every place a fall can end, he can climb out again; `chain` instead: one unbroken climb, saved to scripts/oh-hes-slipped-climb.json)
 // Each hop is a beam search over held aims of 0.1-0.25 s; then the same aims are replayed with shaky hands to see how forgiving the hop is.
 import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm'; import os from 'node:os'; import { Worker, isMainThread, parentPort } from 'node:worker_threads';
 const at = (f) => path.resolve(import.meta.dirname, f);
@@ -28,6 +28,10 @@ function solve(S0, goal, beam = 90, depth = 16) {
 function replay(S0, plan, shake = 0) { const S = { ...S0 }; for (const [x, y, t] of plan) { const g = () => (rnd() + rnd() + rnd() - 1.5) * shake, X = x + g() * 14, Y = y + g() * 14, T = Math.max(1, Math.round(t + g() * 5)); for (let i = 0; i < T; i++) O.step(S, X, Y); } return S; }
 const stand = (i) => { const S = O.create(L, i < 0 ? L.start : [L.route[i][0], L.route[i][1] + 30]); S.hx = S.x; S.ax = 0; S.ay = -40; return settle(S, 150); };
 if (!isMainThread) parentPort.on('message', (i) => {
+  if (Array.isArray(i)) { // a resting place: can he get from here to any hold nearby that is higher?
+    seed = 5; const S0 = settle(O.create(L, i), 60, 0, -40), h = -S0.y - O.R, near = L.route.filter((r) => r[1] > h + 30).sort((a, b) => Math.hypot(a[0] - S0.x, a[1] - h) - Math.hypot(b[0] - S0.x, b[1] - h)).slice(0, 4);
+    let to; for (let k = 0; k < 3 && !to; k++) for (const r of near) if (!to && solve(S0, r, 90 + 60 * k, 16 + 6 * k)) to = r; return parentPort.postMessage({ i, to });
+  }
   seed = 77 + i; let r, S0 = stand(i - 1); for (let k = 0; k < 4 && !r; k++) r = solve(S0, L.route[i], 90 + 60 * k, 16 + 5 * k);
   let easy = 0; if (r) for (let k = 0; k < 40; k++) { const S = settle(replay(S0, r.plan, 1), 40); if (-S.y - O.R > L.route[i][1] - 30) easy++; }
   parentPort.postMessage({ i, plan: r?.plan, easy: easy / 40, off: Math.hypot(S0.x - (L.route[i - 1] || L.start)[0], -S0.y - O.R - (L.route[i - 1] || L.start)[1]) | 0 });
@@ -36,6 +40,14 @@ else if (process.argv[2] === 'chain') { // one unbroken climb from the lawn to t
   let S = settle(O.create(L)); const all = [[60, -40, 60]];
   for (let i = 0; i < N; i++) { let r; for (let k = 0; k < 5 && !r; k++) r = solve(S, L.route[i], 90 + 60 * k, 16 + 5 * k); if (!r) { console.log(`stuck before hop ${i}`); process.exit(1); } all.push(...r.plan, [...r.plan.at(-1).slice(0, 2), 60]); S = r.S; if (S.win) break; }
   fs.writeFileSync(at('oh-hes-slipped-climb.json'), JSON.stringify(all)); console.log(`climbed, win=${S.win}, ${(S.t / 120).toFixed(0)}s of play, ${all.length} moves`); process.exitCode = S.win ? 0 : 1;
+}
+else if (process.argv[2] === 'traps') {
+  const spots = new Map(); for (const [x, h] of [...L.route, [1110, 260], [1343, 330], [1760, 330], [1860, 330]]) for (let k = 0; k < 40; k++) {
+    const S = O.create(L, [x, h + 20]); S.vx = (rnd() - 0.5) * 1100; S.vy = -rnd() * 300; for (let i = 0, still = 0; i < 1400 && still < 90; i++) { O.step(S, 0, -40); still = Math.abs(S.vx) + Math.abs(S.vy) < 25 ? still + 1 : 0; }
+    const q = [S.x, -S.y - O.R]; if (q[1] < L.finish[2] - 20 && !L.route.some((r) => Math.abs(r[0] - q[0]) < 45 && Math.abs(r[1] - q[1]) < 14)) spots.set(`${q[0] / 60 | 0},${q[1] / 40 | 0}`, q);
+  }
+  const jobs = [...spots.values()], bad = []; let k = 0; await Promise.all(Array.from({ length: Math.max(1, os.availableParallelism() >> 1) }, () => new Promise((res) => { const w = new Worker(new URL(import.meta.url)), give = () => (k < jobs.length ? w.postMessage(jobs[k++]) : (w.terminate(), res())); w.on('message', (m) => { if (!m.to) bad.push(m.i.map(Math.round)); give(); }); w.on('error', (e) => { console.error(e); process.exit(1); }); give(); })));
+  console.log(`${jobs.length} resting places, ${bad.length} with no way out`, JSON.stringify(bad)); process.exitCode = bad.length ? 1 : 0;
 }
 else {
   const a = +(process.argv[2] ?? 0), b = +(process.argv[3] ?? N - 1), jobs = []; for (let i = a; i <= b; i++) jobs.push(i);
