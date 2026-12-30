@@ -33,7 +33,7 @@
       if (D.swing > 3600) { D.swing = 0; if (D.sinceGain > 60) every('rage', 240, 2); }
       if (D.pity && D.sinceMove > 4) { D.pity = false; say('pity', 2); }
       else if (D.sinceMove > 180) every('idle2', 180, 1); else if (D.sinceMove > 60) every('idle', 180, 1);
-      if (D.sinceMove < 6 && D.sinceGain > 30 && run.t > (D.stuckAt ?? 0)) { const k = D.tips++ % 2 ? 'chat' : 'stuck'; if (every(k, 45, 2)) D.stuckAt = run.t + 30; }
+      if (D.sinceMove < 6 && D.sinceGain > 30 && run.t > (D.stuckAt ?? 0)) { if (every(D.tips % 2 ? 'chat' : 'stuck', 45, 2)) { D.tips++; D.stuckAt = run.t + 30; } }
       for (const m of [60, 30, 15, 5]) if (run.t > m * 60 && run.t < m * 60 + 30) { once('m' + m); break; }
     };
     function land(S, h) {
