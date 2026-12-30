@@ -33,6 +33,12 @@ const GENERIC = { skip: 6, len: 7, poster: 3, async play(page, until) {
 } };
 
 const BOTS = {
+  'oh-hes-slipped': { skip: 0.6, len: 11, poster: 2.2, async play(page) { // past the cat and the parasol, then off the wall: shout, fall, replay
+    await page.waitForFunction(() => window.OHS?.start);
+    const plan = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, 'oh-hes-slipped-climb.json')));
+    await page.evaluate((plan) => { const O = OHS; O.save.mute = true; O.audio.set(true); O.hold = true; O.start(true); let k = 0, n = 0; const next = () => { if (n >= plan[k][2]) { k++; n = 0; } n++; return plan[k]; };
+      O.bot = next; while (O.height(O.S) < 415) O.tick(); O.sp.clear(); O.save.run.said.z3 = 0; O.sp.say('z3', 3); O.hold = false; const t0 = O.S.t; O.bot = (S) => { if (S.t - t0 < 60 * 11) return next(); if (S.t - t0 === 60 * 11) { S.vx = -900; S.vy = -260; } return [Math.sin(S.t / 9) * 120, -90]; }; }, plan);
+  } },
   'sorry-gerald': { skip: 0.3, len: 11, poster: 3.1, async play(page) { // five ways to trust the wrong thing: floor, cloud, door, falling sun, fake win
     await page.waitForFunction(() => window.sg);
     await page.evaluate(() => { sg.hold = true; sg.save.mute = 1; sg.save.d = 212; const list = [[1, 5.5, () => 2], [2, 4.6, (S) => (S.x > 172 ? 6 : 2)], [7, 4.5, () => 2], [2, 39.5, () => 2], [10, 49.5, (S) => (S.x > 1700 ? 0 : 2)]]; let k = 0;
