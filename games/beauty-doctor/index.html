@@ -112,7 +112,7 @@
   <div class="glass">
     <button id="cam" class="cta">📷 Start camera</button>
     <button id="up">🖼️ Upload a selfie</button>
-    <button id="samp">✨ Try a sample face</button>
+    <button id="samp">🖼️ Try it on the Mona Lisa</button>
     <input id="file" type="file" accept="image/*" hidden>
     <p id="err"></p>
   </div>
@@ -496,7 +496,7 @@ async function usePhoto(file) {
   } catch (e) { $('err').textContent = e.message || 'Could not read that photo.'; }
 }
 $('cam').onclick = () => { ac(); useCamera(); };
-$('samp').onclick = async () => { ac(); const res = await fetch('sample.jpg').catch(() => null); if (res && res.ok) usePhoto(await res.blob()); else $('err').textContent = 'Could not load the sample face.'; };
+$('samp').onclick = async () => { ac(); const res = await fetch('sample.jpg').catch(() => null); if (res && res.ok) usePhoto(await res.blob()); else $('err').textContent = 'Could not load the painting.'; };
 $('up').onclick = () => $('file').click();
 $('file').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) { ac(); usePhoto(f); } };
 $('flip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; useCamera(); };
@@ -629,7 +629,7 @@ $('again').onclick = () => { $('res').hidden = true; $('chBtn').textContent = '�
   if (b) { challengeBeat = +b[1]; $('chal').hidden = false; $('chal').textContent = `🏥 A friend scored ${challengeBeat.toFixed(1)}. Can you perform better surgery?`; }
   leaderboard(document.createElement('div'), 'beauty-doctor'); // tells the site this game has a board
 })();
-// For the preview clip: operates on the AI-generated sample face automatically
+// For the preview clip: operates on the Mona Lisa (public domain, via Wikimedia Commons) automatically
 async function startDemo() {
   const res = await fetch('sample.jpg').catch(() => null); if (!res || !res.ok) return;
   await usePhoto(await res.blob());
