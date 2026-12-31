@@ -67,14 +67,17 @@ ok(r.fake.lives === 2 && r.fake.hist === 'X', `lights: falling for a bait line c
 ok(r.read.lives === 3 && r.read.hist === 'R' && r.read.score === 30, `lights: sitting through a bait line scores (${JSON.stringify(r.read)})`);
 ok(r.idle.over && r.idle.slow === 3 && r.idle.card, `lights: never pressing ends the run (${JSON.stringify(r.idle)})`);
 ok(r.shh.score >= 100 && r.shh.quiet < 0.2 && r.shh.board === 'lights-out-please_shh', `shh: shushing in the band silences the crowd on its own board (${JSON.stringify(r.shh)})`);
-ok(r.fans.lives === 2 && r.fans.hist === 'F', `shh: shushing T1 fans costs a heart (${JSON.stringify(r.fans)})`);
+ok(r.fans.lives === 2 && r.fans.hist === 'F', `shh: shushing his own fans costs a heart (${JSON.stringify(r.fans)})`);
 ok(r.shhEarly.hist === 'E', `shh: shushing a quiet crowd is too early (${JSON.stringify(r.shhEarly)})`);
 ok(r.shhIdle.over && r.shhIdle.hist === 'LLL', `shh: letting the crowd peak three times ends the run (${JSON.stringify(r.shhIdle)})`);
 ok(r.wobbly, 'shh: the noise meter wobbles instead of rising in a straight line');
 for (const m of ['lights', 'shh']) { const b = r['bot_' + m]; ok(!b.over && b.lives === 3 && b.bad === 0 && b.round > 30 && b.stars >= 3, `${m}: a perfect bot survives 2.5 minutes (${JSON.stringify(b)})`); }
 ok(r.bot_lights.reads > 0, 'lights: the bot meets bait lines and ignores them');
 const art = await page.evaluate(async () => { await new Promise((r) => setTimeout(r, 300)); return Object.fromEntries(['calm', 'shade', 'shh', 'stare'].map((p) => { const i = new Image(); i.src = `img/${p}.webp`; return [p, i]; }).map(([p, i]) => [p, i.complete && i.naturalWidth])); });
-ok(Object.values(art).every((w) => w > 300), `all four Faker poses load (${JSON.stringify(art)})`);
+const names = /faker|페이커|[^a-zA-Z.$0-9]T1[!' ]|LCK|riot games|worlds|월즈|hide on bush|대상혁|불사대마왕|demon king/i;
+const words = ['index.html', 'meta.json'].map((f) => fs.readFileSync(path.join(ROOT, 'games/lights-out-please', f), 'utf8')).join(' ');
+ok(!names.test(words), `no real player, team or event is named (${words.match(names)?.[0] || 'none'})`);
+ok(Object.values(art).every((w) => w > 300), `all four poses load (${JSON.stringify(art)})`);
 // the cue letter of every real request is already past where any bait line could still match it, in both languages
 const cues = await page.evaluate(() => [0, 1].flatMap((li) => lo.REAL.map((r) => { const cue = r[2 + li]; return { line: r[li], ok: cue < r[li].length && lo.FAKE.every((f) => f[li].slice(0, cue + 1) !== r[li].slice(0, cue + 1)) }; })));
 ok(cues.every((c) => c.ok), `every real request can be told from every bait line by its cue letter (${cues.filter((c) => !c.ok).map((c) => c.line).join(', ') || 'all fine'})`);

@@ -70,14 +70,14 @@
 <div id="menu" class="screen">
   <a id="home" href="https://rank-game.com/">← Home</a>
   <script>if (top !== self) home.remove();</script>
-  <div class="badge" data-ko="LCK 밈 게임" data-en="LCK MEME GAME"></div>
+  <div class="badge" data-ko="프로게이머 반응속도 게임" data-en="PRO GAMER REACTION GAME"></div>
   <h1 data-ko="“불 좀 <i>꺼줄래?</i>”" data-en="“Lights out, <i>please?</i>”"></h1>
-  <div class="fine" style="font-size:12px;color:#fffa" data-ko="페이커 밈 게임" data-en="The Faker meme · 불 좀 꺼줄래?"></div>
+  <div class="fine" style="font-size:12px;color:#fffa" data-ko="눈부신 미드라이너의 부탁" data-en="One tired pro, one very bright room"></div>
   <div class="modes">
     <button class="mode" data-mode="lights"><span>💡</span><div><b data-ko="불 좀 꺼줄래?<small>반응속도 · 낚이지 마</small>" data-en="Lights Out<small>REACTION · DON'T GET BAITED</small>"></b><em id="bestL"></em></div></button>
     <button class="mode alt" data-mode="shh"><span>🤫</span><div><b data-ko="쉿<small>타이밍 · 관중 잠재우기</small>" data-en="Shh!<small>TIMING · SILENCE THE CROWD</small>"></b><em id="bestS"></em></div></button>
   </div>
-  <div class="fine" data-ko="팬이 만든 패러디 게임입니다. T1, Riot Games, 페이커와 무관합니다." data-en="Fan-made parody. Not affiliated with T1, Riot Games or Faker."></div>
+  <div class="fine" data-ko="팬이 만든 패러디 게임입니다. 실제 선수, 팀, 게임사와 무관합니다." data-en="Fan-made parody. Not affiliated with any real player, team or game company."></div>
 </div>
 
 <div id="over" class="screen" hidden>
@@ -116,7 +116,7 @@ let LANG = (() => {
 })();
 const T = (ko, en) => (LANG === 'ko' ? ko : en), L = (p) => (LANG === 'ko' ? p[0] : p[1]), L2 = (p) => (LANG === 'ko' ? p[1] : p[0]);
 function applyLang() {
-  document.documentElement.lang = LANG; document.title = T('불 좀 꺼줄래? 페이커 밈 게임', 'Lights Out, Please (불 좀 꺼줄래?) – Faker meme game');
+  document.documentElement.lang = LANG; document.title = T('불 좀 꺼줄래? 반응속도 게임', 'Lights Out, Please (불 좀 꺼줄래?) – pro gamer reaction game');
   document.querySelectorAll('[data-ko]').forEach((e) => (e.innerHTML = e.dataset[LANG]));
   $('lang').textContent = T('EN', '한국어');
   if (typeof S !== 'undefined' && S) { showBests(); if (S.over && !S.bot) showOver(true); }
@@ -125,13 +125,13 @@ function applyLang() {
 // ---- rules ----
 // 💡 lights: a reaction game. He keeps saying things that start with 불. Only the real request (and his hand going up to shade his eyes)
 //    means flip the switch, fast. Bait lines, teamfights and jumping the gun all cost a heart.
-// 🤫 쉿: a timing game. The away crowd's noise meter wobbles upward; shush when it sits in the band, never while T1 fans chant.
+// 🤫 쉿: a timing game. The away crowd's noise meter wobbles upward; shush when it sits in the band, never while his own fans chant.
 const REAL = [['불 좀 꺼줄래?', 'Can you turn off the light?', 5, 17], ['불 좀 꺼줘', 'Lights off, please.', 5, 12], ['불 꺼줄래?', 'Turn off the light?', 2, 6]];
 const cueOf = (line) => line[LANG === 'ko' ? 2 : 3];
 const FAKE = [['불고기 먹고 싶다', 'Can you get me bulgogi?'], ['불닭 먹을래?', 'Can you handle fire noodles?'], ['불 좀… 아니다', 'Can you turn off… never mind.'],
-  ['불사대마왕 등장', 'Lights, camera, Demon King!'], ['불 좀 켜둬', 'Can you turn ON the light?'], ['불꽃 이펙트 예쁘다', 'Lights look nice today.'], ['불 좀 꺼… 지 마', 'Lights off… don\'t.']];
+  ['불타는 한타였다', 'Lights, camera, action!'], ['불 좀 켜둬', 'Can you turn ON the light?'], ['불꽃 이펙트 예쁘다', 'Lights look nice today.'], ['불 좀 꺼… 지 마', 'Lights off… don\'t.']];
 const MODES = {
-  lights: { board: 'lights-out-please', key: 'lightsout-best', tag: ['페이커 실망', 'FAKER IS DISAPPOINTED'], hits: ['불 끔', 'lights off'],
+  lights: { board: 'lights-out-please', key: 'lightsout-best', tag: ['선수 실망', 'HE IS DISAPPOINTED'], hits: ['불 끔', 'lights off'],
     blame: {
       early: [['아직 아무 말도 안 했는데', 'I didn\'t say anything yet.'], ['내 말 끝나고 꺼', 'Let me finish first.']],
       slow: [['불 좀 꺼달라고 했잖아…', 'I asked you to turn off the light…'], ['…내가 끌게.', 'I\'ll do it myself.'], ['솔랭이었으면 리폿이야', 'In solo queue that\'s a report.']],
@@ -142,17 +142,17 @@ const MODES = {
     blame: {
       early: [['아직 안 시끄러워', 'They\'re not loud yet.'], ['너무 일찍 했잖아', 'Way too early.']],
       late: [['이미 늦었어…', 'Too late. They got their moment.'], ['관중이 이겼네', 'The crowd won that one.']],
-      fight: [['우리 팬이잖아!', 'Those are OUR fans!'], ['T1 팬한테 쉿하면 어떡해', 'You don\'t shush T1 fans.']],
+      fight: [['우리 팬이잖아!', 'Those are OUR fans!'], ['우리 팬한테 쉿하면 어떡해', 'You don\'t shush your own fans.']],
     } },
 };
-const RANKS = [[0, '🥉', ['아이언 서폿', 'Iron Support']], [600, '🌿', ['Hide on bush', 'Hide on bush']], [2000, '🎧', ['연습생', 'Trainee']], [5000, '🏆', ['월즈 결승 진출', 'Worlds Finalist']], [10000, '👹', ['불사대마왕', 'Demon King']], [20000, '🐐', ['대상혁', 'GOAT']]];
+const RANKS = [[0, '🥉', ['아이언 서폿', 'Iron Support']], [600, '🌿', ['낮잠 전문가', 'Napper']], [2000, '🎧', ['연습생', 'Trainee']], [5000, '🏆', ['결승 진출', 'Grand Finalist']], [10000, '👑', ['미드의 왕', 'King of Mid']], [20000, '🐐', ['전설', 'GOAT']]];
 const rankOf = (s) => RANKS.reduce((r, x, i) => (s >= x[0] ? i : r), 0);
-const CHAT_NAMES = ['bush_hider', 'mid_diff', 't1_win', 'zed99', 'kkkk', 'demon_fan', 'faker_jjang', 'gg_wp', 'lck4life'];
+const CHAT_NAMES = ['bright_side', 'mid_diff', 'late_gamer', 'zed99', 'kkkk', 'big_fan', 'mid_jjang', 'gg_wp', 'up_past_3am'];
 const CHATS = {
-  ko: { fill: ['대상혁', '불 좀 꺼줄래 ㅋㅋㅋ', 'T1 화이팅!', '불사대마왕', 'Hide on bush', '폼 미쳤다', 'GOAT', '👹👹👹', '눈부셔 ㅋㅋ', '쉿 ㄷㄷ', '불고기 ㅋㅋ'], good: ['ㄷㄷㄷ', '반응속도 미쳤다', '깔끔', '완벽', '대상혁 만족'],
-    bad: ['ㅋㅋㅋㅋㅋ 혼났다', '눈빛 봐 ㄷㄷ', 'RIP', 'ㅋㅋㅋㅋ 쳐다봄'], gold: ['⭐⭐⭐⭐⭐', '월즈 우승 ㄷㄷ'], ok: ['ㅇㅋ', 'ㅇㅇ', '나이스'], read: ['불고기 ㅋㅋㅋ', '안 속았다', '갓벽'] },
-  en: { fill: ['GOAT', 'turn off the light lol', 'LET\'S GO T1', 'Demon King 👹', 'Hide on bush', 'mid diff', 'he is so back', '👹👹👹', 'my eyes lol', 'shh 🤫', 'bulgogi lol'], good: ['insane reaction', 'clean', 'perfect', 'GOAT approved', 'cracked'],
-    bad: ['LMAO he got blamed', 'that stare 💀', 'RIP', 'he looked at you 💀'], gold: ['⭐⭐⭐⭐⭐', 'WORLDS CHAMPION'], ok: ['ok', 'nice', 'gg'], read: ['bulgogi lol', 'not fooled', 'big brain'] },
+  ko: { fill: ['최고', '불 좀 꺼줄래 ㅋㅋㅋ', '화이팅!', '미드의 왕', '폼 미쳤다', 'GOAT', '👑👑👑', '눈부셔 ㅋㅋ', '쉿 ㄷㄷ', '불고기 ㅋㅋ'], good: ['ㄷㄷㄷ', '반응속도 미쳤다', '깔끔', '완벽', '선수 만족'],
+    bad: ['ㅋㅋㅋㅋㅋ 혼났다', '눈빛 봐 ㄷㄷ', 'RIP', 'ㅋㅋㅋㅋ 쳐다봄'], gold: ['⭐⭐⭐⭐⭐', '우승 ㄷㄷ'], ok: ['ㅇㅋ', 'ㅇㅇ', '나이스'], read: ['불고기 ㅋㅋㅋ', '안 속았다', '갓벽'] },
+  en: { fill: ['GOAT', 'turn off the light lol', 'LET\'S GO', 'King of Mid 👑', 'mid diff', 'he is so back', '👑👑👑', 'my eyes lol', 'shh 🤫', 'bulgogi lol'], good: ['insane reaction', 'clean', 'perfect', 'GOAT approved', 'cracked'],
+    bad: ['LMAO he got blamed', 'that stare 💀', 'RIP', 'he looked at you 💀'], gold: ['⭐⭐⭐⭐⭐', 'CHAMPION'], ok: ['ok', 'nice', 'gg'], read: ['bulgogi lol', 'not fooled', 'big brain'] },
 };
 const CH = () => CHATS[LANG];
 const FAKE_HOLD = 0.75; // how long after a bait line you must keep your hands off
@@ -167,7 +167,7 @@ function lightsRound(r) {
 function shhRound(r) {
   const gold = r % 8 === 0, w = Math.max(0.06, 0.2 - r * 0.006) * (gold ? 0.7 : 1), c = rand(0.58 + w / 2, 0.9 - w / 2);
   const z = { gold, w, c, n0: rand(0.05, 0.18), v: Math.min(0.85, 0.3 + r * 0.02), A: Math.min(0.17, 0.05 + r * 0.005), om: rand(4, 8), ph: rand(0, 6), red: null, ask: Math.max(0.35, 0.7 - r * 0.012) };
-  const tBand = (c - w / 2 - z.n0 - z.A) / z.v; // earliest the wobble can reach the band; T1 fans finish chanting before that
+  const tBand = (c - w / 2 - z.n0 - z.A) / z.v; // earliest the wobble can reach the band; his own fans finish chanting before that
   if (r >= 3 && Math.random() < 0.5) { const d = rand(0.35, 0.6), a = rand(0.1, Math.max(0.1, tBand - d - 0.15)); if (a + d < tBand - 0.1) z.red = { a, b: a + d }; }
   return z;
 }
@@ -189,7 +189,7 @@ function next() {
   S.round++; S.blame = null; S.lightT = 1; S.pt = 0; S.cue = false;
   if (S.round > 1 && S.mode === 'lights') S.flip = 0.25;
   if (S.mode === 'lights') { S.z = lightsRound(S.round); S.phase = 'wait'; S.say = ['…', '…']; }
-  else { S.z = shhRound(S.round); S.phase = 'ask'; S.n = S.z.n0; S.say = S.z.gold ? ['월즈 결승. 경기장을 조용히', 'Worlds final. Silence the arena.'] : ['원정 경기. 관중이 시끄럽다', 'The away crowd is getting loud.']; }
+  else { S.z = shhRound(S.round); S.phase = 'ask'; S.n = S.z.n0; S.say = S.z.gold ? ['결승전. 경기장을 조용히', 'Grand final. Silence the arena.'] : ['원정 경기. 관중이 시끄럽다', 'The away crowd is getting loud.']; }
 }
 const inFight = () => S.mode === 'lights' ? S.phase === 'wait' && S.z.fight && S.pt >= S.z.fight.a && S.pt <= S.z.fight.b
   : S.phase === 'gauge' && S.z.red && S.pt >= S.z.red.a && S.pt <= S.z.red.b;
@@ -205,9 +205,9 @@ function win(perfect, label) {
   S.phase = 'result'; S.pt = 0;
   S.say = S.mode === 'lights' ? (z.gold ? ['우승이다!', 'Champions!'] : perfect ? pick([['이제 좀 보이네', 'Now I can see.'], ['빠르네', 'Fast.']]) : ['ㄳ', 'Thanks.'])
     : (z.gold ? ['쉿. 우승.', 'Shh. Champions.'] : ['쉿.', 'Shh.']);
-  popup(`${z.gold ? T('⭐ 월즈! ', '⭐ WORLDS! ') : perfect ? T('퍼펙트 ', 'PERFECT ') : T('굿 ', 'GOOD ')}${label || ''}+${pts}`, z.gold ? GOLD : perfect ? GREEN : '#fff');
-  if (S.streak % 5 === 0) { popup(T('"페이커, 이게 뭐죠?!"', '"Faker, what was that?!"'), GOLD, 22); chat('FAKER WHAT WAS THAT'); }
-  if (S.streak % 10 === 0 && S.lives < 3) { S.lives++; popup(T('T1 화이팅! +❤️', 'T1 FIGHTING! +❤️'), RED, 22); }
+  popup(`${z.gold ? T('⭐ 결승! ', '⭐ FINAL! ') : perfect ? T('퍼펙트 ', 'PERFECT ') : T('굿 ', 'GOOD ')}${label || ''}+${pts}`, z.gold ? GOLD : perfect ? GREEN : '#fff');
+  if (S.streak % 5 === 0) { popup(T('이게 뭐죠?!', 'WHAT A PLAY!'), GOLD, 22); chat(T('미쳤다!!', 'WHAT A PLAY')); }
+  if (S.streak % 10 === 0 && S.lives < 3) { S.lives++; popup(T('화이팅! +❤️', 'LET\'S GO! +❤️'), RED, 22); }
   chat(pick(z.gold ? CH().gold : perfect ? CH().good : CH().ok));
   tone(perfect ? 1400 : 1000, 0.05, 'square', 0.08, 0, 0.04);
   if (z.gold) [880, 1100, 1320, 1760].forEach((f, i) => tone(f, 0.18, 'triangle', 0.1, 0, i * 0.08));
@@ -266,7 +266,7 @@ function update(dt) {
   } else {
     if (S.phase === 'ask') { if (S.pt >= z.ask) { S.phase = 'gauge'; S.pt = 0; } return; }
     S.n = noiseAt(z, S.pt);
-    S.say = inFight() ? ['T1! T1! T1!', 'Those are OUR fans chanting!'] : S.n > z.c - z.w / 2 - 0.12 ? ['…기다려', '…wait for the peak'] : S.say;
+    S.say = inFight() ? ['화이팅! 화이팅!', 'Those are OUR fans chanting!'] : S.n > z.c - z.w / 2 - 0.12 ? ['…기다려', '…wait for the peak'] : S.say;
     if (S.bot && !inFight() && Math.abs(S.n - z.c) <= z.w * 0.45) tap();
     else if (S.n >= 1) fail('late');
   }
@@ -277,12 +277,12 @@ function mix(a, b, k) { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
 function ell(x, y, rx, ry) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); }
 
-// Faker art: four poses cut from one Gemini-made cartoon sheet (img/*.webp). POSES = where each cut sits in its sheet panel,
+// Player art: four poses cut from one Gemini-made cartoon sheet (img/*.webp). POSES = where each cut sits in its sheet panel,
 // so his head lands in the same spot whichever pose is showing. The shirt is cut off at the bottom; the torso carries on as a black block.
 const POSES = { calm: [39, 24], shade: [0, 25], shh: [41, 28], stare: [49, 28] }, ART = {}, FRAME_W = 478, BODY_Y = 400;
 for (const p in POSES) { ART[p] = new Image(); ART[p].src = `img/${p}.webp`; }
 let tint;
-function drawFaker(fx, fy, k, pose, dark) {
+function drawPlayer(fx, fy, k, pose, dark) {
   const img = ART[pose], [ox, oy] = POSES[pose];
   ctx.fillStyle = mix('#0e0e11', '#05060d', dark * 0.78); ctx.fillRect(fx + 44 * k, fy + BODY_Y * k, 390 * k, H);
   if (!img.naturalWidth) return;
@@ -297,12 +297,12 @@ function drawFaker(fx, fy, k, pose, dark) {
 // Broadcast lower third so nobody wonders who he is.
 function nameplate(x, y, s, dark) {
   const h = Math.max(20, s * 0.36), fs = h * 0.62;
-  ctx.font = `italic 900 ${fs}px ${FONT}`; const w1 = ctx.measureText('FAKER').width + h * 0.8;
+  ctx.font = `italic 900 ${fs}px ${FONT}`; const w1 = ctx.measureText('PRO').width + h * 0.8;
   ctx.font = `900 ${fs * 0.7}px ${FONT}`; const w2 = ctx.measureText('MID').width + h * 0.6;
   const x0 = x - (w1 + w2) / 2;
   ctx.globalAlpha = 1 - dark * 0.5;
   ctx.fillStyle = '#000'; ctx.fillRect(x0, y, w1, h); ctx.fillStyle = RED; ctx.fillRect(x0 + w1, y, w2, h);
-  ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = `italic 900 ${fs}px ${FONT}`; ctx.fillText('FAKER', x0 + w1 / 2, y + h * 0.74);
+  ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = `italic 900 ${fs}px ${FONT}`; ctx.fillText('PRO', x0 + w1 / 2, y + h * 0.74);
   ctx.font = `900 ${fs * 0.7}px ${FONT}`; ctx.fillText('MID', x0 + w1 + w2 / 2, y + h * 0.7); ctx.globalAlpha = 1;
 }
 
@@ -337,7 +337,7 @@ function draw() {
     ctx.fillStyle = mix('#f7f7f9', '#05060d', dk); rr(cx - s * 1.5, ct, s * 3.0, H, s * 0.7); ctx.fill();
     ctx.fillStyle = mix('#1a1a20', '#05060d', dk); rr(cx - s * 1.5, ct, s * 0.34, H, [s * 0.7, 0, 0, 0]); ctx.fill(); rr(cx + s * 1.16, ct, s * 0.34, H, [0, s * 0.7, 0, 0]); ctx.fill();
     pose = S.blame ? 'stare' : S.phase === 'say' && S.cue ? 'shade' : 'calm';
-    drawFaker(fx, fy + bob, k, pose, dark * (S.blame ? 0.45 : 0.7));
+    drawPlayer(fx, fy + bob, k, pose, dark * (S.blame ? 0.45 : 0.7));
     nameplate(cx - s * 0.85, fy + 335 * k, cs, dark * 0.7);
     if (dark > 0.05 || fight) { // his monitor lights his face from below
       const g = ctx.createRadialGradient(cx, hy + s * 1.5, 0, cx, hy + s * 1.5, s * 3.2), c = fight || lastF ? '255,40,60' : '90,150,255';
@@ -361,7 +361,7 @@ function draw() {
     const ts = Math.min(W * 0.3, H * 0.3); ctx.fillStyle = RED; ctx.font = `900 ${ts}px Georgia, "Times New Roman", serif`; ctx.textAlign = 'center';
     ctx.fillText('SILENCE', cx, capB + ts * 0.62); ctx.restore();
     pose = S.blame ? 'stare' : S.phase === 'result' ? 'shh' : 'calm';
-    drawFaker(fx, fy, k, pose, 0); nameplate(cx - s * 0.85, fy + 335 * k, cs, 0);
+    drawPlayer(fx, fy, k, pose, 0); nameplate(cx - s * 0.85, fy + 335 * k, cs, 0);
     const n = S.noise, cy = Math.min(H - 50, Math.max(H * 0.62, fy + 395 * k)); // crowd below his chest
     for (let row = 0; row < 3; row++) {
       const r = cs * (0.32 + row * 0.07), y0 = cy + row * r * 1.5, step = r * 2.3;
@@ -380,7 +380,7 @@ function draw() {
       ctx.strokeStyle = `rgba(${fight ? '255,60,80' : '255,255,255'},${Math.max(0, n - 0.2) * 0.35 / i})`; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(cx, H * 1.02, cs * (2.2 + i * 1.1 + (S.t * 2 % 1) * 1.1), Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
     }
-    if (fight) { ctx.fillStyle = '#fff'; ctx.font = `900 ${cs * 0.4}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('T1! T1! T1!', cx, cy - cs * 0.9); }
+    if (fight) { ctx.fillStyle = '#fff'; ctx.font = `900 ${cs * 0.4}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(T('화이팅! 화이팅!', 'LET\'S GO! LET\'S GO!'), cx, cy - cs * 0.9); }
     if (S.phase === 'result' && !S.blame) { ctx.fillStyle = '#fff'; ctx.font = `900 ${cs * 0.55}px ${FONT}`; ctx.textAlign = 'center'; ctx.globalAlpha = Math.min(1, S.pt * 4); ctx.fillText(T('쉿…', 'Shh…'), Math.min(W - 40 - cs * 0.9, cx + s * 1.25), fy + 70 * k); ctx.globalAlpha = 1; }
   }
   if (W >= 700) {
@@ -404,7 +404,7 @@ function draw() {
     else if (S.phase === 'result') { label = S.blame ? '❌' : S.rt != null && S.hist.at(-1) !== 'R' ? `⚡ ${S.rt.toFixed(3)}s` : T('👀 안 속음', '👀 NOT FOOLED'); col = '#fff'; }
     ctx.textAlign = 'center'; ctx.fillStyle = col; ctx.font = `italic 900 ${big ? 26 : 17}px ${FONT}`; ctx.fillText(label, W / 2, py + ph * 0.62);
     if (S.phase === 'say' && S.cue && !z.fake) { const left = 1 - (S.pt - cueOf(z.line) * z.charT) / z.win; ctx.fillStyle = GREEN; ctx.fillRect(px + 8, py + ph - 7, (pw - 24) * Math.max(0, left), 4); }
-    ctx.fillStyle = '#ffffff99'; ctx.font = `800 11px ${FONT}`; ctx.textAlign = 'left'; ctx.fillText(z.gold ? '⭐ WORLDS ×5' : `R${S.round}`, px + 12, py + 15);
+    ctx.fillStyle = '#ffffff99'; ctx.font = `800 11px ${FONT}`; ctx.textAlign = 'left'; ctx.fillText(z.gold ? T('⭐ 결승 ×5', '⭐ FINAL ×5') : `R${S.round}`, px + 12, py + 15);
     var popY = py - 30;
   } else { // vertical crowd-noise meter on the right
     const mw = 26, mx = W - mw - 14, mt = capB + 18, mb = H - 30, mh = mb - mt, yOf = (v) => mb - v * mh;
@@ -416,7 +416,7 @@ function draw() {
     const lv = S.phase === 'gauge' ? S.n : S.noise; ctx.fillStyle = fight ? '#ff3b4ecc' : '#ffffffcc'; ctx.fillRect(mx + 7, yOf(Math.min(1, lv)), mw - 14, Math.min(1, lv) * mh);
     ctx.fillStyle = '#fff'; ctx.shadowColor = '#fff'; ctx.shadowBlur = 8; ctx.fillRect(mx - 5, yOf(Math.min(1, lv)) - 2, mw + 10, 4); ctx.shadowBlur = 0;
     ctx.font = `800 11px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('🔊', mx + mw / 2, mt - 5);
-    ctx.fillStyle = '#ffffffaa'; ctx.save(); ctx.translate(mx - 14, mb - 4); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'left'; ctx.fillText(z.gold ? '⭐ WORLDS ×5' : `${T('관중', 'CROWD')} · R${S.round}`, 0, 0); ctx.restore();
+    ctx.fillStyle = '#ffffffaa'; ctx.save(); ctx.translate(mx - 14, mb - 4); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'left'; ctx.fillText(z.gold ? T('⭐ 결승 ×5', '⭐ FINAL ×5') : `${T('관중', 'CROWD')} · R${S.round}`, 0, 0); ctx.restore();
     var popY = H * 0.55;
   }
   ctx.textAlign = 'center'; ctx.lineJoin = 'round';
@@ -461,7 +461,7 @@ function showOver(relabel) {
 }
 $('share').onclick = async (e) => {
   const r = RANKS[rankOf(S.score)];
-  const line = S.mode === 'lights' ? T(`💡 불 좀 꺼줄래? 페이커한테 혼나기 전까지 불 ${S.hits}번 껐다`, `💡 불 좀 꺼줄래? I turned off ${S.hits} lights before Faker turned on me`)
+  const line = S.mode === 'lights' ? T(`💡 불 좀 꺼줄래? 선수한테 혼나기 전까지 불 ${S.hits}번 껐다`, `💡 불 좀 꺼줄래? I turned off ${S.hits} lights before he turned on me`)
     : T(`🤫 쉿! 원정 관중 ${S.hits}번 잠재웠다`, `🤫 쉿! I silenced ${S.hits} away crowds before they won`);
   const text = `${line}\n${r[1]} ${L(r[2])} · ${S.score.toLocaleString()} ${T('점', 'pts')} · streak ${S.bestStreak}${S.stars ? ` · ⭐${S.stars}` : ''}\n${strip()}\n${T('이길 수 있어?', 'Can you do better?')}`;
   const url = 'https://rank-game.com/games/lights-out-please';

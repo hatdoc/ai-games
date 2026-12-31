@@ -3,7 +3,7 @@
 // A theme needs 16+ candidates (32 to offer the 32 bracket).
 const ART_THEMES = [
   { id: 'brawl', name: 'Who would win?', emoji: '🥊', items: [
-    ['100 grandmas armed with hard candy', '👵', 100], ['King Kong with one hand tied behind his back', '🦍🪢'], ['A tiger who just found out you ate its leftovers', '🐅🍱'], ['100 geese sharing one brain cell', '🪿', 100],
+    ['100 grandmas armed with hard candy', '👵', 100], ['A giant gorilla with one hand tied behind his back', '🦍🪢'], ['A tiger who just found out you ate its leftovers', '🐅🍱'], ['100 geese sharing one brain cell', '🪿', 100],
     ['A horse-sized duck and its emotional support horse', '🦆🐴'], ['100 duck-sized horses who think they are lions', '🐴', 100], ['Your mom, holding exactly one slipper', '👩🩴'], ['A T-rex trying to clap', '🦖👏'],
     ['A sumo wrestler on a trampoline', '🤼🤸'], ['A million ants with a very bad plan', '🐜', 100], ['A kangaroo who took one boxing lesson', '🦘🥊'], ['A wizard whose wand is a baguette', '🧙🥖'],
     ['A ninja with a very loud stomach', '🥷🔊'], ['50 toddlers with one juice box each', '👶', 50], ['A grizzly bear who just lost at Monopoly', '🐻🎲'], ['100 raccoons stacked inside a trench coat', '🦝', 100],

@@ -8,15 +8,15 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 <style>
   :root { --bg:#140b2e; --bg2:#22114a; --surface:#2a1a5c; --ink:#f6f1ff; --ink-dim:#b9a8e6; --violet:#8b5cf6; --pink:#ec4899; --amber:#f59e0b;
-    --hit:#10d9a0; --hit-ink:#062b22; --near:#ffb627; --near-ink:#3a2300; --miss:#4a3f6b; --miss-ink:#d8d0f0;
+    --hit:#38bdf8; --hit-ink:#04263a; --near:#ff8fc4; --near-ink:#3d0020; --miss:#4a3f6b; --miss-ink:#d8d0f0;
     --tile-empty:#1d1240; --tile-edge:#3d2c7a; --tile-typed-edge:#a78bfa; --key:#3b2a78; --key-ink:#f6f1ff; --tile:56px; --gap:6px; color-scheme: dark; }
-  @media (prefers-color-scheme: light) { :root:not([data-theme=dark]) { --bg:#fbf7ff; --bg2:#f3e8ff; --surface:#fff; --ink:#1e1240; --ink-dim:#5b4b8a; --hit:#0fb386; --hit-ink:#fff; --near:#f59e0b; --near-ink:#2b1700; --miss:#9d93b8; --miss-ink:#fff; --tile-empty:#fff; --tile-edge:#d9ccf5; --tile-typed-edge:#8b5cf6; --key:#ece4ff; --key-ink:#1e1240; color-scheme: light; } }
-  :root[data-theme=light] { --bg:#fbf7ff; --bg2:#f3e8ff; --surface:#fff; --ink:#1e1240; --ink-dim:#5b4b8a; --hit:#0fb386; --hit-ink:#fff; --near:#f59e0b; --near-ink:#2b1700; --miss:#9d93b8; --miss-ink:#fff; --tile-empty:#fff; --tile-edge:#d9ccf5; --tile-typed-edge:#8b5cf6; --key:#ece4ff; --key-ink:#1e1240; color-scheme: light; }
+  @media (prefers-color-scheme: light) { :root:not([data-theme=dark]) { --bg:#fbf7ff; --bg2:#f3e8ff; --surface:#fff; --ink:#1e1240; --ink-dim:#5b4b8a; --hit:#0b79c4; --hit-ink:#fff; --near:#f472b6; --near-ink:#3d0020; --miss:#9d93b8; --miss-ink:#fff; --tile-empty:#fff; --tile-edge:#d9ccf5; --tile-typed-edge:#8b5cf6; --key:#ece4ff; --key-ink:#1e1240; color-scheme: light; } }
+  :root[data-theme=light] { --bg:#fbf7ff; --bg2:#f3e8ff; --surface:#fff; --ink:#1e1240; --ink-dim:#5b4b8a; --hit:#0b79c4; --hit-ink:#fff; --near:#f472b6; --near-ink:#3d0020; --miss:#9d93b8; --miss-ink:#fff; --tile-empty:#fff; --tile-edge:#d9ccf5; --tile-typed-edge:#8b5cf6; --key:#ece4ff; --key-ink:#1e1240; color-scheme: light; }
   /* unlockable tile themes */
   :root[data-tiles=neon] { --hit:#00f5d4; --hit-ink:#00201b; --near:#f15bb5; --near-ink:#2a0019; }
   :root[data-tiles=candy] { --hit:#7ae582; --hit-ink:#082b0c; --near:#ff8fab; --near-ink:#3a0716; }
-  :root[data-tiles=chalk] { --hit:#e9f5db; --hit-ink:#1b3a1d; --near:#ffd6a5; --near-ink:#3a2300; --miss:#344e41; --miss-ink:#dad7cd; }
-  :root[data-tiles=retro] { --hit:#39ff14; --hit-ink:#032000; --near:#ffe600; --near-ink:#2a2600; --miss:#2b2b2b; --miss-ink:#9aff8a; }
+  :root[data-tiles=chalk] { --hit:#cfe8ff; --hit-ink:#12304a; --near:#ffd6a5; --near-ink:#3a2300; --miss:#344e41; --miss-ink:#dad7cd; }
+  :root[data-tiles=retro] { --hit:#ffb000; --hit-ink:#2a1a00; --near:#00e5ff; --near-ink:#00262b; --miss:#2b2b2b; --miss-ink:#9aff8a; }
   :root[data-tiles=gold] { --hit:#ffd166; --hit-ink:#3b2a00; --near:#ef476f; --near-ink:#fff; }
   :root[data-hc] { --hit:#1e88ff; --hit-ink:#fff; --near:#ff7a00; --near-ink:#1a0d00; --miss:#2b2b2b; --miss-ink:#fff; }
   [hidden] { display: none !important; }
@@ -66,15 +66,15 @@
   #bubble::before { content: ''; position: absolute; left: -6px; top: 50%; width: 10px; height: 10px; background: inherit; border-left: inherit; border-bottom: inherit; transform: translateY(-50%) rotate(45deg); }
   #boardWrap { flex: 1; min-height: 0; display: grid; place-items: center; }
   #board { display: grid; gap: var(--gap); }
-  .brow { display: grid; grid-auto-flow: column; gap: var(--gap); }
-  .tile { width: var(--tile); height: var(--tile); border-radius: 22%; display: grid; place-items: center; position: relative; font: 700 calc(var(--tile) * .52) 'Space Grotesk'; text-transform: uppercase;
+  .brow { display: grid; grid-auto-flow: column; gap: var(--gap); border-radius: 999px; background: linear-gradient(transparent 46%, #8a5a3c 46%, #6f4529 58%, transparent 58%); } /* tiles perch on a branch */
+  .tile { width: var(--tile); height: var(--tile); border-radius: 50%; display: grid; place-items: center; position: relative; font: 700 calc(var(--tile) * .5) 'Space Grotesk'; text-transform: uppercase;
     background: var(--tile-empty); border: 2px solid var(--tile-edge); color: var(--ink); }
   .tile.typed { border-color: var(--tile-typed-edge); animation: pop .11s cubic-bezier(.3,1.6,.6,1); }
   .tile.hit, .tile.near, .tile.miss { border: 0; box-shadow: inset 0 -3px 0 rgb(0 0 0/.25), 0 2px 0 rgb(0 0 0/.2); }
   .tile.hit { --c: var(--hit); background: linear-gradient(160deg, color-mix(in srgb, var(--c) 82%, #fff), var(--c)); color: var(--hit-ink); }
   .tile.near { --c: var(--near); background: linear-gradient(160deg, color-mix(in srgb, var(--c) 82%, #fff), var(--c)); color: var(--near-ink); }
   .tile.miss { --c: var(--miss); background: var(--c); color: var(--miss-ink); }
-  .tile.answer { --c: var(--pink); background: linear-gradient(160deg, color-mix(in srgb, var(--c) 82%, #fff), var(--c)); color: #fff; border: 0; }
+  .tile.answer { --c: var(--violet); background: linear-gradient(160deg, color-mix(in srgb, var(--c) 82%, #fff), var(--c)); color: #fff; border: 0; }
   .tile.pinned { border-style: dashed; border-color: var(--hit); color: var(--hit); }
   .tile.hit::after, .tile.near::after { position: absolute; right: 9%; bottom: 6%; font-size: 9px; opacity: .6; }
   :root[data-hc] .tile.hit::after { content: '●'; } :root[data-hc] .tile.near::after { content: '◐'; }
@@ -224,11 +224,11 @@
   <h2>How to play</h2>
   <p class="muted">Guess the hidden word. After each guess the tiles show how close you were:</p>
   <div style="display:grid;gap:8px">
-    <div style="display:flex;gap:10px;align-items:center"><span class="tile hit" style="--tile:40px">G</span><span class="muted"><b>Mint</b>: right letter, right spot.</span></div>
-    <div style="display:flex;gap:10px;align-items:center"><span class="tile near" style="--tile:40px">R</span><span class="muted"><b>Amber</b>: in the word, wrong spot.</span></div>
-    <div style="display:flex;gap:10px;align-items:center"><span class="tile miss" style="--tile:40px">X</span><span class="muted"><b>Slate</b>: not in the word.</span></div>
+    <div style="display:flex;gap:10px;align-items:center"><span class="tile hit" style="--tile:40px">G</span><span class="muted"><b>Blue</b>: right letter, right spot.</span></div>
+    <div style="display:flex;gap:10px;align-items:center"><span class="tile near" style="--tile:40px">R</span><span class="muted"><b>Pink</b>: in the word, wrong spot.</span></div>
+    <div style="display:flex;gap:10px;align-items:center"><span class="tile miss" style="--tile:40px">X</span><span class="muted"><b>Grey</b>: not in the word.</span></div>
   </div>
-  <p class="muted"><b>Difficulties:</b> Easy 4 letters / 7 tries · Normal 5 / 6 · Hard 6 letters, and you must keep greens and use ambers · Expert 7, and ambers can't go back where they were ruled out · Brutal 8 letters with 60 seconds per guess.</p>
+  <p class="muted"><b>Difficulties:</b> Easy 4 letters / 7 tries · Normal 5 / 6 · Hard 6 letters, and you must keep blues and use pinks · Expert 7, and pinks can't go back where they were ruled out · Brutal 8 letters with 60 seconds per guess.</p>
   <p class="muted"><b>Hints:</b> 📍 Pin shows one letter in place, 🧹 Sweep greys out 3 letters. They cost points in scored modes.</p>
   <p class="muted"><b>Friends League:</b> create a league and invite friends (or a saved group). Everyone gets the same random word each day, you included, with one game per day and no hints. Points add up Monday to Sunday and the league announces the weekly winner.</p>
   <p class="muted"><b>Fib mode:</b> in every row exactly one tile shows the wrong colour (never on a correct answer). Long-press a tile to mark it as a liar 🤥. Keyboard colours show what most of your rows agree on, so treat them as best guesses.</p>
@@ -314,7 +314,7 @@ const LINES = {
   three: ['Psychic?! 🔮', 'Three on the first go? Suspicious.'],
   grey: ['We already broke up with that letter. Let it go. 💔', 'That letter ghosted you already 👻', 'Déjà vu? That one’s not in there.'],
   near: ['SO close I can smell it. One letter, friend.', 'One. Letter. Away.'],
-  near2: ['Four greens and a dream.', 'Still one letter off. The suspense!'],
+  near2: ['Four in place and a dream.', 'Still one letter off. The suspense!'],
   lose: ['It was hiding, not you failing.', 'We don’t talk about this one.', 'Rematch? I’ll pretend this never happened.'],
   robbed: ['Robbed. Absolutely robbed. I’m filing a complaint.', 'So close it hurts. My feathers hurt.'],
   invalid: ['Lovely letters. Not a word, though.', 'Is that… a word? Not in my dictionary.', 'Nice try, wordsmith. Not a word.'],
@@ -607,7 +607,7 @@ function showResults(score, replay) {
   $('resS').hidden = false;
 }
 function hist(st, me) { const max = Math.max(1, ...Object.values(st.dist)); let h = ''; for (let i = 1; i <= Math.max(G.tries, 6); i++) { const n = st.dist[i] || 0; h += `<div><span>${i}</span><i class="${i === me ? 'me' : ''}" style="width:${8 + 92 * n / max}%">${n}</i></div>`; } return h; }
-function gridText() { return G.rows.map((r) => r.shown.map((s) => ({ hit: '🟩', near: '🟧', miss: '⬛' }[s])).join('')).join('\n'); }
+function gridText() { return G.rows.map((r) => r.shown.map((s) => ({ hit: '🔵', near: '🌸', miss: '⚫' }[s])).join('')).join('\n'); }
 $('menuB').onclick = () => { closeSheets(); goHome(); };
 $('nextB').onclick = () => { closeSheets(); const m = G.mode;
   if (m === 'daily') return openTier('daily'); if (m === 'fib') return newGame('fib', 'normal', { answer: GW.randomWord('normal') });
