@@ -1,7 +1,7 @@
 // Dojo Duel: the fight engine (60 steps a second) and the CPU opponent.
 // Runs on the host only online (or locally); also loads in Node for balance tests.
 (() => {
-  const W = 1400, WALL = 60, FLOOR = 0, GRAV = 0.95, ROUND_FRAMES = 60 * 60, WINS = 2;
+  const W = 1400, WALL = 60, STAGGER = 58, GRAV = 0.95, ROUND_FRAMES = 60 * 60, WINS = 2;
   const STAND = [-28, 0, 56, 176], CROUCH = [-32, 0, 64, 104], AIR = [-26, 20, 52, 150];
 
   // ---------- moves (frames at 60 fps) ----------
@@ -34,8 +34,13 @@
     wrecking: { combo: 'Wrecking Ball', start: 12, act: 5, rec: 24, dmg: 18, hit: [16, 40, 90, 120], level: 'mid', kd: true, bs: 16, push: 14, lunge: 7, pose: 'power' },
     crane: { combo: 'Crane Kick', start: 8, act: 7, rec: 20, dmg: 14, hit: [10, 80, 104, 70], level: 'mid', kd: true, bs: 14, push: 9, rise: 9, pose: 'flykick' },
     storm: { combo: 'Capoeira Storm', start: 7, act: 18, rec: 18, dmg: 5, hit: [-24, 60, 132, 70], level: 'mid', hs: 14, bs: 8, push: 3, multi: 6, kdLast: true, spin: true, pose: 'cyclone' },
-    suplex: { combo: 'Suplex', start: 10, act: 4, rec: 26, dmg: 17, hit: [6, 50, 80, 110], level: 'mid', launch: 13, bs: 16, push: 2, pose: 'throw' },
+    suplex: { combo: 'Suplex', start: 10, act: 4, rec: 26, dmg: 17, lunge: 5, hit: [6, 50, 80, 110], level: 'mid', launch: 13, bs: 16, push: 2, pose: 'throw' },
     shadowstrike: { combo: 'Shadow Strike', start: 10, act: 4, rec: 18, dmg: 13, hit: [10, 60, 74, 90], level: 'mid', kd: true, bs: 14, push: 8, teleport: true, pose: 'flykick' },
+    elbows: { combo: 'Elbow Storm', start: 7, act: 10, rec: 19, dmg: 6, hit: [10, 90, 78, 60], level: 'mid', hs: 15, bs: 9, push: 3, multi: 5, kdLast: true, lunge: 4, pose: 'elbow' },
+    mountain: { combo: 'Mountain Push', start: 11, act: 5, rec: 22, dmg: 15, hit: [14, 70, 104, 60], level: 'mid', kd: true, bs: 15, push: 16, lunge: 4, pose: 'palm' },
+    hammer: { combo: 'Hammer Drop', start: 11, act: 5, rec: 23, dmg: 16, hit: [12, 40, 88, 120], level: 'mid', kd: true, bs: 15, push: 9, lunge: 4, pose: 'hammer' },
+    north: { combo: 'North Star Axe', start: 11, act: 5, rec: 22, dmg: 15, hit: [12, 30, 98, 140], level: 'mid', kd: true, bs: 14, push: 8, pose: 'axe' },
+    frenzy: { combo: 'Wolf Frenzy', start: 6, act: 15, rec: 17, dmg: 4, hit: [14, 60, 86, 80], level: 'mid', hs: 14, bs: 8, push: 2, multi: 5, kdLast: true, lunge: 4, pose: 'claw' },
     cometup: { combo: 'Comet Uppercut', start: 6, act: 10, rec: 20, dmg: 7, hit: [12, 70, 78, 110], level: 'mid', hs: 16, bs: 10, push: 2, multi: 5, launchLast: 15, lunge: 3, pose: 'uppercut' },
   };
   const SPECIALS = {
@@ -46,17 +51,27 @@
     ginga: { name: 'Ginga Sweep', start: 8, act: 18, rec: 18, dmg: 6, hit: [-30, 0, 144, 40], level: 'low', hs: 14, bs: 8, push: 3, meter: 50, multi: 6, lunge: 3, kdLast: true, crouch: true, spin: true, pose: 'sweep' },
     bearhug: { name: 'Bear Hug', start: 12, act: 4, rec: 34, dmg: 22, hit: [6, 40, 90, 110], level: 'throw', range: 108, kd: true, push: 0, meter: 50, pose: 'throw' },
     smoke: { name: 'Smoke Step', start: 14, act: 4, rec: 18, dmg: 15, hit: [10, 60, 74, 90], level: 'mid', kd: true, bs: 14, push: 8, meter: 50, inv: 14, teleport: true, pose: 'flykick' },
+    knee: { name: 'Flying Knee', start: 7, act: 9, rec: 21, dmg: 15, hit: [8, 50, 68, 90], level: 'mid', kd: true, bs: 13, push: 10, meter: 50, lunge: 12, rise: 7, pose: 'flyknee' },
+    palm: { name: 'Iron Palm', start: 12, act: 5, rec: 23, dmg: 17, hit: [14, 70, 126, 66], level: 'mid', kd: true, bs: 16, push: 18, meter: 50, lunge: 4, pose: 'palm' },
+    slam: { name: 'Power Slam', start: 10, act: 4, rec: 33, dmg: 21, hit: [6, 40, 88, 110], level: 'throw', range: 104, kd: true, push: 0, meter: 50, lunge: 4, pose: 'throw' },
+    valkyrie: { name: 'Valkyrie Drop', start: 13, act: 9, rec: 20, dmg: 17, hit: [8, 10, 94, 170], level: 'over', kd: true, bs: 14, push: 8, meter: 50, rise: 11, lunge: 6, pose: 'axe' },
+    moon: { name: 'Moon Rush', start: 7, act: 15, rec: 19, dmg: 5, hit: [14, 50, 84, 90], level: 'mid', hs: 15, bs: 8, push: 2, meter: 50, multi: 5, lunge: 10, kdLast: true, pose: 'claw' },
     comet: { name: 'Comet Punch', start: 6, act: 15, rec: 20, dmg: 5, hit: [16, 90, 82, 50], level: 'mid', hs: 16, bs: 8, push: 2, meter: 50, multi: 5, lunge: 9, launchLast: 15, pose: 'power' },
   };
   const CHARS = {
-    kenji: { name: 'Kenji', style: 'Balanced', speed: 1, jump: 1, hp: 140, dmg: 1, reach: 1, special: 'dragon', finisher: 'dragonrush', color: '#e03131', trim: '#fff', skin: '#f1c27d', hair: '#222' },
-    vex: { name: 'Vex', style: 'Fast', speed: 1.25, jump: 1.08, hp: 140, dmg: 1.04, reach: 0.95, special: 'shadow', finisher: 'phantom', color: '#7048e8', trim: '#e5dbff', skin: '#c68642', hair: '#f8f9fa' },
-    tank: { name: 'Tank', style: 'Heavy', speed: 0.82, jump: 0.9, hp: 146, dmg: 1.02, reach: 1.05, special: 'quake', finisher: 'wrecking', color: '#2f9e44', trim: '#ffd43b', skin: '#8d5524', hair: '#111', big: true },
+    kenji: { name: 'Kenji', style: 'Balanced', speed: 1, jump: 1, hp: 136, dmg: 1, reach: 1, special: 'dragon', finisher: 'dragonrush', color: '#e03131', trim: '#fff', skin: '#f1c27d', hair: '#222' },
+    vex: { name: 'Vex', style: 'Fast', speed: 1.25, jump: 1.08, hp: 144, dmg: 1.07, reach: 0.95, special: 'shadow', finisher: 'phantom', color: '#7048e8', trim: '#e5dbff', skin: '#c68642', hair: '#f8f9fa' },
+    tank: { name: 'Tank', style: 'Heavy', speed: 0.82, jump: 0.9, hp: 142, dmg: 1.02, reach: 1.05, special: 'quake', finisher: 'wrecking', color: '#2f9e44', trim: '#ffd43b', skin: '#8d5524', hair: '#111', big: true },
     lin: { name: 'Lin', style: 'Long legs', speed: 1.05, jump: 1.02, hp: 138, dmg: 1, reach: 1.15, special: 'cyclone', finisher: 'crane', color: '#1c7ed6', trim: '#ffe066', skin: '#ffe0bd', hair: '#5c2b0c' },
-    rosa: { name: 'Rosa', style: 'Capoeira', speed: 1.12, jump: 1.1, hp: 134, dmg: 0.98, reach: 1.08, special: 'ginga', finisher: 'storm', color: '#f76707', trim: '#fff3bf', skin: '#a0522d', hair: '#3b1f0e' },
-    bruno: { name: 'Bruno', style: 'Wrestler', speed: 0.84, jump: 0.88, hp: 144, dmg: 1, reach: 0.95, special: 'bearhug', finisher: 'suplex', color: '#c2255c', trim: '#ffd43b', skin: '#d9a066', hair: '#111', big: true },
-    mei: { name: 'Mei', style: 'Ninja', speed: 1.2, jump: 1.15, hp: 134, dmg: 0.98, reach: 1, special: 'smoke', finisher: 'shadowstrike', color: '#343a40', trim: '#e03131', skin: '#ffe0bd', hair: '#111' },
-    ace: { name: 'Ace', style: 'Boxer', speed: 1.08, jump: 0.95, hp: 142, dmg: 1.02, reach: 0.92, special: 'comet', finisher: 'cometup', color: '#1971c2', trim: '#f8f9fa', skin: '#6b3e26', hair: '#111', gloves: '#e03131' },
+    rosa: { name: 'Rosa', style: 'Capoeira', speed: 1.12, jump: 1.1, hp: 132, dmg: 0.98, reach: 1.08, special: 'ginga', finisher: 'storm', color: '#f76707', trim: '#fff3bf', skin: '#a0522d', hair: '#3b1f0e' },
+    bruno: { name: 'Bruno', style: 'Wrestler', speed: 0.84, jump: 0.88, hp: 141, dmg: 1, reach: 0.95, special: 'bearhug', finisher: 'suplex', color: '#c2255c', trim: '#ffd43b', skin: '#d9a066', hair: '#111', big: true },
+    mei: { name: 'Mei', style: 'Ninja', speed: 1.2, jump: 1.15, hp: 131, dmg: 0.98, reach: 1, special: 'smoke', finisher: 'shadowstrike', color: '#343a40', trim: '#e03131', skin: '#ffe0bd', hair: '#111' },
+    ace: { name: 'Ace', style: 'Boxer', speed: 1.08, jump: 0.95, hp: 143, dmg: 1.02, reach: 0.92, special: 'comet', finisher: 'cometup', color: '#1971c2', trim: '#f8f9fa', skin: '#6b3e26', hair: '#111', gloves: '#e03131' },
+    sunee: { name: 'Sunee', style: 'Muay Thai', speed: 1.1, jump: 1.05, hp: 143, dmg: 1, reach: 1.05, special: 'knee', finisher: 'elbows', color: '#c92a2a' },
+    oh: { name: 'Master Oh', style: 'Grandmaster', speed: 1, jump: 0.96, hp: 142, dmg: 1.1, reach: 1, special: 'palm', finisher: 'mountain', color: '#495057' },
+    marko: { name: 'Marko', style: 'Cage fighter', speed: 0.98, jump: 0.95, hp: 137, dmg: 0.97, reach: 0.96, special: 'slam', finisher: 'hammer', color: '#1f9e93', big: true },
+    freya: { name: 'Freya', style: 'Shieldmaiden', speed: 1.02, jump: 1, hp: 152, dmg: 1.05, reach: 1.1, special: 'valkyrie', finisher: 'north', color: '#a0622d' },
+    koda: { name: 'Koda', style: 'Wolf', speed: 1.18, jump: 1.12, hp: 141, dmg: 1.04, reach: 1, special: 'moon', finisher: 'frenzy', color: '#4c6e91' },
   };
 
   function fighter(id, x, face) {
@@ -71,9 +86,10 @@
   }
   const char = (f) => CHARS[f.id];
   const moveOf = (f, name) => (name === 'special' ? SPECIALS[char(f).special] : name === 'finisher' ? FINISHERS[char(f).finisher] : M[name]);
+  const beaten = (f) => f.state === 'stagger' || f.state === 'kneel';
   const airborne = (f) => f.y > 0 || f.state === 'jump' || f.state === 'launched';
   function hurtbox(f) {
-    if (f.state === 'down' || f.state === 'ko') return null;
+    if (f.state === 'down' || beaten(f)) return null;
     const b = airborne(f) ? AIR : f.state === 'crouch' || f.state === 'cblock' || (f.move && f.move.crouch) ? CROUCH : STAND;
     const scale = char(f).big ? 1.08 : 1;
     return [f.x + b[0] * scale, f.y + b[1], b[2] * scale, b[3] * scale];
@@ -140,7 +156,7 @@
   }
   function applyHit(s, a, d, dinp, m, multiLast) {
     const ai = s.p.indexOf(a), di = s.p.indexOf(d);
-    if (d.inv > 0 || d.state === 'down' || d.state === 'getup' || d.state === 'ko') return false;
+    if (d.inv > 0 || d.state === 'down' || d.state === 'getup' || beaten(d)) return false;
     if (m.level === 'throw') {
       if (airborne(d) || d.state === 'hstun' || d.state === 'attack' && d.move?.inv) return false;
     } else if (m.level === 'high' && (d.state === 'crouch' || d.state === 'cblock' || d.move?.crouch)) return false; // ducks under highs
@@ -157,19 +173,19 @@
     d.hp = Math.max(0, d.hp - dmg); d.combo++;
     a.meter = Math.min(100, a.meter + dmg); d.meter = Math.min(100, d.meter + dmg * 0.7);
     d.move = null; d.q = [];
-    const heavy = dmg >= 12 || m.launch || m.kd;
-    s.freeze = heavy ? 8 : 5;
-    s.events.push({ e: m.level === 'throw' ? 'throw' : 'hit', who: di, dmg, heavy, combo: d.combo, x: d.x - d.face * 10, y: m.hit ? a.y + m.hit[1] + m.hit[3] / 2 : 110 });
+    const heavy = !!(dmg >= 12 || m.launch || m.kd || multiLast), ko = d.hp <= 0, high = airborne(d);
+    s.freeze = ko ? 16 : heavy ? 10 : 6; // hit-stop
+    s.events.push({ e: m.level === 'throw' ? 'throw' : 'hit', who: di, dmg, heavy, ko, dir: a.face, down: m.pose === 'axe' || m.pose === 'hammer', combo: d.combo, x: m.level === 'throw' ? a.x + 54 * a.face : d.x - d.face * 10, y: m.hit ? a.y + m.hit[1] + m.hit[3] / 2 : 110 });
     if (a.chained && m.combo && !(m.multi && a.hits)) s.events.push({ e: 'string', who: ai, name: m.combo });
-    if (m.level === 'throw') { d.state = 'launched'; d.vy = m.range ? 15 : 11; d.vx = 6 * a.face; d.x = a.x + 40 * a.face; d.juggle = 9; return true; }
+    if (m.level === 'throw') { d.state = 'launched'; d.vy = m.range ? 15 : 11; d.vx = 6 * a.face; d.x = a.x + 64 * a.face; d.juggle = 9; return true; }
     if (airborne(d)) { // juggle
       d.juggle++;
       d.state = 'launched'; d.vy = d.juggle > 4 ? -2 : Math.max(d.vy, m.launch ? 13 : 8); d.vx = 2.5 * a.face;
     } else if (m.launch) { d.state = 'launched'; d.vy = m.launch; d.vx = 1.5 * a.face; d.juggle = 0; }
     else if (multiLast && m.launchLast) { d.state = 'launched'; d.vy = m.launchLast; d.vx = 1.5 * a.face; d.juggle = 0; }
-    else if (m.kd || multiLast) { d.state = 'launched'; d.vy = 7; d.vx = 7 * a.face; d.juggle = 9; }
+    else if (m.kd || multiLast) { d.state = 'launched'; d.vy = 7; d.vx = 8.5 * a.face; d.juggle = 9; }
     else { d.state = 'hstun'; d.t = m.hs || 14; d.vx = (m.push || 4) * a.face; }
-    if (d.hp <= 0) { d.state = 'launched'; d.vy = 12; d.vx = 8 * a.face; d.juggle = 9; }
+    if (ko) { if (high) { d.state = 'launched'; d.vy = 9; d.vx = 7 * a.face; d.juggle = 9; } else { d.state = 'stagger'; d.t = STAGGER; d.vy = 0; d.vx = 9 * a.face; } }
     return true;
   }
 
@@ -193,7 +209,9 @@
         break;
       }
       case 'hstun': case 'bstun': if (--f.t <= 0) f.state = 'idle'; f.vx *= 0.85; break;
-      case 'down': f.vx *= 0.8; if (--f.t <= 0) { if (f.hp <= 0) f.state = 'ko'; else { f.state = 'getup'; f.t = 22; f.inv = 24; } } break;
+      case 'down': f.vx *= 0.8; if (--f.t <= 0) { if (f.hp <= 0) { f.state = 'kneel'; f.t = 0; } else { f.state = 'getup'; f.t = 22; f.inv = 24; } } break;
+      case 'stagger': f.vx *= 0.9; if (--f.t <= 0) { f.state = 'kneel'; f.t = 100; } break; // t: 0 = rising from the floor onto the knees, 100 = sinking from standing
+      case 'kneel': f.vx = 0; f.t++; break;
       case 'getup': if (--f.t <= 0) f.state = 'idle'; break;
     }
     // gravity
@@ -201,7 +219,7 @@
       f.y += f.vy; f.vy -= GRAV * (f.state === 'launched' ? 0.85 : 1);
       if (f.y <= 0) {
         f.y = 0; f.vy = 0;
-        if (f.state === 'launched') { f.state = 'down'; f.t = f.hp <= 0 ? 999 : 40; f.vx *= 0.4; s.events.push({ e: 'land', x: f.x, heavy: true }); }
+        if (f.state === 'launched') { f.state = 'down'; f.t = f.hp <= 0 ? 50 : 40; f.vx *= 0.4; s.events.push({ e: 'land', x: f.x, heavy: true }); }
         else if (f.state === 'jump') { f.state = 'idle'; f.vx = 0; s.events.push({ e: 'land', x: f.x }); }
         else if (f.state === 'attack' && f.move.air) { f.state = 'idle'; f.move = null; f.vx = 0; }
       }
@@ -262,13 +280,13 @@
     s.waves = s.waves.filter((w) => w.life > 0 && w.x > 0 && w.x < W);
     // combos reset once you're back on your feet
     for (const f of [a, b]) if (['idle', 'walk', 'crouch', 'block', 'cblock'].includes(f.state)) { f.combo = 0; f.juggle = 0; }
-    if (s.phase === 'ko' && s.pt > 150) nextRound(s);
+    if (s.phase === 'ko' && s.pt > (s.why === 'time' ? 130 : 190)) nextRound(s);
   }
   function endRound(s, w, why) {
     if (s.phase !== 'fight') return;
     s.phase = 'ko'; s.pt = 0;
     if (w >= 0) s.p[w].wins++;
-    s.lastWin = w;
+    s.lastWin = w; s.why = why;
     s.events.push({ e: 'ko', winner: w, why, perfect: w >= 0 && s.p[w].hp === s.p[w].max });
   }
   function nextRound(s) {
@@ -314,7 +332,7 @@
     mem.think = L.think + Math.floor(rnd() * L.think);
     // punish a whiffed / blocked heavy move
     if (o.state === 'attack' && o.mt > o.move.start + o.move.act && dist < 150 && rnd() < L.punish) return set({}, 2, rnd() < 0.5 ? 'p' : 'k');
-    const SR = { tank: 600, vex: 330, mei: 520, ace: 270, rosa: 170, bruno: 115 };
+    const SR = { tank: 600, vex: 330, mei: 520, ace: 270, rosa: 170, bruno: 115, sunee: 220, oh: 150, marko: 108, freya: 170, koda: 250 };
     if (f.meter >= 50 && dist < (SR[f.id] || 160) && rnd() < 0.3 * L.aggro + 0.1) return set({}, 2, 's');
     if (dist > 240) {
       const r = rnd();
@@ -338,5 +356,5 @@
     return set({ [backKey]: true, d: true }, 8);
   }
 
-  globalThis.FD = { create, step, cpu, CHARS, SPECIALS, FINISHERS, M, W, ROUND_FRAMES, hurtbox, hitbox, moveOf };
+  globalThis.FD = { STAGGER, create, step, cpu, CHARS, SPECIALS, FINISHERS, M, W, ROUND_FRAMES, hurtbox, hitbox, moveOf };
 })();
