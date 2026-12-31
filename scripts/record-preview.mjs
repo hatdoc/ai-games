@@ -33,6 +33,15 @@ const GENERIC = { skip: 6, len: 7, poster: 3, async play(page, until) {
 } };
 
 const BOTS = {
+  'youre-the-reflection': { skip: 5.2, len: 12, poster: 1.6, async play(page) { // copies three things, forgets one, and he sees it
+    await page.waitForFunction(() => window.yr?.G.ready);
+    await page.evaluate(() => { yr.save.seen = 1; yr.save.mute = true; yr.save.days = { 20200101: {} }; document.getElementById('night').click(); const { G, R, S, YR } = yr, ease = (k) => k * k * (3 - 2 * k); G.n = 6; G.seed = 11; G.strikes = 1; R.crack(1); document.getElementById('n').textContent = 'Look 7'; G.strike();
+      const go = async () => { while (!G.live) await new Promise((r) => setTimeout(r, 50)); const todo = G.L.did.slice(); if (G.n === 6) todo.pop();
+        for (const d of todo) { const o = G.now.find((q) => q.id === d.id), m = G.mine.find((q) => q.id === d.id), p = S.items[d.id][1], x = m.x, y = m.d, z = o.out ? { x: m.x, d: 0.73 } : o; G.sel = d.id;
+          if (d.how === 'turn' || d.how === 'light') { m.r = o.r; m.on = o.on; R.place(p, m); R.dirty(); await new Promise((r) => setTimeout(r, 380)); continue; }
+          p.lift = 0.022; for (let t0 = performance.now(), k = 0; k < 1;) { k = Math.min(1, (performance.now() - t0) / 620); m.x = x + (z.x - x) * ease(k); m.d = y + (z.d - y) * ease(k); m.out = m.d > YR.OFF; R.place(p, m); await new Promise(requestAnimationFrame); } p.lift = 0; await new Promise((r) => setTimeout(r, 160)); }
+        document.getElementById('go').click(); while (G.live) await new Promise((r) => setTimeout(r, 50)); const n = G.n; while (G.n === n) await new Promise((r) => setTimeout(r, 50)); go(); }; go(); });
+  } },
   'oh-hes-slipped': { skip: 0.6, len: 11, poster: 2.2, async play(page) { // past the cat and the parasol, then off the wall: shout, fall, replay
     await page.waitForFunction(() => window.OHS?.start);
     const plan = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, 'oh-hes-slipped-climb.json')));
