@@ -25,5 +25,18 @@
     jingle: (t) => [[0, 60], [0.14, 64], [0.28, 67], [0.42, 72], [0.7, 69], [0.84, 72], [0.98, 76]].forEach(([d, n], i, a) => { for (const k of [0, 4, 7]) tone(t + d, f(n + k - (k === 4 && n === 69 ? 1 : 0)), f(n + k - (k === 4 && n === 69 ? 1 : 0)), i === a.length - 1 ? 0.9 : 0.2, 'sawtooth', 0.07); tone(t + d, f(n - 24), f(n - 24), 0.2, 'triangle', 0.3); }),
     ui: (t) => tone(t, 520, 760, 0.06, 'triangle', 0.25),
   };
+  // a quiet sound now and then from wherever he is
+  const HERE = [
+    (t) => { for (let i = 0, n = 2 + Math.random() * 4; i < n; i++) tone(t + i * 0.13, 2300 + Math.random() * 900, 3100, 0.07, 'sine', 0.05); }, // birds
+    (t) => { tone(t, 1900, 1850, 0.25, 'sine', 0.05); if (Math.random() < 0.5) tone(t + 0.16, 2450, 2400, 0.3, 'sine', 0.04); }, // cups and spoons
+    (t) => { for (let i = 0; i < 3; i++) noise(t + i * 0.17, 0.14, 0.08, 500, 260, 'bandpass', 0.05); }, // washing in the wind
+    (t) => { for (let i = 0; i < 14; i++) noise(t + i * 0.055, 0.05, 0.09, 160, 120, 'lowpass', 0.02); }, // purring
+    (t) => { tone(t, 520, 690, 0.5, 'triangle', 0.025); tone(t + 0.6, 660, 500, 0.6, 'triangle', 0.02); }, // a weathervane
+    (t) => { for (let i = 0; i < 7; i++) noise(t + Math.random() * 0.9, 0.025, 0.12, 2600, 1200, 'bandpass', 0.001); }, // the fire below
+    (t) => { tone(t, 390, 350, 0.28, 'sine', 0.1); tone(t + 0.45, 390, 330, 0.6, 'sine', 0.1); }, // an owl
+    (t) => { tone(t, 174, 170, 1.4, 'triangle', 0.06); tone(t, 467, 462, 0.9, 'sine', 0.03); }, // steel, a long way off
+    (t) => { for (const [i, n] of [72, 76, 79, 84].entries()) if (Math.random() < 0.75) tone(t + i * 0.22, f(n), f(n), 1.3, 'sine', 0.05); }, // chimes
+  ]; let due = 3;
+  A.air = (i, dt) => { if ((due -= dt) > 0) return; due = 4 + Math.random() * 6; if (A.ac?.state === 'running') HERE[i](A.ac.currentTime); };
   const last = {}; A.fx = (n, v = 0.5) => { if (!A.ac || A.ac.state !== 'running') return; const t = A.ac.currentTime; if (t - (last[n] ?? -1) < 0.07) return; last[n] = t; FX[n](t, Math.min(1, v)); };
 })();

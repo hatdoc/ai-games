@@ -22,6 +22,41 @@
     const b = h * 0.5 + (-cam.y - 250) * s * 0.4; for (const [c, a, o, n] of [['#a9d3a0', 60, 0, 0.006], ['#86bd78', 44, 70, 0.009]]) { g.fillStyle = c; g.beginPath(); g.moveTo(0, h + 9); for (let x = 0; x <= w; x += 14) g.lineTo(x, b + (o + Math.sin((x / s + cam.x * 0.3) * n + o) * a) * s); g.lineTo(w, h + 9); g.fill(); }
   }
 
+  // ── every area has its own backdrop and its own thing in the air. `place` gives the area and how settled we are in it (0 at its edges)
+  const place = (cm) => { const Z = O.level.zones, i = Math.max(0, Z.findLastIndex(([z]) => cm >= z)), end = Z[i + 1]?.[0] ?? 1e4; return [i, Math.min(1, (cm - (i ? Z[i][0] : -99)) / 14, (end - cm) / 14)]; };
+  const layer = (cm, mid, half, f) => { const a = Math.min(1, (half - Math.abs(cm - mid)) / 40); if (a > 0) { g.save(); g.globalAlpha = a; f((cm - mid) / half); g.restore(); } }; // f gets -1..1: how far through the layer
+  function backdrop(w, h, cam, s, cm) {
+    const u = Math.min(w, h) / 640, px = -cam.x * 0.06 * s;
+    layer(cm, 610, 150, (q) => { // the village at dusk, windows lit
+      for (const [row, c, dy] of [[0, '#8d5672', 0], [1, '#5f3d63', 70]]) for (let k = -1; k < w / (80 * u) + 3; k++) { const x = k * 80 * u + px * (1 + row * 0.6), t = h * 0.62 + q * h * 0.22 + (dy + rnd(k + row * 50) * 60) * u, m = 82 * u; g.fillStyle = c; g.beginPath(); g.moveTo(x, h + 9); g.lineTo(x, t); g.lineTo(x + m / 2, t - 40 * u); g.lineTo(x + m, t); g.lineTo(x + m, h + 9); g.fill(); g.fillRect(x + m * 0.68, t - 42 * u, 10 * u, 30 * u); if (rnd(k * 3 + row) > 0.35) { g.fillStyle = '#ffd98a'; g.fillRect(x + 22 * u, t + 16 * u, 13 * u, 17 * u); if (rnd(k * 5 + row) > 0.5) g.fillRect(x + 46 * u, t + 16 * u, 13 * u, 17 * u); } }
+    });
+    layer(cm, 825, 135, (q) => { // a full moon over the wood
+      const x = w * 0.74, y = h * (0.24 + q * 0.1), r = 62 * u; g.fillStyle = '#fff3c91c'; for (const k of [2.1, 1.5]) { g.beginPath(); g.arc(x, y, r * k, 0, T); g.fill(); } g.fillStyle = '#fbeec4'; g.beginPath(); g.arc(x, y, r, 0, T); g.fill(); g.fillStyle = '#e8d8a4'; for (const [a, b, c] of [[-20, -14, 12], [16, 10, 16], [-10, 26, 8], [24, -24, 7]]) { g.beginPath(); g.arc(x + a * u, y + b * u, c * u, 0, T); g.fill(); }
+      for (const [c, dy, m] of [['#222752', 0, 90], ['#191d40', 60, 120]]) { g.fillStyle = c; for (let k = -1; k < w / (m * u * 0.7) + 2; k++) { g.beginPath(); g.arc(k * m * u * 0.7 + px, h * 0.86 + q * h * 0.2 + (dy + rnd(k + m) * 50) * u, m * u * 0.62, 0, T); g.fill(); } g.fillRect(0, h * 0.92 + q * h * 0.2 + dy * u, w, h); }
+    });
+    layer(cm, 1005, 115, (q) => { // the city far below, and other cranes with warning lights
+      for (let k = -1; k < w / (46 * u) + 3; k++) { const x = k * 46 * u + px, t = h * 0.7 + q * h * 0.24 + rnd(k * 7) * 150 * u; g.fillStyle = '#1d2450'; g.fillRect(x, t, 44 * u, h); g.fillStyle = '#ffd98a'; for (let n = 0; n < 12; n++) if (rnd(k * 13 + n) > 0.62) g.fillRect(x + (6 + (n % 3) * 12) * u, t + (10 + ((n / 3) | 0) * 18) * u, 5 * u, 8 * u); }
+      for (const [fx, d] of [[0.18, 1], [0.86, -1]]) { const x = fx * w + px, y = h * 0.36 + q * h * 0.24; g.strokeStyle = '#1d2450'; g.lineWidth = 7 * u; g.beginPath(); g.moveTo(x, h); g.lineTo(x, y); g.moveTo(x - 46 * u * d, y + 8 * u); g.lineTo(x + 150 * u * d, y + 8 * u); g.moveTo(x + 110 * u * d, y + 8 * u); g.lineTo(x + 110 * u * d, y + 70 * u); g.stroke(); g.fillStyle = `rgba(238,99,82,${0.35 + 0.65 * Math.max(0, Math.sin(O.now * 2 + fx * 9))})`; g.beginPath(); g.arc(x, y - 6 * u, 6 * u, 0, T); g.fill(); }
+    });
+    if (cm > 1085) { g.save(); g.globalAlpha = Math.min(1, (cm - 1085) / 50); // sunrise over a sea of cloud
+      const x = w * 0.7, y = h * (0.72 - Math.min(1, (cm - 1085) / 150) * 0.42), r = 58 * u; g.fillStyle = '#fff3c022'; for (let k = 0; k < 12; k++) { const a = k * T / 12 + O.now * 0.03; g.beginPath(); g.moveTo(x, y); g.arc(x, y, Math.max(w, h), a, a + 0.24); g.fill(); } g.fillStyle = '#fff0b0'; g.beginPath(); g.arc(x, y, r, 0, T); g.fill();
+      for (const [c, dy, m] of [['#ffe3d2', 0, 110], ['#fff8ee', 56, 140]]) { g.fillStyle = c; for (let k = -1; k < w / (m * u * 0.8) + 3; k++) { g.beginPath(); g.arc(((k * m * 0.8 + O.now * (4 + dy / 9)) % (w / u + m * 2) - m) * u, h * 0.9 + (dy + rnd(k + m) * 34) * u, m * u * 0.6, 0, T); g.fill(); } g.fillRect(0, h * 0.95 + dy * u, w, h); } g.restore(); }
+  }
+  function air(w, h, cam, s, cm) { // drifting things, drawn from the clock alone so nothing has to be remembered
+    const [i, a] = place(cm); if (a <= 0) return; const t = O.now, u = Math.max(0.8, s), wrap = (v, m) => ((v % m) + m) % m, at = (k, vx, vy, p = 1) => [wrap(rnd(k) * w + t * vx * (0.6 + rnd(k + 5)) - cam.x * s * p, w + 80) - 40, wrap(rnd(k + 9) * h + t * vy * (0.6 + rnd(k + 3)) - cam.y * s * p, h + 80) - 40], dot = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r * u, 0, T); g.fill(); };
+    g.globalAlpha = a;
+    if (i === 0) { for (let k = 0; k < 14; k++) { const [x, y] = at(k, 7, -5); dot(x + Math.sin(t + k) * 9, y, 2.2, '#fffbe0'); } for (let k = 0; k < 4; k++) { const [x, y] = at(k + 40, 26, -6), f = Math.abs(Math.sin(t * 9 + k)); g.fillStyle = ['#ee6352', '#ffc845', '#7fb7d9', '#f7a6c0'][k]; for (const d of [-1, 1]) { g.beginPath(); g.ellipse(x + d * 7 * f * u, y + Math.sin(t * 2 + k) * 22, 7 * f * u + 1, 9 * u, d * 0.5, 0, T); g.fill(); } } }
+    else if (i === 1) for (let k = 0; k < 9; k++) { const [x, y] = at(k, 3, -24); g.strokeStyle = '#ffffff90'; g.lineWidth = 5 * u; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - 13 * u, y - 15 * u, x + 13 * u, y - 30 * u, x + Math.sin(t + k) * 8, y - 46 * u); g.stroke(); }
+    else if (i === 2) for (let k = 0; k < 16; k++) { const [x, y] = at(k, 9, -20), r = (6 + rnd(k) * 13) * u; g.lineWidth = 2.5; g.strokeStyle = ['#ffffffd0', '#f7a6c0c0', '#8fd3e8d0'][k % 3]; g.fillStyle = '#ffffff30'; g.beginPath(); g.arc(x + Math.sin(t * 0.8 + k) * 12, y, r, 0, T); g.fill(); g.stroke(); dot(x + Math.sin(t * 0.8 + k) * 12 - r * 0.35, y - r * 0.35, 2.4, '#fff'); }
+    else if (i === 3) for (let k = 0; k < 7; k++) { const [x, y] = at(k, 60, -8, 0.6), f = Math.sin(t * 6 + k * 2) * 7 * u; g.strokeStyle = '#6b4a5e'; g.lineWidth = 3.5 * u; g.beginPath(); g.moveTo(x - 15 * u, y - f); g.quadraticCurveTo(x - 6 * u, y - 7 * u, x, y); g.quadraticCurveTo(x + 6 * u, y - 7 * u, x + 15 * u, y - f); g.stroke(); }
+    else if (i === 4) for (let k = 0; k < 18; k++) { const [x, y] = at(k, 46, 40); leaf(x, y, 9 * u, t * 1.6 + k, ['#c7502a', '#e3a13f', '#a8452f'][k % 3]); }
+    else if (i === 5) for (let k = 0; k < 26; k++) { const [x, y] = at(k, 12, -52); dot(x + Math.sin(t * 2 + k) * 10, y, 1.4 + rnd(k) * 1.8, k & 1 ? '#ffb35c' : '#ff7a4d'); }
+    else if (i === 6) for (let k = 0; k < 24; k++) { const [x, y] = at(k, 5, -3), b = Math.max(0, Math.sin(t * 1.3 + k * 1.9)); g.globalAlpha = a * b * 0.25; dot(x + Math.sin(t * 0.7 + k) * 24, y + Math.cos(t * 0.6 + k) * 16, 11, '#e6ff8a'); g.globalAlpha = a * b; dot(x + Math.sin(t * 0.7 + k) * 24, y + Math.cos(t * 0.6 + k) * 16, 3, '#f2ffb0'); }
+    else if (i === 7) for (let k = 0; k < 60; k++) { const [x, y] = at(k, -26, 62); dot(x + Math.sin(t + k) * 12, y, 1.5 + rnd(k) * 2, '#ffffffd8'); }
+    else for (let k = 0; k < 16; k++) { const [x, y] = at(k, 14, 9), r = (3 + 4 * Math.abs(Math.sin(t * 1.7 + k))) * u; g.fillStyle = k % 3 ? '#fff' : '#ffc845'; g.beginPath(); for (let n = 0; n < 8; n++) g.lineTo(x + Math.cos(n * T / 8) * (n & 1 ? r * 0.3 : r * 1.5), y + Math.sin(n * T / 8) * (n & 1 ? r * 0.3 : r * 1.5)); g.fill(); }
+    g.globalAlpha = 1;
+  }
+
   // ── the house behind the climb: nothing here is solid, so it stays pale and has no ink outline
   function win(x, y, w, h, lit) {
     g.fillStyle = '#d8b98a'; g.fillRect(x - 14, y - 14, w + 28, h + 28); g.fillStyle = lit ? '#ffe2a0' : '#a9cfd8'; g.fillRect(x, y, w, h);
@@ -30,9 +65,15 @@
   }
   function house(v) {
     const top = -5090, y0 = Math.max(top, v.y0), y1 = Math.min(0, v.y1); if (y1 > y0) {
-      g.fillStyle = '#efd8ae'; g.fillRect(210, y0, 1480, y1 - y0);
-      g.fillStyle = '#e4c897'; for (let r = Math.floor(y0 / 34); r <= y1 / 34; r++) for (let c = 0; c < 20; c++) if (rnd(r * 31 + c) < 0.2) g.fillRect(222 + c * 70 + (r & 1) * 34, r * 34, 58, 22);
-      g.fillStyle = '#dcbd8b'; g.fillRect(210, y0, 26, y1 - y0); g.fillRect(1664, y0, 26, y1 - y0); for (const h of [1700, 3350]) { g.fillRect(200, -h, 1500, 22); }
+      // each floor is painted differently: brick, kitchen tiles, blue boards, pink plaster with a pattern
+      for (const [lo, hi, c, m, edge] of [[0, 780, '#efd8ae', '#e4c897', '#dcbd8b'], [780, 2040, '#d5e6d0', '#bfd6bb', '#a9c4a6'], [2040, 3450, '#c6dbe8', '#aec8d8', '#9ab7c9'], [3450, 5090, '#f0c8b8', '#e4b2a2', '#d39c8c']]) {
+        const t = Math.max(y0, -hi), b = Math.min(y1, -lo); if (b <= t) continue; g.save(); g.beginPath(); g.rect(210, t, 1480, b - t); g.clip(); g.fillStyle = c; g.fillRect(210, t, 1480, b - t); g.fillStyle = m;
+        if (!lo) { for (let r = Math.floor(t / 34); r <= b / 34; r++) for (let k = 0; k < 20; k++) if (rnd(r * 31 + k) < 0.2) g.fillRect(222 + k * 70 + (r & 1) * 34, r * 34, 58, 22); }
+        else if (lo === 780) { for (let x = 210; x < 1690; x += 62) g.fillRect(x, t, 4, b - t); for (let r = Math.floor(t / 62); r <= b / 62; r++) { g.fillRect(210, r * 62, 1480, 4); for (let k = 0; k < 24; k++) if (rnd(r * 17 + k) < 0.07) g.fillRect(214 + k * 62, r * 62 + 4, 58, 58); } }
+        else if (lo === 2040) { for (let r = Math.floor(t / 48); r <= b / 48; r++) { g.fillRect(210, r * 48, 1480, 5); g.fillRect(260 + rnd(r) * 1380, r * 48, 4, 48); } }
+        else for (let r = Math.floor(t / 90); r <= b / 90; r++) for (let k = 0; k < 17; k++) { const x = 260 + k * 90 + (r & 1) * 45, y = r * 90 + 40; g.beginPath(); g.moveTo(x, y - 13); g.quadraticCurveTo(x + 3, y - 3, x + 13, y); g.quadraticCurveTo(x + 3, y + 3, x, y + 13); g.quadraticCurveTo(x - 3, y + 3, x - 13, y); g.quadraticCurveTo(x - 3, y - 3, x, y - 13); g.fill(); }
+        g.fillStyle = edge; g.fillRect(210, t, 26, b - t); g.fillRect(1664, t, 26, b - t); g.restore(); if (lo) { g.fillStyle = edge; g.fillRect(200, -lo - 11, 1500, 22); }
+      }
       win(800, -1180, 240, 410, 0); win(800, -2440, 280, 330, 0); win(680, -3860, 240, 410, 1); win(1060, -4740, 480, 500, 1); // the balcony door
       g.fillStyle = '#c9a877'; g.fillRect(300, -5090, 28, 4300); for (let h = 900; h < 5000; h += 420) g.fillRect(292, -h, 44, 14); // drainpipe
       g.strokeStyle = '#c9a877'; g.lineWidth = 7; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(390 + i * 60, -760); g.lineTo(390 + i * 60, -1330); g.stroke(); } for (const h of [800, 920, 1040, 1160, 1280]) { g.beginPath(); g.moveTo(370, -h); g.lineTo(710, -h); g.stroke(); }
@@ -169,10 +210,11 @@
   };
 
   // one view of the world: cam {x, y, s} centre and scale, into the rectangle [0,0,w,h] of context c
+  O.place = place;
   O.scene = (c, w, h, cam, S, o) => {
     g = c; const s = cam.s, cm = Math.max(0, -cam.y / 10), v = { x0: cam.x - w / 2 / s - 4, x1: cam.x + w / 2 / s + 4, y0: cam.y - h / 2 / s - 4, y1: cam.y + h / 2 / s + 4 };
-    g.save(); sky(w, h, cm); far(w, h, cam, s); g.translate(w / 2, h / 2); g.scale(s, s); g.translate(-cam.x, -cam.y); g.lineCap = g.lineJoin = 'round'; house(v);
-    eye.S = S; eye.falls = o.falls ?? eye.falls; const L = O.level.solids; for (const p of L) if (p.x1 > v.x0 - 60 && p.x0 < v.x1 + 60 && p.y1 > v.y0 - (p.k === 'cpot' || p.k === 'booth' ? 1000 : 640) && p.y0 < v.y1 + (p.k === 'balcony' ? 160 : 60) + (p.k === 'cpot' ? 700 : 0)) { g.lineCap = g.lineJoin = 'round'; D[p.k](p, v); }
+    g.save(); sky(w, h, cm); if (cm < 520) far(w, h, cam, s); backdrop(w, h, cam, s, cm); g.translate(w / 2, h / 2); g.scale(s, s); g.translate(-cam.x, -cam.y); g.lineCap = g.lineJoin = 'round'; house(v);
+    if (!o.still) { g.save(); g.translate(cam.x, cam.y); g.scale(1 / s, 1 / s); g.translate(-w / 2, -h / 2); air(w, h, cam, s, cm); g.restore(); } eye.S = S; eye.falls = o.falls ?? eye.falls; const L = O.level.solids; for (const p of L) if (p.x1 > v.x0 - 60 && p.x0 < v.x1 + 60 && p.y1 > v.y0 - (p.k === 'cpot' || p.k === 'booth' ? 1000 : 640) && p.y0 < v.y1 + (p.k === 'balcony' ? 160 : 60) + (p.k === 'cpot' ? 700 : 0)) { g.lineCap = g.lineJoin = 'round'; D[p.k](p, v); }
     if (o.best > 30 && o.best < O.level.top - 8) { const y = -o.best * 10; g.setLineDash([14, 12]); line('#fff6dfb0', 3, [Math.max(0, v.x0), y], [Math.min(1900, v.x1), y]); g.setLineDash([]); g.fillStyle = '#fff6df'; g.font = '700 17px Georgia'; g.textAlign = 'left'; g.fillText('your best', Math.max(20, v.x0 + 20), y - 8); }
     for (const p of o.dust || []) { g.globalAlpha = p.a; g.fillStyle = '#fff1d0'; g.beginPath(); g.arc(p.x, p.y, p.r, 0, T); g.fill(); g.globalAlpha = 1; }
     if (o.gift) balloon(120 + Math.sin(O.now * 1.4) * 5, -238 - (1 - o.gift) * 700 + Math.sin(O.now * 2) * 4); if (S.lift) balloon(S.x + Math.sin(O.now * 2) * 5, S.y - 134);

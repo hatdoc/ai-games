@@ -19,7 +19,10 @@
     if (!l) return; const cap = $('cap'), b = document.createElement('b'); b.textContent = { P: 'Pip Fairweather', M: 'Marge Bogg', C: 'Clive' }[l.who]; cap.replaceChildren(b, l.text); O.shock = key === 'shout' || key === 'huge';
   } });
   let mouth = 0; O.talk = (who) => ({ open: sp.cur?.who === who ? mouth : 0, shock: O.shock && !!sp.cur });
-  const say = (key, pri) => { if (key === 'hare') hare = { t: 0, x: S.x, y: S.y, d: S.x < 950 ? 1 : -1 }; if (key.startsWith('balloon')) giftT = 0; log.push(key); if (log.length > 400) log.shift(); sp.say(key, pri); }, log = []; let hare = null, giftT = 0;
+  const say = (key, pri) => { if (key === 'hare') hare = { t: 0, x: S.x, y: S.y, d: S.x < 950 ? 1 : -1 }; if (key.startsWith('balloon')) giftT = 0; log.push(key); if (log.length > 400) log.shift(); sp.say(key, pri); }, log = []; let hare = null, giftT = 0, area = -1, areaT = 0;
+  // the area's name, its colour on the desk and scoreboard, and its sounds; the name waits until he has landed
+  const TINT = ['#d3ecb4', '#ffe7a6', '#c4e6f5', '#fbcdbb', '#ffbf80', '#f5a596', '#c8b9ee', '#b3c6f5', '#ffeeb0'];
+  function theme(dt) { const h = O.height(S), i = O.place(h + 0.01)[0]; A.air(i, dt); areaT = S.ground && i !== area ? areaT + dt : 0; if (areaT < 0.25) return; area = i; document.body.style.setProperty('--area', TINT[i]); const c = $('area'); c.textContent = L.zones[i][1]; c.classList.remove('go'); void c.offsetWidth; c.classList.add('go'); }
   const faces = () => { for (const [id, f, y] of [['cp', O.pip, 108], ['cm', O.marge, 104]]) { const c = $(id).getContext('2d'); c.clearRect(0, 0, 184, 184); c.save(); c.translate(92, y); c.scale(0.86, 0.86); f(c, O.talk(id === 'cp' ? 'P' : 'M')); c.restore(); } };
 
   // ── slow-motion replay of a bad fall, in the corner while play goes on
@@ -35,7 +38,7 @@
   function start(anew) {
     A.init(); sp.preload(); const at = !anew && save.at; if (anew) { save.run = fresh(); save.at = null; }
     S = O.create(L, at ? [at[0], at[1] + 2] : undefined); if (at) { S.hx = S.x; S.ax = 0; S.ay = -40; } cam = camAt(S); tape.length = 0; rep = null; $('rep').hidden = true; dust = []; acc = 0; rel = [S.ax, S.ay]; mouse = null;
-    D = O.Director(say, save.run); hare = null; D.lifeBest = save.top; mode = 'play'; show(null); sp.clear(); A.fx('jingle'); D.start(O.height(S), at ? 'back' : save.wins ? 'again' : 'intro');
+    D = O.Director(say, save.run); hare = null; area = -1; D.lifeBest = save.top; mode = 'play'; show(null); sp.clear(); A.fx('jingle'); D.start(O.height(S), at ? 'back' : save.wins ? 'again' : 'intro');
     $('tip').textContent = touch ? 'Drag anywhere to swing the cane. Push it into the ground to hop.' : 'Move the mouse to swing the cane. Push it into the ground to hop.'; tip = at ? 0 : 1; $('tip').hidden = !tip; store();
   }
   function won() {
@@ -81,9 +84,9 @@
     for (const p of dust) { p.x += p.vx * dt; p.y += p.vy * dt; p.a -= dt * 1.2; } dust = dust.filter((p) => p.a > 0);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     if (mode === 'title') O.scene(ctx, W, H, W < 700 ? { x: 1000, y: -330, s: H / 1050 } : { x: 940, y: -330, s: H / 800 }, O.poster, { best: 0, dir: 1, ang: 0.35, wide: true });
-    else O.scene(ctx, W, H, cam, S, { ang, dir, wide: S.vy > 420, best: save.top, dust, aim: true, falls: save.run.falls, hare, gift: D.gift ? Math.min(1, giftT / 3) : 0 });
+    else O.scene(ctx, W, H, cam, S, { ang, dir, wide: S.vy > 420, best: save.top, dust, aim: true, still: calm, falls: save.run.falls, hare, gift: D.gift ? Math.min(1, giftT / 3) : 0 });
     replay(dt); if (!$('desk').hidden) faces();
-    if (mode === 'play' || mode === 'won') { A.wind(O.height(S)); $('hh').textContent = `${Math.round(O.height(S))} cm`; $('hb').textContent = Math.round(Math.max(save.top, save.run.best)); $('ht').textContent = clock(save.run.t * 100); $('hf').textContent = save.run.falls; }
+    if (mode === 'play' || mode === 'won') { if (mode === 'play') theme(dt); A.wind(O.height(S)); $('hh').textContent = `${Math.round(O.height(S))} cm`; $('hb').textContent = Math.round(Math.max(save.top, save.run.best)); $('ht').textContent = clock(save.run.t * 100); $('hf').textContent = save.run.falls; }
   }
   O.poster = { x: 1090, y: -640, hx: 1190, hy: -570, ground: 0 };
 
