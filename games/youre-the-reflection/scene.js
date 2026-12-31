@@ -143,7 +143,7 @@ export async function load() {
 
 // ---------- camera ----------
 export const view = { p: V(0, 0.9, 1.9), l: V(0, 0.1, -0.1), sx: 0, sy: 0, mode: 'title' };
-export function resize() { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, low ? 1.75 : 2); gl.setPixelRatio(d * (S.scale || 1)); gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); rt.setSize(Math.max(2, w * d / 2 | 0), Math.max(2, h * d / 2 | 0)); }
+let sw, sh; export function resize() { sw = innerWidth; sh = innerHeight; const w = sw || 1, h = sh || 1, d = Math.min(devicePixelRatio || 1, low ? 1.75 : 2); gl.setPixelRatio(d * (S.scale || 1)); gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); rt.setSize(Math.max(2, w * d / 2 | 0), Math.max(2, h * d / 2 | 0)); }
 addEventListener('resize', resize);
 const CAMS = { title: (a) => a > 1 ? [V(-0.42, 0.42, 1.72), V(0.02, 0.33, -0.2), 38] : [V(-0.12, 0.62, 2.0), V(0.0, -0.16, -0.1), 46], work: (a) => a > 1 ? [V(0, 1.24, 1.56), V(0, 0.0, 0.1), 38] : [V(0, 1.7, 1.95), V(0, 0.0, 0.06), 2 * Math.atan(0.262 / a) * 57.3], watch: (a) => a > 1 ? [V(0, 0.74, 1.85), V(0, 0.2, -0.3), 40] : [V(0, 1.3, 2.15), V(0, 0.08, -0.05), 2 * Math.atan(0.25 / a) * 57.3] };
 export function camTo(dt) { const [p, l, f] = CAMS[view.mode](cam.aspect), k = 1 - Math.exp(-dt * 3.2); view.p.lerp(p, k); view.l.lerp(l, k); if (Math.abs(cam.fov - f) > 0.01) { cam.fov += (f - cam.fov) * k; cam.updateProjectionMatrix(); }
@@ -153,6 +153,8 @@ export function camTo(dt) { const [p, l, f] = CAMS[view.mode](cam.aspect), k = 1
 const aim = V(0, 0.08, 0.2), aimTo = V(0, 0.08, 0.2); export const manAt = { x: 0, to: 0 }; export const aimAt = (x, z) => aimTo.set(x, 0.07, z);
 const ease = (a, b, k) => a + (b - a) * k, look = V(), tp = V();
 export function frame(dt) {
+  if (innerWidth !== sw || innerHeight !== sh) resize(); // the site's frame can start at 0x0 and grow without a resize event
+  if (!sw || !sh) return;
   S.t += dt; const k = 1 - Math.exp(-dt * 7), t = S.t, fl = 0.93 + 0.07 * Math.sin(t * 11) * Math.sin(t * 7.3); let moved = false;
   for (const id in S.items) S.items[id].forEach((o, side) => { if (!o.g.visible) return; const g = o.g, y = o.lift, ry = o.r * Math.PI / 2; let da = (ry - g.rotation.y) % (2 * Math.PI); if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
     if (Math.abs(g.position.x - o.x) + Math.abs(g.position.z + o.d) + Math.abs(da) + Math.abs(g.position.y - y) > 0.0004) { const q = Math.min(1, k * 2.2); g.position.set(ease(g.position.x, o.x, q), ease(g.position.y, y, q), ease(g.position.z, -o.d, q)); g.rotation.y += da * q; moved = true; } o.sh.material.opacity = 0.62 - g.position.y * 8;
