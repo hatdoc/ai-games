@@ -30,7 +30,12 @@ const stand = (i) => { const S = O.create(L, i < 0 ? L.start : [L.route[i][0], L
 if (!isMainThread) parentPort.on('message', (i) => {
   if (Array.isArray(i)) { // a resting place: can he get from here to any hold nearby that is higher?
     seed = 5; const S0 = settle(O.create(L, i), 60, 0, -40), h = -S0.y - O.R, near = L.route.filter((r) => r[1] > h + 30).sort((a, b) => Math.hypot(a[0] - S0.x, a[1] - h) - Math.hypot(b[0] - S0.x, b[1] - h)).slice(0, 4);
-    let to; for (let k = 0; k < 3 && !to; k++) for (const r of near) if (!to && solve(S0, r, 90 + 60 * k, 16 + 6 * k)) to = r; return parentPort.postMessage({ i, to });
+    for (let k = 0; k < 8; k++) { // wherever the cane's end is, even behind something, swinging it about must move him
+      const S = O.create(L, i), a = k * Math.PI / 4; S.hx = S.x + Math.cos(a) * 145; S.hy = S.y + Math.sin(a) * 145; S.ax = S.hx - S.x; S.ay = S.hy - S.y; settle(S);
+      const X = S.x, Y = S.y; let n = 0; while (n < 2400 && Math.hypot(S.x - X, S.y - Y) < 70) { const b = rnd() * 6.283, r = 60 + rnd() * 90, t = 12 + rnd() * 50 | 0; settle(S, t, Math.cos(b) * r, Math.sin(b) * r); n += t; }
+      if (n >= 2400) return parentPort.postMessage({ i });
+    }
+    seed = 5; let to; for (let k = 0; k < 3 && !to; k++) for (const r of near) if (!to && solve(S0, r, 90 + 60 * k, 16 + 6 * k)) to = r; return parentPort.postMessage({ i, to });
   }
   seed = 77 + i; let r, S0 = stand(i - 1); for (let k = 0; k < 4 && !r; k++) r = solve(S0, L.route[i], 90 + 60 * k, 16 + 5 * k);
   let easy = 0; if (r) for (let k = 0; k < 40; k++) { const S = settle(replay(S0, r.plan, 1), 40); if (-S.y - O.R > L.route[i][1] - 30) easy++; }
