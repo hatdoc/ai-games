@@ -47,12 +47,14 @@ else if (process.argv[2] === 'chain') { // one unbroken climb from the lawn to t
   fs.writeFileSync(at('oh-hes-slipped-climb.json'), JSON.stringify(all)); console.log(`climbed, win=${S.win}, ${(S.t / 120).toFixed(0)}s of play, ${all.length} moves`); process.exitCode = S.win ? 0 : 1;
 }
 else if (process.argv[2] === 'traps') {
-  const spots = new Map(); for (const [x, h] of [...L.route, [1110, 260], [1343, 330], [1760, 330], [1860, 330]]) for (let k = 0; k < 40; k++) {
+  const spots = new Map(); for (const [x, h] of [...L.route, [1110, 260], [1320, 330], [1760, 330], [1860, 330]]) for (let k = 0; k < 40; k++) {
     const S = O.create(L, [x, h + 20]); S.vx = (rnd() - 0.5) * 1100; S.vy = -rnd() * 300; for (let i = 0, still = 0; i < 1400 && still < 90; i++) { O.step(S, 0, -40); still = Math.abs(S.vx) + Math.abs(S.vy) < 25 ? still + 1 : 0; }
     const q = [S.x, -S.y - O.R]; if (q[1] < L.finish[2] - 20 && !L.route.some((r) => Math.abs(r[0] - q[0]) < 45 && Math.abs(r[1] - q[1]) < 14)) spots.set(`${q[0] / 60 | 0},${q[1] / 40 | 0}`, q);
   }
+  // jammed under every narrow ledge, the cane hooked on something high above: it must let go
+  for (const s of L.solids) for (const swing of [0, 1]) { const x = (s.x0 + s.x1) / 2, S = O.create(L, [x, -s.y1 - 2 * O.R - 4]); if (s.y1 > -400 || s.x1 - s.x0 > 200 || Math.abs(S.y - s.y1 - O.R) > 12) continue; S.hx = x; S.hy = s.y0 - 220; let n = 0; for (let i = 0; i < 600; i++) { O.step(S, swing ? Math.sin(i / 9) * 120 : 120, -90); n = Math.hypot(S.x - S.hx, S.y - S.hy) > 200 ? n + 1 : 0; } if (n > 200) { console.log('cane stays stretched under', s.k, Math.round(-s.y1)); process.exitCode = 1; } }
   const jobs = [...spots.values()], bad = []; let k = 0; await Promise.all(Array.from({ length: Math.max(1, os.availableParallelism() >> 1) }, () => new Promise((res) => { const w = new Worker(new URL(import.meta.url)), give = () => (k < jobs.length ? w.postMessage(jobs[k++]) : (w.terminate(), res())); w.on('message', (m) => { if (!m.to) bad.push(m.i.map(Math.round)); give(); }); w.on('error', (e) => { console.error(e); process.exit(1); }); give(); })));
-  console.log(`${jobs.length} resting places, ${bad.length} with no way out`, JSON.stringify(bad)); process.exitCode = bad.length ? 1 : 0;
+  console.log(`${jobs.length} resting places, ${bad.length} with no way out`, JSON.stringify(bad)); if (bad.length) process.exitCode = 1;
 }
 else {
   const a = +(process.argv[2] ?? 0), b = +(process.argv[3] ?? N - 1), jobs = []; for (let i = a; i <= b; i++) jobs.push(i);

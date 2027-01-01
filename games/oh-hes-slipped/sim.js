@@ -75,8 +75,8 @@
       let c = collide(S, true); if (c.on) S.grip = 1; if (c.v > S.tick) S.tick = c.v;
       c = collide(S, false); if (c.on === 2) S.ground = 1; if (c.v > S.thud) { S.thud = c.v; S.hitK = c.k; if (c.e > 0.3) S.boing = c.v; }
     }
-    // the cane is caught behind something and he is standing still, so he can never pull it back: after half a second it slips free
-    if (S.ground && hypot(S.vx, S.vy) < 60 && hypot(S.x + S.ax - S.hx, S.y + S.ay - S.hy) > 45) { if (++S.snag > 60) { S.snag = 0; S.hx = S.x; S.hy = S.y; S.hvx = S.vx; S.hvy = S.vy; } } else S.snag = Math.max(0, S.snag - 2);
+    // the cane is caught and he is going nowhere, standing or jiggling under a ledge with it stretched too long: after half a second it slips free
+    const pace = hypot(S.vx, S.vy); if ((pace < 300 && hypot(S.x - S.hx, S.y - S.hy) > REACH + 50) || (pace < 60 && S.ground && hypot(S.x + S.ax - S.hx, S.y + S.ay - S.hy) > 45)) { if (++S.snag > 60) { S.snag = 0; S.hx = S.x; S.hy = S.y; S.hvx = S.vx; S.hvy = S.vy; } } else S.snag = Math.max(0, S.snag - 2);
     // stand on the cat for five seconds and it wakes up
     const b = S.L.cat; S.flung = 0; if (S.cat < 0) S.cat++; else if (S.ground && S.x > b[0] && S.x < b[1] && -S.y - R > b[2] && -S.y - R < b[3]) { if (++S.cat > 600) { S.cat = -400; S.flung = 1; S.vx = -430; S.vy = -1100; } } else S.cat = Math.max(0, S.cat - 4);
     const f = S.L.finish; if (!S.win && S.ground && S.x > f[0] && S.x < f[1] && Math.abs(-S.y - R - f[2]) < 12) S.win = true;
