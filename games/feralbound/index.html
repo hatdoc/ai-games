@@ -17,10 +17,12 @@
 </head>
 <body>
 <div id="wrap"><canvas id="world"></canvas><canvas id="game"></canvas></div>
+<p id="load" style="position:fixed;inset:0;margin:0;display:grid;place-items:center;color:#fff;font:700 24px 'Trebuchet MS',sans-serif">Loading Feralbound…</p>
 <script src="vendor/three.js"></script>
 <script src="config.js"></script>
 <script>
 'use strict';
+document.getElementById('load').remove();
 // Feralbound: a 3D one-on-one fighter where a full beast meter turns you into a beast.
 // Original game: every fighter, beast, name, stage and look here is made for it.
 
