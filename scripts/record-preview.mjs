@@ -46,7 +46,7 @@ const BOTS = {
     await page.waitForFunction(() => window.OHS?.start);
     const plan = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, 'oh-hes-slipped-climb.json')));
     await page.evaluate((plan) => { const O = OHS; O.save.mute = true; O.audio.set(true); O.hold = true; O.start(true); let k = 0, n = 0; const next = () => { if (n >= plan[k][2]) { k++; n = 0; } n++; return plan[k]; };
-      O.bot = next; while (O.height(O.S) < 415) O.tick(); O.sp.clear(); O.save.run.said.z3 = 0; O.sp.say('z3', 3); O.hold = false; const t0 = O.S.t; O.bot = (S) => { if (S.t - t0 < 60 * 11) return next(); if (S.t - t0 === 60 * 11) { S.vx = -900; S.vy = -260; } return [Math.sin(S.t / 9) * 120, -90]; }; }, plan);
+      O.bot = next; while (O.height(O.S) < 415) O.tick(); O.sp.clear(); O.save.run.said.z3 = 0; O.sp.say('z3', 3); O.hold = false; const t0 = O.S.t; O.bot = (S) => { if (S.t - t0 < 200) return next(); if (S.t - t0 === 200) { S.vx = -900; S.vy = -260; } return [Math.sin(S.t / 9) * 120, -90]; }; }, plan);
   } },
   'sorry-gerald': { skip: 0.3, len: 11, poster: 3.1, async play(page) { // five ways to trust the wrong thing: floor, cloud, door, falling sun, fake win
     await page.waitForFunction(() => window.sg);
